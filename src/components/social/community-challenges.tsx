@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/utils/supabase/client'
-import { Trophy, Users, Clock, Plus, X, Loader2, Check } from 'lucide-react'
+import { Trophy, Users, Clock, Plus, X, Loader2, Check, History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { getLocalDateString } from '@/lib/stats-helpers'
 
 type ChallengeRow = {
     id: string
@@ -22,10 +23,12 @@ type Challenge = ChallengeRow & {
     my_progress: number
 }
 
-export function CommunityChallenges() {
+export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?: () => void }) {
     const [supabase] = useState(() => createClient())
     const [nowMs] = useState(() => Date.now())
     const [challenges, setChallenges] = useState<Challenge[]>([])
+    const [pastChallenges, setPastChallenges] = useState<Challenge[]>([])
+    const [showPast, setShowPast] = useState(false)
     const [isLoading, setIsLoading] = useState(true)
     const [showCreate, setShowCreate] = useState(false)
     const [newTitle, setNewTitle] = useState('')
@@ -41,40 +44,71 @@ export function CommunityChallenges() {
             } = await supabase.auth.getUser()
             if (!user) return
 
-            const { data: chals } = await supabase
-                .from('challenges')
-                .select('*')
-                .gte('end_date', new Date().toLocaleDateString('en-CA'))
-                .order('created_at', { ascending: false })
-                .limit(10)
+            const todayStr = getLocalDateString()
 
-            if (!chals) return
+            const [{ data: chals }, { data: pastRows }] = await Promise.all([
+                supabase
+                    .from('challenges')
+                    .select('*')
+                    .gte('end_date', todayStr)
+                    .order('created_at', { ascending: false })
+                    .limit(10),
+                supabase
+                    .from('challenge_participants')
+                    .select('progress, challenges!inner(*)')
+                    .eq('user_id', user.id)
+                    .lt('challenges.end_date', todayStr)
+                    .limit(10),
+            ])
 
-            const withParticipants = await Promise.all(
-                (chals as ChallengeRow[]).map(async (c) => {
-                    const [{ count }, { data: myPart }] = await Promise.all([
-                        supabase
-                            .from('challenge_participants')
-                            .select('*', { count: 'exact', head: true })
-                            .eq('challenge_id', c.id),
-                        supabase
-                            .from('challenge_participants')
-                            .select('progress')
-                            .eq('challenge_id', c.id)
-                            .eq('user_id', user.id)
-                            .maybeSingle(),
-                    ])
+            if (Array.isArray(chals)) {
+                const withParticipants = await Promise.all(
+                    (chals as ChallengeRow[]).map(async (c) => {
+                        const [{ count }, { data: myPart }] = await Promise.all([
+                            supabase
+                                .from('challenge_participants')
+                                .select('*', { count: 'exact', head: true })
+                                .eq('challenge_id', c.id),
+                            supabase
+                                .from('challenge_participants')
+                                .select('progress')
+                                .eq('challenge_id', c.id)
+                                .eq('user_id', user.id)
+                                .maybeSingle(),
+                        ])
 
-                    return {
-                        ...c,
-                        participant_count: count || 0,
-                        joined: !!myPart,
-                        my_progress: myPart?.progress || 0,
-                    }
-                })
-            )
+                        return {
+                            ...c,
+                            participant_count: count || 0,
+                            joined: !!myPart,
+                            my_progress: myPart?.progress || 0,
+                        }
+                    })
+                )
+                setChallenges(withParticipants)
+            } else {
+                setChallenges([])
+            }
 
-            setChallenges(withParticipants)
+            if (Array.isArray(pastRows)) {
+                const pastList: Challenge[] = []
+                for (const row of pastRows as Array<{
+                    progress?: number | null
+                    challenges: ChallengeRow | ChallengeRow[] | null
+                }>) {
+                    const ch = Array.isArray(row.challenges) ? row.challenges[0] : row.challenges
+                    if (!ch) continue
+                    pastList.push({
+                        ...ch,
+                        participant_count: 0,
+                        joined: true,
+                        my_progress: Number(row.progress) || 0,
+                    })
+                }
+                setPastChallenges(pastList)
+            } else {
+                setPastChallenges([])
+            }
         } catch (err) {
             console.error('Failed to load challenges:', err)
         } finally {
@@ -97,8 +131,7 @@ export function CommunityChallenges() {
             if (!user) return
 
             const start = new Date()
-            const end = new Date()
-            end.setDate(end.getDate() + newDays)
+            const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + newDays)
 
             const { error } = await supabase.from('challenges').insert({
                 creator_id: user.id,
@@ -106,8 +139,8 @@ export function CommunityChallenges() {
                 description: newDesc.trim(),
                 goal_type: 'consistency',
                 goal_value: newDays,
-                start_date: start.toLocaleDateString('en-CA'),
-                end_date: end.toLocaleDateString('en-CA'),
+                start_date: getLocalDateString(start),
+                end_date: getLocalDateString(end),
             })
 
             if (error) {
@@ -119,6 +152,7 @@ export function CommunityChallenges() {
             setNewDesc('')
             setShowCreate(false)
             await load()
+            onChallengeChange?.()
         } finally {
             setCreating(false)
         }
@@ -129,12 +163,19 @@ export function CommunityChallenges() {
             data: { user },
         } = await supabase.auth.getUser()
         if (!user) return
-        await supabase.from('challenge_participants').insert({ challenge_id: chalId, user_id: user.id })
+        const { error } = await supabase
+            .from('challenge_participants')
+            .insert({ challenge_id: chalId, user_id: user.id })
+        if (error) {
+            setErrorMsg(error.message)
+            return
+        }
         setChallenges((prev) =>
             prev.map((c) =>
                 c.id === chalId ? { ...c, joined: true, participant_count: c.participant_count + 1 } : c
             )
         )
+        onChallengeChange?.()
     }
 
     const daysLeft = (endDate: string) => {
@@ -277,6 +318,45 @@ export function CommunityChallenges() {
                             </div>
                         )
                     })}
+                </div>
+            )}
+
+            {!isLoading && pastChallenges.length > 0 && (
+                <div className="pt-2 border-t border-[#7B1928]/12 space-y-2.5">
+                    <button
+                        type="button"
+                        onClick={() => setShowPast((prev) => !prev)}
+                        className="flex items-center justify-between w-full text-xs font-semibold text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
+                    >
+                        <span className="flex items-center gap-1.5">
+                            <History className="w-3.5 h-3.5" />
+                            <span>Past Joined Challenges ({pastChallenges.length})</span>
+                        </span>
+                        <span>{showPast ? 'Hide' : 'Show'}</span>
+                    </button>
+
+                    {showPast && (
+                        <div className="space-y-2">
+                            {pastChallenges.map((c) => (
+                                <div
+                                    key={c.id}
+                                    className="p-3 rounded-xl border border-[#7B1928]/12 bg-[#F3DDD4]/60 flex items-center justify-between gap-2"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-semibold text-[#7B1928] truncate">
+                                            {c.title || 'Challenge'}
+                                        </p>
+                                        <p className="text-[11px] text-[#8B313C]">
+                                            Ended {c.end_date}
+                                        </p>
+                                    </div>
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FBF5EE] border border-[#7B1928]/18 text-[#8B313C] shrink-0">
+                                        Ended
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             )}
         </div>

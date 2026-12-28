@@ -5,12 +5,27 @@ import { createClient } from '@/utils/supabase/client'
 import { Trophy, Medal, Flame, Zap, Loader2 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
+import {
+    computeCurrentStreak,
+    computeLevelFromXp,
+    getLocalDateString,
+    syncUserStatsToProfileAndLeaderboard,
+} from '@/lib/stats-helpers'
+import { ensureUserProfile, resolveProfileIdentity } from '@/lib/profile-helpers'
 
 type LeaderEntry = {
     user_id: string
     display_name: string | null
     xp: number | null
     streak: number | null
+}
+
+type ProfileRow = {
+    id: string
+    display_name?: string | null
+    username?: string | null
+    xp?: number | null
+    current_streak?: number | null
 }
 
 export function Leaderboard() {
@@ -24,15 +39,116 @@ export function Leaderboard() {
             const {
                 data: { user },
             } = await supabase.auth.getUser()
-            if (user) setMyId(user.id)
 
-            const { data } = await supabase
-                .from('leaderboard_cache')
-                .select('*')
+            let myDisplayName: string | null = null
+            let myStreak = 0
+            let myXp = 0
+
+            if (user) {
+                setMyId(user.id)
+                const today = new Date()
+                const todayStr = getLocalDateString(today)
+                const sixtyDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 60)
+                const startStr = getLocalDateString(sixtyDaysAgo)
+
+                const [profileRow, logsRes] = await Promise.all([
+                    ensureUserProfile(supabase, user),
+                    supabase
+                        .from('logs')
+                        .select('log_date')
+                        .eq('user_id', user.id)
+                        .eq('status', 'taken')
+                        .gte('log_date', startStr),
+                ])
+
+                const takenDates = Array.isArray(logsRes.data)
+                    ? logsRes.data.map((r: { log_date: string }) => r.log_date).filter(Boolean)
+                    : []
+                myStreak = computeCurrentStreak(takenDates, todayStr)
+                myXp = Math.max(0, Math.floor(Number(profileRow?.xp) || 0))
+                myDisplayName = resolveProfileIdentity(profileRow, user).displayName
+
+                await syncUserStatsToProfileAndLeaderboard(supabase, user.id, {
+                    xp: myXp,
+                    streak: myStreak,
+                    displayName: myDisplayName,
+                })
+            }
+
+            const profilesQuery = supabase
+                .from('profiles')
+                .select('id, display_name, username, xp, current_streak')
                 .order('xp', { ascending: false })
-                .limit(10)
+                .limit(20)
 
-            setEntries(Array.isArray(data) ? (data as LeaderEntry[]) : [])
+            const [cacheRes, profilesRes] = await Promise.all([
+                supabase
+                    .from('leaderboard_cache')
+                    .select('*')
+                    .order('xp', { ascending: false })
+                    .limit(20),
+                user
+                    ? profilesQuery.or(`is_public.eq.true,id.eq.${user.id}`)
+                    : profilesQuery.eq('is_public', true),
+            ])
+
+            const merged = new Map<string, LeaderEntry>()
+
+            if (Array.isArray(cacheRes.data)) {
+                for (const row of cacheRes.data as LeaderEntry[]) {
+                    if (!row?.user_id) continue
+                    merged.set(row.user_id, {
+                        user_id: row.user_id,
+                        display_name: row.display_name || null,
+                        xp: Math.max(0, Math.floor(Number(row.xp) || 0)),
+                        streak: Math.max(0, Math.floor(Number(row.streak) || 0)),
+                    })
+                }
+            }
+
+            if (Array.isArray(profilesRes.data)) {
+                for (const p of profilesRes.data as ProfileRow[]) {
+                    if (!p?.id) continue
+                    const existing = merged.get(p.id)
+                    const profileXp = Math.max(0, Math.floor(Number(p.xp) || 0))
+                    const profileStreak = Math.max(0, Math.floor(Number(p.current_streak) || 0))
+                    const resolvedName =
+                        (p.id === user?.id && myDisplayName) ||
+                        (typeof p.display_name === 'string' && p.display_name.trim()) ||
+                        (typeof p.username === 'string' && p.username.trim()) ||
+                        existing?.display_name ||
+                        'SuppSync Member'
+
+                    merged.set(p.id, {
+                        user_id: p.id,
+                        display_name: resolvedName,
+                        xp: Math.max(existing?.xp ?? 0, profileXp),
+                        streak:
+                            p.id === user?.id
+                                ? myStreak
+                                : Math.max(existing?.streak ?? 0, profileStreak),
+                    })
+                }
+            }
+
+            if (user && !merged.has(user.id)) {
+                merged.set(user.id, {
+                    user_id: user.id,
+                    display_name: myDisplayName || 'SuppSync Member',
+                    xp: myXp,
+                    streak: myStreak,
+                })
+            }
+
+            const sorted = Array.from(merged.values())
+                .sort((a, b) => {
+                    const xpDiff = (b.xp ?? 0) - (a.xp ?? 0)
+                    if (xpDiff !== 0) return xpDiff
+                    return (b.streak ?? 0) - (a.streak ?? 0)
+                })
+                .slice(0, 10)
+
+            setEntries(sorted)
         } catch (err) {
             console.error('Failed to load leaderboard:', err)
         } finally {
@@ -121,7 +237,9 @@ export function Leaderboard() {
                             <p className="text-[11px] font-semibold text-[#7B1928] text-center max-w-[72px] truncate leading-none mb-1">
                                 {safeName}
                             </p>
-                            <p className="text-[10px] text-[#8B313C] mb-2">{user.xp ?? 0} XP</p>
+                            <p className="text-[10px] text-[#8B313C] mb-2">
+                                {user.xp ?? 0} XP &bull; Lv.{computeLevelFromXp(user.xp ?? 0).level}
+                            </p>
 
                             <div
                                 className={cn(

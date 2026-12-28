@@ -51,6 +51,7 @@ type UploadedLabPreview = {
 }
 
 const SUPPORTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 function formatSafeDate(
     dateStr: string | null | undefined,
@@ -296,6 +297,18 @@ export default function LabsPage() {
         if (!SUPPORTED_IMAGE_TYPES.includes(file.type)) {
             setUploadError(
                 'Unsupported file format. Please upload a PNG, JPEG, or WebP screenshot/photo of your lab report, or log results manually.'
+            )
+            return
+        }
+
+        if (file.size <= 0) {
+            setUploadError('The selected file is empty. Please choose a valid PNG, JPEG, or WebP image.')
+            return
+        }
+
+        if (file.size > MAX_IMAGE_BYTES) {
+            setUploadError(
+                'Image file exceeds the 5 MB size limit. Please compress or crop your lab report photo and try again.'
             )
             return
         }

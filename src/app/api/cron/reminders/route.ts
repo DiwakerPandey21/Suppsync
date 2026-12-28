@@ -1,14 +1,21 @@
 import { NextResponse } from 'next/server'
+import { extractCronSecret, safeSecretEqual } from '@/lib/api-guard'
 
-// GET /api/cron/reminders?secret=xxx
+// GET /api/cron/reminders?secret=xxx (or Authorization: Bearer xxx)
 // This endpoint is meant to be called by an external cron service (cron-job.org, Vercel Cron)
 // every 15 minutes. It triggers the push/send logic internally.
 
 export async function GET(request: Request) {
-    const { searchParams } = new URL(request.url)
-    const secret = searchParams.get('secret')
+    const expectedSecret = process.env.CRON_SECRET
+    if (!expectedSecret) {
+        return NextResponse.json(
+            { error: 'Server configuration error: CRON_SECRET is not configured' },
+            { status: 500 }
+        )
+    }
 
-    if (secret !== process.env.CRON_SECRET) {
+    const providedSecret = extractCronSecret(request)
+    if (!safeSecretEqual(providedSecret, expectedSecret)) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
@@ -18,9 +25,12 @@ export async function GET(request: Request) {
         const protocol = request.headers.get('x-forwarded-proto') || (isLocal ? 'http' : 'https')
         const baseUrl = host ? `${protocol}://${host}` : 'http://localhost:3000'
 
-        const res = await fetch(`${baseUrl}/api/push/send?secret=${encodeURIComponent(secret)}`, {
+        const res = await fetch(`${baseUrl}/api/push/send`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${expectedSecret}`,
+            },
         })
 
         if (!res.ok) {
@@ -33,7 +43,7 @@ export async function GET(request: Request) {
         return NextResponse.json({
             cronRun: true,
             timestamp: new Date().toISOString(),
-            pushResult: result
+            pushResult: result,
         })
     } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'Unknown error'

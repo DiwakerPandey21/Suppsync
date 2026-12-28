@@ -28,6 +28,14 @@ import { createPortal } from 'react-dom'
 import { ProgressPhotos } from '@/components/profile/progress-photos'
 import QRCode from 'qrcode'
 import { toPng } from 'html-to-image'
+import {
+    computeCurrentStreak,
+    computeLevelFromXp,
+    computeWindowAdherencePct,
+    getLocalDateString,
+    syncUserStatsToProfileAndLeaderboard,
+} from '@/lib/stats-helpers'
+import { ensureUserProfile, resolveProfileIdentity } from '@/lib/profile-helpers'
 
 type Badge = {
     id: string
@@ -45,6 +53,7 @@ type Stats = {
     currentStreak: number
     supplementCount: number
     biomarkerCount: number
+    trackedMarkersCount: number
     daysActive: number
     xp: number
     level: number
@@ -100,6 +109,7 @@ export default function ProfilePage() {
         currentStreak: 0,
         supplementCount: 0,
         biomarkerCount: 0,
+        trackedMarkersCount: 0,
         daysActive: 0,
         xp: 0,
         level: 1,
@@ -146,62 +156,79 @@ export default function ProfilePage() {
 
                 setUserId(user.id)
 
-                const { data: profile } = await supabase
-                    .from('profiles')
-                    .select('username, display_name, bio, xp, level, current_streak')
-                    .eq('id', user.id)
-                    .maybeSingle()
+                const todayStr = getLocalDateString()
+                const profile = await ensureUserProfile(supabase, user)
+                const identity = resolveProfileIdentity(profile, user)
 
-                const nameVal = profile?.username || user.email?.split('@')[0] || 'member'
-                const nickVal = profile?.display_name || 'SuppSync Member'
-                const bioVal = profile?.bio || 'Tracking daily supplements and training consistency.'
+                setUserName(identity.username)
+                setUserNickname(identity.displayName)
+                setBio(identity.bio)
+                setEditedUsername(identity.username)
+                setEditedNickname(identity.displayName)
+                setEditedBio(identity.bio)
 
-                setUserName(nameVal)
-                setUserNickname(nickVal)
-                setBio(bioVal)
-                setEditedUsername(nameVal)
-                setEditedNickname(nickVal)
-                setEditedBio(bioVal)
-
-                const [logsRes, suppRes, bioRes, allLogsRes] = await Promise.all([
-                    supabase
-                        .from('logs')
-                        .select('id', { count: 'exact', head: true })
-                        .eq('user_id', user.id)
-                        .eq('status', 'taken'),
+                const [suppRes, schedRes, bioRes, allLogsRes] = await Promise.all([
                     supabase
                         .from('supplements')
                         .select('id', { count: 'exact', head: true })
                         .eq('user_id', user.id),
                     supabase
-                        .from('biomarkers')
+                        .from('schedules')
                         .select('id', { count: 'exact', head: true })
+                        .eq('user_id', user.id)
+                        .eq('is_active', true),
+                    supabase
+                        .from('biomarkers')
+                        .select('name')
                         .eq('user_id', user.id),
                     supabase.from('logs').select('log_date, status').eq('user_id', user.id),
                 ])
 
-                const allLogs = Array.isArray(allLogsRes.data) ? allLogsRes.data : []
-                const uniqueDaysCount = new Set(
-                    allLogs.filter((l) => l.status === 'taken').map((d) => d.log_date)
-                ).size
-                const totalAllLogs = allLogs.length
-                const takenCount = logsRes.count || 0
-                const adherencePct =
-                    totalAllLogs > 0 ? Math.round((takenCount / totalAllLogs) * 100) : null
+                const allLogs = Array.isArray(allLogsRes.data)
+                    ? (allLogsRes.data as Array<{ log_date: string; status: string }>)
+                    : []
+                const takenLogs = allLogs.filter((l) => l.status === 'taken')
+                const takenDates = takenLogs.map((l) => l.log_date).filter(Boolean)
+                const uniqueDaysCount = new Set(takenDates).size
+                const takenCount = takenLogs.length
 
-                const computedXp = profile?.xp || takenCount * 10
-                const computedLevel = profile?.level || Math.max(1, Math.floor(computedXp / 100) + 1)
-                const computedStreak = profile?.current_streak || 0
+                const activeSchedulesCount = schedRes.count || 0
+                const adherencePct = computeWindowAdherencePct(
+                    takenLogs,
+                    activeSchedulesCount,
+                    7,
+                    todayStr
+                )
+
+                const bioRows = Array.isArray(bioRes.data)
+                    ? (bioRes.data as Array<{ name?: string | null }>)
+                    : []
+                const biomarkerCount = bioRows.length
+                const trackedMarkersCount = new Set(
+                    bioRows
+                        .map((r) => (typeof r.name === 'string' ? r.name.toLowerCase().trim() : ''))
+                        .filter(Boolean)
+                ).size
+
+                const levelSummary = computeLevelFromXp(profile?.xp ?? 0)
+                const computedStreak = computeCurrentStreak(takenDates, todayStr)
 
                 setStats({
                     totalLogsTaken: takenCount,
                     currentStreak: computedStreak,
                     supplementCount: suppRes.count || 0,
-                    biomarkerCount: bioRes.count || 0,
+                    biomarkerCount,
+                    trackedMarkersCount,
                     daysActive: uniqueDaysCount,
-                    xp: computedXp,
-                    level: computedLevel,
+                    xp: levelSummary.xp,
+                    level: levelSummary.level,
                     adherencePct,
+                })
+
+                void syncUserStatsToProfileAndLeaderboard(supabase, user.id, {
+                    xp: levelSummary.xp,
+                    streak: computedStreak,
+                    displayName: identity.displayName,
                 })
 
                 const localTheme = safeLocalStorageGet('suppsync-cover-theme')
@@ -331,6 +358,11 @@ export default function ProfilePage() {
             setUserNickname(nextNickname)
             setBio(nextBio)
             setIsEditing(false)
+            void syncUserStatsToProfileAndLeaderboard(supabase, userId, {
+                xp: stats.xp,
+                streak: stats.currentStreak,
+                displayName: nextNickname,
+            })
         } catch (e) {
             console.error('Failed to update profile settings:', e)
             setProfileError('Could not save profile changes.')
@@ -492,9 +524,9 @@ export default function ProfilePage() {
                 </div>
 
                 {/* Profile Identity */}
-                <div className="px-6 sm:px-8 pb-6 pt-0 relative flex flex-col md:flex-row items-center md:items-end justify-between gap-6 -mt-14">
+                <div className="px-6 sm:px-8 pb-6 pt-3 relative flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
                     <div className="flex flex-col md:flex-row items-center md:items-end space-y-4 md:space-y-0 md:space-x-6">
-                        <div className="relative w-24 h-24 rounded-full bg-[#FBF5EE] flex items-center justify-center p-1.5 border border-[#7B1928]/20 shadow-xl shrink-0 z-20">
+                        <div className="relative -mt-12 w-24 h-24 rounded-full bg-[#FBF5EE] flex items-center justify-center p-1.5 border border-[#7B1928]/20 shadow-xl shrink-0 z-20">
                             <div className="w-full h-full rounded-full bg-[#7B1928] flex items-center justify-center text-3xl font-bold text-[#F8ECE1]">
                                 {safeInitial}
                             </div>
@@ -584,8 +616,12 @@ export default function ProfilePage() {
                             <span className="text-2xl font-bold text-[#A82117] mt-1 block">{stats.supplementCount}</span>
                         </div>
                         <div className="p-4 bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl shadow-xs">
-                            <span className="text-xs text-[#8B313C] block">Biomarkers</span>
+                            <span className="text-xs text-[#8B313C] block">Lab Entries</span>
                             <span className="text-2xl font-bold text-[#7B1928] mt-1 block">{stats.biomarkerCount}</span>
+                            <span className="text-[11px] text-[#8B313C] mt-0.5 block">
+                                {stats.trackedMarkersCount}{' '}
+                                {stats.trackedMarkersCount === 1 ? 'tracked marker' : 'tracked markers'}
+                            </span>
                         </div>
                     </div>
 
@@ -1075,9 +1111,9 @@ export default function ProfilePage() {
                                                 </span>
                                             </div>
                                             <div className="flex justify-between border-b border-[#F8ECE1]/10 pb-1">
-                                                <span className="text-[#E7BCAD]">Biomarkers</span>
+                                                <span className="text-[#E7BCAD]">Lab Entries</span>
                                                 <span className="text-[#F8ECE1] font-semibold">
-                                                    {stats.biomarkerCount} Logged
+                                                    {stats.biomarkerCount} ({stats.trackedMarkersCount} markers)
                                                 </span>
                                             </div>
                                         </div>

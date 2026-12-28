@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 // The client you created from the Server-Side Auth instructions
 import { createClient } from '@/utils/supabase/server'
+import { ensureUserProfile } from '@/lib/profile-helpers'
 
 export async function GET(request: Request) {
     const { searchParams, origin } = new URL(request.url)
@@ -12,6 +13,17 @@ export async function GET(request: Request) {
         const supabase = await createClient()
         const { error } = await supabase.auth.exchangeCodeForSession(code)
         if (!error) {
+            try {
+                const {
+                    data: { user },
+                } = await supabase.auth.getUser()
+                if (user) {
+                    await ensureUserProfile(supabase, user)
+                }
+            } catch (profileErr) {
+                console.error('Non-fatal ensureUserProfile error in auth callback:', profileErr)
+            }
+
             const forwardedHost = request.headers.get('x-forwarded-host') // original origin before load balancer
             const isLocalEnv = process.env.NODE_ENV === 'development'
             if (isLocalEnv) {

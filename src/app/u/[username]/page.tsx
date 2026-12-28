@@ -6,6 +6,8 @@ import { createClient } from '@/utils/supabase/client'
 import { Trophy, Flame, Pill, FlaskConical, Target, Shield, Activity } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import { computeCurrentStreak, computeLevelFromXp, getLocalDateString } from '@/lib/stats-helpers'
+import { resolveProfileIdentity } from '@/lib/profile-helpers'
 
 type Badge = {
     id: string
@@ -23,6 +25,7 @@ type PublicProfile = {
     display_name?: string | null
     bio?: string | null
     current_streak?: number | null
+    xp?: number | null
     level?: number | null
 }
 
@@ -30,6 +33,9 @@ type PublicStats = {
     totalLogsTaken: number
     supplementCount: number
     biomarkerCount: number
+    trackedMarkersCount: number
+    computedStreak: number
+    computedLevel: number
 }
 
 const COVER_THEMES = [
@@ -60,6 +66,9 @@ export default function PublicProfilePage() {
         totalLogsTaken: 0,
         supplementCount: 0,
         biomarkerCount: 0,
+        trackedMarkersCount: 0,
+        computedStreak: 0,
+        computedLevel: 1,
     })
     const [isLoading, setIsLoading] = useState(true)
 
@@ -70,33 +79,65 @@ export default function PublicProfilePage() {
 
                 const { data: userProfile } = await supabase
                     .from('profiles')
-                    .select('id, username, display_name, bio, current_streak, level')
+                    .select('id, username, display_name, bio, current_streak, xp, level')
                     .eq('username', decodedUsername)
                     .maybeSingle()
 
                 if (userProfile) {
-                    setProfile(userProfile as PublicProfile)
+                    const typedProfile = userProfile as PublicProfile
+                    setProfile(typedProfile)
 
-                    const [logsRes, suppRes, bioRes] = await Promise.all([
+                    const todayStr = getLocalDateString()
+                    const sixtyDaysAgo = new Date()
+                    sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60)
+                    const startStr = getLocalDateString(sixtyDaysAgo)
+
+                    const [logsCountRes, recentLogsRes, suppRes, bioRes] = await Promise.all([
                         supabase
                             .from('logs')
                             .select('id', { count: 'exact', head: true })
                             .eq('user_id', userProfile.id)
                             .eq('status', 'taken'),
                         supabase
+                            .from('logs')
+                            .select('log_date')
+                            .eq('user_id', userProfile.id)
+                            .eq('status', 'taken')
+                            .gte('log_date', startStr),
+                        supabase
                             .from('supplements')
                             .select('id', { count: 'exact', head: true })
                             .eq('user_id', userProfile.id),
                         supabase
                             .from('biomarkers')
-                            .select('id', { count: 'exact', head: true })
+                            .select('name')
                             .eq('user_id', userProfile.id),
                     ])
 
+                    const takenDates = Array.isArray(recentLogsRes.data)
+                        ? recentLogsRes.data.map((r: { log_date: string }) => r.log_date).filter(Boolean)
+                        : []
+                    const computedStreak =
+                        takenDates.length > 0
+                            ? computeCurrentStreak(takenDates, todayStr)
+                            : Number(typedProfile.current_streak) || 0
+
+                    const bioRows = Array.isArray(bioRes.data)
+                        ? (bioRes.data as Array<{ name?: string | null }>)
+                        : []
+                    const trackedMarkersCount = new Set(
+                        bioRows
+                            .map((r) => (typeof r.name === 'string' ? r.name.toLowerCase().trim() : ''))
+                            .filter(Boolean)
+                    ).size
+
                     setStats({
-                        totalLogsTaken: logsRes.count || 0,
+                        totalLogsTaken: logsCountRes.count || 0,
                         supplementCount: suppRes.count || 0,
-                        biomarkerCount: bioRes.count || 0,
+                        biomarkerCount: bioRows.length,
+                        trackedMarkersCount,
+                        computedStreak,
+                        computedLevel: computeLevelFromXp(typedProfile.xp ?? 0).level,
                     })
                 }
             } catch (err) {
@@ -134,7 +175,7 @@ export default function PublicProfilePage() {
                 description: 'Maintain a 7-day logging streak',
                 icon: Flame,
                 requirement: 7,
-                unlocked: (profile?.current_streak || 0) >= 7,
+                unlocked: stats.computedStreak >= 7,
                 rarity: 'Rare',
             },
             {
@@ -165,7 +206,7 @@ export default function PublicProfilePage() {
                 rarity: 'Legendary',
             },
         ],
-        [stats, profile]
+        [stats]
     )
 
     if (isLoading) {
@@ -194,8 +235,9 @@ export default function PublicProfilePage() {
         )
     }
 
-    const safeUsername = profile.username || decodedUsername || 'member'
-    const avatarInitial = (profile.username || profile.display_name || '?').charAt(0).toUpperCase()
+    const identity = resolveProfileIdentity(profile, null)
+    const safeUsername = profile.username || decodedUsername || identity.username
+    const avatarInitial = (safeUsername || identity.displayName || '?').charAt(0).toUpperCase()
 
     return (
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-10 text-[#7B1928]">
@@ -204,9 +246,9 @@ export default function PublicProfilePage() {
                     <div className="absolute inset-0 bg-gradient-to-t from-[#3D0B13]/40 via-transparent to-transparent pointer-events-none" />
                 </div>
 
-                <div className="px-6 sm:px-8 pb-8 pt-0 relative flex flex-col md:flex-row items-center md:items-end justify-between gap-6 -mt-14">
+                <div className="px-6 sm:px-8 pb-8 pt-3 relative flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
                     <div className="flex flex-col md:flex-row items-center md:items-end space-y-4 md:space-y-0 md:space-x-6">
-                        <div className="w-24 h-24 rounded-full bg-[#FBF5EE] flex items-center justify-center p-1.5 border border-[#7B1928]/20 shadow-xl shrink-0">
+                        <div className="relative -mt-12 w-24 h-24 rounded-full bg-[#FBF5EE] flex items-center justify-center p-1.5 border border-[#7B1928]/20 shadow-xl shrink-0 z-20">
                             <div className="w-full h-full rounded-full bg-[#7B1928] flex items-center justify-center text-3xl font-bold text-[#F8ECE1]">
                                 {avatarInitial}
                             </div>
@@ -215,12 +257,12 @@ export default function PublicProfilePage() {
                         <div className="text-center md:text-left space-y-1">
                             <div className="flex flex-col md:flex-row items-center md:items-baseline md:space-x-3">
                                 <h1 className="text-2xl font-bold text-[#7B1928]">
-                                    {profile.display_name || 'SuppSync Member'}
+                                    {identity.displayName}
                                 </h1>
                                 <span className="text-xs text-[#8B313C] font-medium">@{safeUsername}</span>
                             </div>
                             <p className="text-xs text-[#8B313C] max-w-sm">
-                                {profile.bio || 'Tracking daily supplements and training consistency.'}
+                                {identity.bio}
                             </p>
                         </div>
                     </div>
@@ -229,18 +271,26 @@ export default function PublicProfilePage() {
                         <div className="text-center px-2">
                             <span className="text-[11px] text-[#8B313C] block">Streak</span>
                             <span className="text-lg font-bold text-[#A82117]">
-                                {profile.current_streak || 0}d
+                                {stats.computedStreak}d
                             </span>
                         </div>
                         <div className="w-[1px] h-6 bg-[#7B1928]/15" />
                         <div className="text-center px-2">
                             <span className="text-[11px] text-[#8B313C] block">Level</span>
-                            <span className="text-lg font-bold text-[#1B6B78]">{profile.level || 1}</span>
+                            <span className="text-lg font-bold text-[#1B6B78]">{stats.computedLevel}</span>
                         </div>
                         <div className="w-[1px] h-6 bg-[#7B1928]/15" />
                         <div className="text-center px-2">
                             <span className="text-[11px] text-[#8B313C] block">Doses</span>
                             <span className="text-lg font-bold text-[#7B1928]">{stats.totalLogsTaken}</span>
+                        </div>
+                        <div className="w-[1px] h-6 bg-[#7B1928]/15" />
+                        <div className="text-center px-2">
+                            <span className="text-[11px] text-[#8B313C] block">Lab Entries</span>
+                            <span className="text-lg font-bold text-[#7B1928]">{stats.biomarkerCount}</span>
+                            <span className="text-[10px] text-[#8B313C] block">
+                                {stats.trackedMarkersCount} tracked markers
+                            </span>
                         </div>
                     </div>
                 </div>

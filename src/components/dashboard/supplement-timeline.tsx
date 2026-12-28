@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/utils/supabase/client'
+import { getLocalDateString } from '@/lib/stats-helpers'
 import { Clock } from 'lucide-react'
 
 type TimelineEntry = {
@@ -9,6 +10,7 @@ type TimelineEntry = {
     name: string
     color: string
     hour: number
+    timestamp: number
 }
 
 interface TimelineLogRow {
@@ -20,6 +22,40 @@ interface TimelineLogRow {
         time_of_day: string | null
         supplements: { name: string; color_hex: string | null } | { name: string; color_hex: string | null }[] | null
     }[] | null
+}
+
+const TIMELINE_PERIODS = [
+    {
+        id: 'morning',
+        label: 'Morning',
+        range: '6a–12p',
+        hours: [6, 7, 8, 9, 10, 11],
+    },
+    {
+        id: 'afternoon',
+        label: 'Afternoon',
+        range: '12p–5p',
+        hours: [12, 13, 14, 15, 16],
+    },
+    {
+        id: 'evening',
+        label: 'Evening',
+        range: '5p–9p',
+        hours: [17, 18, 19, 20],
+    },
+    {
+        id: 'night',
+        label: 'Night',
+        range: '9p–6a',
+        hours: [21, 22, 23, 0, 1, 2, 3, 4, 5],
+    },
+] as const
+
+function formatHourLabel(hour: number): string {
+    if (hour === 0) return '12a'
+    if (hour < 12) return `${hour}a`
+    if (hour === 12) return '12p'
+    return `${hour - 12}p`
 }
 
 function normalizeHexColor(hex: string | null | undefined): string {
@@ -47,124 +83,170 @@ function getContrastTextColor(hex: string): string {
 
 export function SupplementTimeline() {
     const [entries, setEntries] = useState<TimelineEntry[]>([])
-    const scrollRef = useRef<HTMLDivElement>(null)
+
+    const loadTimeline = useCallback(async () => {
+        const supabase = createClient()
+        try {
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) return
+
+            const todayStr = getLocalDateString()
+
+            const { data: logs } = await supabase
+                .from('logs')
+                .select('created_at, schedules(time_of_day, supplements(name, color_hex))')
+                .eq('user_id', user.id)
+                .eq('log_date', todayStr)
+                .eq('status', 'taken')
+
+            if (!Array.isArray(logs)) return
+
+            const mapped: TimelineEntry[] = (logs as TimelineLogRow[])
+                .map((log) => {
+                    const sched = Array.isArray(log.schedules) ? log.schedules[0] : log.schedules
+                    const supp = sched ? (Array.isArray(sched.supplements) ? sched.supplements[0] : sched.supplements) : null
+
+                    const logTime = new Date(log.created_at)
+                    const validTime = !Number.isNaN(logTime.getTime())
+                    const hour = validTime ? logTime.getHours() : 8
+                    const timeStr = validTime
+                        ? logTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+                        : '8:00 AM'
+
+                    return {
+                        time: timeStr,
+                        name: supp?.name || 'Supplement',
+                        color: normalizeHexColor(supp?.color_hex),
+                        hour,
+                        timestamp: validTime ? logTime.getTime() : 0,
+                    }
+                })
+                .sort((a, b) => a.timestamp - b.timestamp)
+
+            setEntries(mapped)
+        } catch (err) {
+            console.error('Failed to load supplement timeline:', err)
+        }
+    }, [])
 
     useEffect(() => {
-        const supabase = createClient()
         let active = true
 
-        async function load() {
-            try {
-                const { data: { user } } = await supabase.auth.getUser()
-                if (!user || !active) return
-
-                const todayStr = new Date().toLocaleDateString('en-CA')
-
-                const { data: logs } = await supabase
-                    .from('logs')
-                    .select('created_at, schedules(time_of_day, supplements(name, color_hex))')
-                    .eq('user_id', user.id)
-                    .eq('log_date', todayStr)
-                    .eq('status', 'taken')
-
-                if (!logs || !active) return
-
-                const mapped: TimelineEntry[] = (logs as TimelineLogRow[])
-                    .map((log) => {
-                        const sched = Array.isArray(log.schedules) ? log.schedules[0] : log.schedules
-                        const supp = sched ? (Array.isArray(sched.supplements) ? sched.supplements[0] : sched.supplements) : null
-
-                        const logTime = new Date(log.created_at)
-                        const validTime = !Number.isNaN(logTime.getTime())
-                        const hour = validTime ? logTime.getHours() : 8
-                        const timeStr = validTime
-                            ? logTime.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
-                            : '8:00 AM'
-
-                        return {
-                            time: timeStr,
-                            name: supp?.name || 'Supplement',
-                            color: normalizeHexColor(supp?.color_hex),
-                            hour,
-                        }
-                    })
-                    .sort((a, b) => a.hour - b.hour)
-
-                setEntries(mapped)
-
-                setTimeout(() => {
-                    if (scrollRef.current) {
-                        const currentHour = new Date().getHours()
-                        const position = Math.max(0, (currentHour - 6) * 80)
-                        scrollRef.current.scrollLeft = position
-                    }
-                }, 300)
-            } catch (err) {
-                console.error('Failed to load supplement timeline:', err)
-            }
+        const runLoad = () => {
+            if (!active) return
+            void loadTimeline()
         }
 
-        load()
-        return () => { active = false }
-    }, [])
+        runLoad()
+        window.addEventListener('suppsync:logs-updated', runLoad)
+        return () => {
+            active = false
+            window.removeEventListener('suppsync:logs-updated', runLoad)
+        }
+    }, [loadTimeline])
 
     if (entries.length === 0) return null
 
-    const hours = Array.from({ length: 18 }, (_, i) => i + 6)
     const currentHour = new Date().getHours()
 
     return (
         <div className="w-full bg-[#FBF5EE] border border-[#7B1928]/14 shadow-[0_6px_24px_rgba(123,25,40,0.06)] rounded-2xl p-4">
-            <div className="flex items-center space-x-1.5 mb-2">
-                <Clock className="w-3.5 h-3.5 text-[#1B6B78]" />
-                <p className="text-[11px] text-[#8B313C] font-semibold uppercase tracking-wider">Today&apos;s Log Timeline</p>
+            <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center space-x-1.5">
+                    <Clock className="w-3.5 h-3.5 text-[#1B6B78]" />
+                    <p className="text-[11px] text-[#8B313C] font-semibold uppercase tracking-wider">Today&apos;s Log Timeline</p>
+                </div>
+                <span className="text-[11px] font-semibold text-[#7B1928] bg-[#F3DDD4] border border-[#7B1928]/15 px-2 py-0.5 rounded-full">
+                    {entries.length} logged (24h)
+                </span>
             </div>
 
-            <div
-                ref={scrollRef}
-                className="overflow-x-auto scrollbar-hide"
-                style={{ scrollbarWidth: 'none' }}
-            >
-                <div className="flex items-end space-x-0 min-w-max py-2 relative">
-                    <div className="absolute bottom-8 left-0 right-0 h-px bg-[#7B1928]/15" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {TIMELINE_PERIODS.map((period) => {
+                    const periodHourSet = new Set<number>(period.hours)
+                    const periodEntries = entries.filter((e) => periodHourSet.has(e.hour))
+                    const hasCurrentHour = periodHourSet.has(currentHour)
 
-                    {hours.map(hour => {
-                        const entriesAtHour = entries.filter(e => e.hour === hour)
-                        const isPast = hour < currentHour
-                        const isCurrent = hour === currentHour
-                        const label = hour === 0 ? '12a' : hour < 12 ? `${hour}a` : hour === 12 ? '12p' : `${hour - 12}p`
+                    return (
+                        <div
+                            key={period.id}
+                            className={`rounded-xl border p-3 transition-colors ${
+                                hasCurrentHour
+                                    ? 'bg-[#F8ECE1] border-[#7B1928]/25'
+                                    : 'bg-[#F8ECE1]/70 border-[#7B1928]/12'
+                            }`}
+                        >
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                                <div className="flex items-center gap-1.5">
+                                    <span className="text-xs font-bold text-[#7B1928]">{period.label}</span>
+                                    <span className="text-[10px] font-medium text-[#8B313C]">{period.range}</span>
+                                </div>
+                                {periodEntries.length > 0 && (
+                                    <span className="text-[10px] font-bold text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/25 px-1.5 py-0.5 rounded-full">
+                                        {periodEntries.length}
+                                    </span>
+                                )}
+                            </div>
 
-                        return (
-                            <div key={hour} className="flex flex-col items-center w-[52px] flex-shrink-0">
-                                <div className="flex flex-col items-center space-y-1 mb-2 min-h-[20px]">
-                                    {entriesAtHour.map((entry, i) => (
+                            <div className="flex flex-wrap items-center gap-1.5 mb-2">
+                                {period.hours.map((hour) => {
+                                    const countAtHour = periodEntries.filter((e) => e.hour === hour).length
+                                    const isCurrent = hour === currentHour
+                                    return (
                                         <div
-                                            key={i}
-                                            className="rounded-full px-1.5 py-0.5 text-[9px] font-bold whitespace-nowrap max-w-[50px] truncate"
+                                            key={hour}
+                                            className="flex flex-col items-center min-w-[24px]"
+                                            title={`${formatHourLabel(hour)}: ${countAtHour} logged`}
+                                        >
+                                            <div
+                                                className={`w-2 h-2 rounded-full mb-1 ${
+                                                    isCurrent
+                                                        ? 'bg-[#CF2D20] ring-2 ring-[#CF2D20]/25'
+                                                        : countAtHour > 0
+                                                            ? 'bg-[#7B1928]'
+                                                            : 'bg-[#E7BCAD]'
+                                                }`}
+                                            />
+                                            <span
+                                                className={`text-[10px] leading-none ${
+                                                    isCurrent
+                                                        ? 'text-[#A82117] font-bold'
+                                                        : countAtHour > 0
+                                                            ? 'text-[#7B1928] font-semibold'
+                                                            : 'text-[#8B313C]'
+                                                }`}
+                                            >
+                                                {formatHourLabel(hour)}
+                                            </span>
+                                        </div>
+                                    )
+                                })}
+                            </div>
+
+                            {periodEntries.length > 0 ? (
+                                <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#7B1928]/10">
+                                    {periodEntries.map((entry, idx) => (
+                                        <span
+                                            key={`${entry.name}-${entry.timestamp}-${idx}`}
+                                            className="rounded-full px-2 py-0.5 text-[10px] font-bold max-w-full truncate"
                                             style={{
                                                 backgroundColor: entry.color,
-                                                color: getContrastTextColor(entry.color)
+                                                color: getContrastTextColor(entry.color),
                                             }}
                                             title={`${entry.name} at ${entry.time}`}
                                         >
-                                            {entry.name.slice(0, 5)}
-                                        </div>
+                                            {entry.name} · {entry.time}
+                                        </span>
                                     ))}
                                 </div>
-
-                                <div className={`w-2 h-2 rounded-full mb-1.5 ${
-                                    isCurrent ? 'bg-[#CF2D20]' :
-                                    entriesAtHour.length > 0 ? 'bg-[#7B1928]' :
-                                    isPast ? 'bg-[#9E5847]/65' : 'bg-[#E7BCAD]'
-                                }`} />
-
-                                <span className={`text-[10px] ${
-                                    isCurrent ? 'text-[#A82117] font-bold' : 'text-[#8B313C]'
-                                }`}>{label}</span>
-                            </div>
-                        )
-                    })}
-                </div>
+                            ) : (
+                                <p className="text-[10px] text-[#8B313C] pt-1 border-t border-[#7B1928]/10">
+                                    No doses logged
+                                </p>
+                            )}
+                        </div>
+                    )
+                })}
             </div>
         </div>
     )

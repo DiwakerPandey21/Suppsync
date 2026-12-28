@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { cn } from '@/lib/utils'
+import { getLocalDateString } from '@/lib/stats-helpers'
 import { CheckCircle2, TrendingUp } from 'lucide-react'
 
 export type AdherenceData = {
@@ -11,35 +12,77 @@ interface ConsistencyHeatmapProps {
     data: AdherenceData[]
 }
 
+const WEEKDAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', ''] as const
+
 export function ConsistencyHeatmap({ data }: ConsistencyHeatmapProps) {
     const safeData = useMemo(() => (Array.isArray(data) ? data : []), [data])
 
-    const days = useMemo(() => {
-        const result = []
-        for (let i = 27; i >= 0; i--) {
-            const date = new Date()
-            date.setDate(date.getDate() - i)
-            const dateStr = date.toLocaleDateString('en-CA')
-            const dayData = safeData.find(d => d.date === dateStr)
-            const pct = dayData && Number.isFinite(dayData.percentage) ? dayData.percentage : 0
+    const { days, calendarCells, averageAdherence, perfectDays } = useMemo(() => {
+        const pctByDate = new Map<string, number>()
+        for (const item of safeData) {
+            if (!item || typeof item.date !== 'string') continue
+            const key = item.date.trim().slice(0, 10)
+            const pct = Number.isFinite(item.percentage)
+                ? Math.min(100, Math.max(0, Math.round(item.percentage)))
+                : 0
+            pctByDate.set(key, pct)
+        }
 
-            result.push({
+        const now = new Date()
+        const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+        const windowDays: Array<{
+            date: string
+            displayDate: string
+            weekday: number
+            percentage: number
+            isToday: boolean
+        }> = []
+
+        for (let i = 27; i >= 0; i--) {
+            const d = new Date(
+                todayMidnight.getFullYear(),
+                todayMidnight.getMonth(),
+                todayMidnight.getDate() - i
+            )
+            const dateStr = getLocalDateString(d)
+            const pct = pctByDate.get(dateStr) ?? 0
+
+            windowDays.push({
                 date: dateStr,
-                displayDate: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+                displayDate: d.toLocaleDateString('en-US', {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric',
+                }),
+                weekday: d.getDay(), // 0 = Sun .. 6 = Sat
                 percentage: pct,
-                isToday: i === 0
+                isToday: i === 0,
             })
         }
-        return result
-    }, [safeData])
 
-    const averageAdherence = useMemo(() => {
-        if (safeData.length === 0) return 0
-        const total = safeData.reduce((sum, day) => sum + (Number.isFinite(day.percentage) ? day.percentage : 0), 0)
-        return Math.round(total / safeData.length)
-    }, [safeData])
+        const leadingEmpty = windowDays[0]?.weekday ?? 0
+        const totalSlots = Math.ceil((leadingEmpty + windowDays.length) / 7) * 7
+        const trailingEmpty = totalSlots - leadingEmpty - windowDays.length
 
-    const perfectDays = safeData.filter(d => d.percentage === 100).length
+        const cells: Array<(typeof windowDays)[number] | null> = [
+            ...Array.from({ length: leadingEmpty }, () => null),
+            ...windowDays,
+            ...Array.from({ length: Math.max(0, trailingEmpty) }, () => null),
+        ]
+
+        const avg =
+            safeData.length === 0
+                ? 0
+                : Math.round(windowDays.reduce((sum, day) => sum + day.percentage, 0) / windowDays.length)
+        const perfect = windowDays.filter((d) => d.percentage === 100).length
+
+        return {
+            days: windowDays,
+            calendarCells: cells,
+            averageAdherence: avg,
+            perfectDays: perfect,
+        }
+    }, [safeData])
 
     const getColorClass = (percentage: number) => {
         if (percentage === 0) return 'bg-[#F3DDD4] border border-[#7B1928]/15'
@@ -49,10 +92,12 @@ export function ConsistencyHeatmap({ data }: ConsistencyHeatmapProps) {
         return 'bg-[#7B1928] border border-[#54101B]'
     }
 
+    const weekCount = Math.max(4, Math.ceil(calendarCells.length / 7))
+
     return (
         <div className="w-full">
             <div className="bg-[#FBF5EE] border border-[#7B1928]/14 shadow-[0_6px_24px_rgba(123,25,40,0.06)] rounded-3xl p-5">
-                <div className="flex justify-between items-end mb-6">
+                <div className="flex justify-between items-end mb-5">
                     <div>
                         <h2 className="text-xs font-semibold text-[#8B313C] uppercase tracking-wider flex items-center">
                             <TrendingUp className="w-4 h-4 mr-1.5 text-[#7B1928]" />
@@ -60,7 +105,7 @@ export function ConsistencyHeatmap({ data }: ConsistencyHeatmapProps) {
                         </h2>
                         <div className="flex items-baseline space-x-1 mt-1">
                             <span className="text-3xl font-black text-[#7B1928]">{averageAdherence}%</span>
-                            <span className="text-xs text-[#8B313C] font-medium">Avg</span>
+                            <span className="text-xs text-[#8B313C] font-medium">28d Avg</span>
                         </div>
                     </div>
 
@@ -73,25 +118,40 @@ export function ConsistencyHeatmap({ data }: ConsistencyHeatmapProps) {
                     </div>
                 </div>
 
-                <div className="flex space-x-2">
-                    <div className="flex flex-col justify-around text-[10px] text-[#8B313C] font-semibold py-1 pr-1">
-                        <span>Mon</span>
-                        <span>Wed</span>
-                        <span>Fri</span>
+                <div className="flex items-stretch gap-2" data-days-count={days.length}>
+                    <div className="grid grid-rows-7 gap-1.5 text-[10px] text-[#8B313C] font-semibold pr-1 select-none">
+                        {WEEKDAY_LABELS.map((label, rowIdx) => (
+                            <div key={rowIdx} className="flex items-center justify-end h-full leading-none">
+                                {label}
+                            </div>
+                        ))}
                     </div>
 
-                    <div className="flex-1 grid grid-cols-7 grid-rows-4 gap-1.5 grid-flow-col">
-                        {days.map((day) => (
-                            <div
-                                key={day.date}
-                                title={`${day.displayDate}: ${day.percentage}%`}
-                                className={cn(
-                                    "w-full pt-[100%] rounded-sm relative transition-all duration-200 hover:brightness-95 cursor-help",
-                                    getColorClass(day.percentage),
-                                    day.isToday && "ring-2 ring-[#7B1928] ring-offset-1 ring-offset-[#FBF5EE]"
-                                )}
-                            />
-                        ))}
+                    <div
+                        className="flex-1 grid grid-rows-7 grid-flow-col gap-1.5"
+                        style={{ gridTemplateColumns: `repeat(${weekCount}, minmax(0, 1fr))` }}
+                    >
+                        {calendarCells.map((day, idx) =>
+                            day ? (
+                                <div
+                                    key={day.date}
+                                    data-date={day.date}
+                                    data-weekday={day.weekday}
+                                    title={`${day.displayDate}: ${day.percentage}%`}
+                                    className={cn(
+                                        'w-full aspect-square max-h-7 rounded-sm relative transition-all duration-200 hover:brightness-95 cursor-help',
+                                        getColorClass(day.percentage),
+                                        day.isToday && 'ring-2 ring-[#7B1928] ring-offset-1 ring-offset-[#FBF5EE]'
+                                    )}
+                                />
+                            ) : (
+                                <div
+                                    key={`pad-${idx}`}
+                                    aria-hidden="true"
+                                    className="w-full aspect-square max-h-7 rounded-sm bg-transparent"
+                                />
+                            )
+                        )}
                     </div>
                 </div>
 

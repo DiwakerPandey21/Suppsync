@@ -1,19 +1,32 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Clock, Loader2, RefreshCw, Sun, Bell } from 'lucide-react'
+import { Clock, Loader2, RefreshCw, Sun, Bell, AlertTriangle } from 'lucide-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { classifyTimeSlot, findDuplicateSlotSchedules } from '@/lib/schedule-helpers'
+
+export interface ExistingScheduleCandidate {
+    id?: string
+    supplement_id?: string | null
+    is_active?: boolean | null
+    time_of_day?: string | null
+    trigger_type?: string | null
+    offset_mins?: number | null
+    dosage_amount?: number | null
+    dosage_unit?: string | null
+}
 
 interface AddScheduleDialogProps {
     supplementId: string
     supplementName: string
     supplementForm: string
+    existingSchedules?: readonly ExistingScheduleCandidate[]
     onSuccess?: () => void
 }
 
@@ -21,11 +34,14 @@ export function AddScheduleDialog({
     supplementId,
     supplementName,
     supplementForm,
+    existingSchedules,
     onSuccess,
 }: AddScheduleDialogProps) {
     const [open, setOpen] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [errorMsg, setErrorMsg] = useState<string | null>(null)
+    const [loadedSchedules, setLoadedSchedules] = useState<ExistingScheduleCandidate[]>([])
+    const [confirmDuplicate, setConfirmDuplicate] = useState(false)
     const router = useRouter()
 
     const [dosageAmount, setDosageAmount] = useState('1')
@@ -39,8 +55,88 @@ export function AddScheduleDialog({
     const [offsetMins, setOffsetMins] = useState('0')
     const [reminderTime, setReminderTime] = useState('')
 
+    useEffect(() => {
+        if (!open) {
+            setConfirmDuplicate(false)
+            setErrorMsg(null)
+            return
+        }
+
+        if (Array.isArray(existingSchedules)) {
+            setLoadedSchedules([...existingSchedules])
+            return
+        }
+
+        let cancelled = false
+        const fetchExisting = async () => {
+            try {
+                const supabase = createClient()
+                const {
+                    data: { user },
+                } = await supabase.auth.getUser()
+                if (!user || cancelled) return
+
+                const { data, error } = await supabase
+                    .from('schedules')
+                    .select('id, supplement_id, is_active, time_of_day, trigger_type, offset_mins, dosage_amount, dosage_unit')
+                    .eq('user_id', user.id)
+                    .eq('supplement_id', supplementId)
+                    .eq('is_active', true)
+
+                if (!cancelled && !error && Array.isArray(data)) {
+                    setLoadedSchedules(data as ExistingScheduleCandidate[])
+                }
+            } catch (err) {
+                console.warn('Could not check existing schedules:', err)
+            }
+        }
+
+        void fetchExisting()
+        return () => {
+            cancelled = true
+        }
+    }, [open, existingSchedules, supplementId])
+
+    const parsedOffsetPreview = parseInt(offsetMins || '0', 10) || 0
+
+    const candidateSchedules = useMemo(
+        () => (Array.isArray(existingSchedules) ? existingSchedules : loadedSchedules),
+        [existingSchedules, loadedSchedules]
+    )
+
+    const targetSlot = useMemo(
+        () =>
+            classifyTimeSlot({
+                time_of_day: triggerType === 'fixed' ? timeOfDay : undefined,
+                trigger_type: triggerType,
+                offset_mins: parsedOffsetPreview,
+            }),
+        [triggerType, timeOfDay, parsedOffsetPreview]
+    )
+
+    const duplicateSlotSchedules = useMemo(
+        () =>
+            findDuplicateSlotSchedules(candidateSchedules, {
+                supplementId,
+                timeOfDay: triggerType === 'fixed' ? timeOfDay : undefined,
+                triggerType,
+                offsetMins: parsedOffsetPreview,
+            }),
+        [candidateSchedules, supplementId, triggerType, timeOfDay, parsedOffsetPreview]
+    )
+
+    const hasDuplicateSlot = duplicateSlotSchedules.length > 0
+
+    useEffect(() => {
+        setConfirmDuplicate(false)
+    }, [timeOfDay, triggerType, offsetMins, open])
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
+        if (hasDuplicateSlot && !confirmDuplicate) {
+            setErrorMsg(`Please confirm adding another dose in the ${targetSlot} slot before saving.`)
+            return
+        }
         setErrorMsg(null)
         setIsLoading(true)
 
@@ -106,8 +202,6 @@ export function AddScheduleDialog({
             setIsLoading(false)
         }
     }
-
-    const parsedOffsetPreview = parseInt(offsetMins || '0', 10) || 0
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -306,6 +400,48 @@ export function AddScheduleDialog({
                         )}
                     </div>
 
+                    {hasDuplicateSlot && (
+                        <div
+                            role="alert"
+                            className="bg-[#E7BCAD]/55 border border-[#CF2D20]/40 rounded-xl p-3.5 space-y-2.5 text-[#3D0B13]"
+                        >
+                            <div className="flex items-start gap-2">
+                                <AlertTriangle className="w-4 h-4 text-[#A82117] shrink-0 mt-0.5" />
+                                <div className="space-y-1 text-xs">
+                                    <p className="font-bold text-[#3D0B13]">
+                                        Already scheduled in {targetSlot}
+                                    </p>
+                                    <p className="text-[11px] text-[#7B1928]">
+                                        {supplementName || 'This supplement'} already has{' '}
+                                        {duplicateSlotSchedules.length === 1
+                                            ? 'an active dose'
+                                            : `${duplicateSlotSchedules.length} active doses`}{' '}
+                                        in the {targetSlot} slot:
+                                    </p>
+                                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] font-medium text-[#3D0B13]">
+                                        {duplicateSlotSchedules.map((dup, idx) => (
+                                            <li key={dup.id || `dup-${idx}`}>
+                                                {dup.dosage_amount ?? 1} {dup.dosage_unit || 'serving'} &bull;{' '}
+                                                {dup.trigger_type && dup.trigger_type !== 'fixed'
+                                                    ? dup.trigger_type.replace('_', ' ')
+                                                    : dup.time_of_day || targetSlot}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            </div>
+                            <label className="flex items-center gap-2 pt-1 border-t border-[#7B1928]/15 cursor-pointer text-[11px] font-semibold text-[#7B1928]">
+                                <input
+                                    type="checkbox"
+                                    checked={confirmDuplicate}
+                                    onChange={(e) => setConfirmDuplicate(e.target.checked)}
+                                    className="rounded border-[rgba(123,25,40,0.55)] accent-[#7B1928] w-3.5 h-3.5 cursor-pointer"
+                                />
+                                <span>Add another dose in {targetSlot} anyway</span>
+                            </label>
+                        </div>
+                    )}
+
                     {errorMsg && (
                         <div
                             role="alert"
@@ -318,9 +454,15 @@ export function AddScheduleDialog({
                     <Button
                         type="submit"
                         className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold mt-4"
-                        disabled={isLoading}
+                        disabled={isLoading || (hasDuplicateSlot && !confirmDuplicate)}
                     >
-                        {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Schedule'}
+                        {isLoading ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : hasDuplicateSlot ? (
+                            'Add Another Dose Anyway'
+                        ) : (
+                            'Save Schedule'
+                        )}
                     </Button>
                 </form>
             </DialogContent>

@@ -3,6 +3,13 @@
 import { useState, useRef } from 'react'
 import { Mic, MicOff, Loader2, CheckCircle2 } from 'lucide-react'
 import { createClient } from '@/utils/supabase/client'
+import { cn } from '@/lib/utils'
+import {
+    computeCurrentStreak,
+    getLocalDateString,
+    syncUserStatsToProfileAndLeaderboard,
+} from '@/lib/stats-helpers'
+import { awardXp } from './xp-bar'
 import { motion, AnimatePresence } from 'framer-motion'
 
 interface SpeechRecognitionResultItem {
@@ -31,7 +38,13 @@ interface WindowWithSpeechRecognition extends Window {
     SpeechRecognition?: SpeechRecognitionConstructor
 }
 
-export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
+interface VoiceLoggerProps {
+    onLogUpdate?: () => void
+    className?: string
+    inline?: boolean
+}
+
+export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLoggerProps) {
     const supabase = createClient()
     const [isListening, setIsListening] = useState(false)
     const [transcript, setTranscript] = useState('')
@@ -47,6 +60,34 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
             .replace(/\bseven\b/g, '7').replace(/\beight\b/g, '8').replace(/\bnine\b/g, '9')
             .replace(/\bten\b/g, '10')
             .replace(/[^a-z0-9]/g, '')
+    }
+
+    const resolveSupplementWithGemini = async (
+        spokenText: string,
+        supps: Array<{ id: string; name: string | null }>
+    ) => {
+        try {
+            const list = supps
+                .filter((s) => s?.name)
+                .map((s) => `- ${s.name} (id: ${s.id})`)
+                .join('\n')
+            if (!list) return null
+
+            const res = await fetch('/api/gemini', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    prompt: `Match the spoken supplement phrase "${spokenText}" to one of the user's supplements below. Reply ONLY with the matching id or "NONE".\n${list}`,
+                }),
+            })
+            if (!res.ok) return null
+            const data = await res.json()
+            const raw = typeof data?.response === 'string' ? data.response.trim() : ''
+            if (!raw || raw.toUpperCase() === 'NONE') return null
+            return supps.find((s) => raw.includes(s.id) || normalize(raw) === normalize(s.name || '')) ?? null
+        } catch {
+            return null
+        }
     }
 
     const processCommand = async (text: string) => {
@@ -72,11 +113,15 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
             }
 
             const normalizedText = normalize(text)
-            const match = supps.find(s => {
+            let match = supps.find(s => {
                 if (!s?.name) return false
                 const normalizedName = normalize(s.name)
                 return normalizedName.length > 0 && (normalizedText.includes(normalizedName) || normalizedName.includes(normalizedText))
             })
+
+            if (!match) {
+                match = (await resolveSupplementWithGemini(text, supps)) ?? undefined
+            }
 
             if (!match) {
                 setStatus('error')
@@ -96,7 +141,7 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
                 return
             }
 
-            const today = new Date().toLocaleDateString('en-CA')
+            const today = getLocalDateString()
             const scheduleId = schedules[0].id
 
             const { data: existingLogs } = await supabase
@@ -131,6 +176,26 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
                     await supabase.from('inventory')
                         .update({ amount_remaining: Math.max(0, Number(inv.amount_remaining || 0) - 1) })
                         .eq('id', inv.id)
+                }
+
+                await awardXp(10)
+
+                const since = new Date()
+                since.setDate(since.getDate() - 90)
+                const { data: takenRows } = await supabase
+                    .from('logs')
+                    .select('log_date')
+                    .eq('user_id', user.id)
+                    .eq('status', 'taken')
+                    .gte('log_date', getLocalDateString(since))
+                const takenDates = Array.isArray(takenRows)
+                    ? takenRows.map((r) => r?.log_date).filter((d): d is string => typeof d === 'string')
+                    : []
+                const streak = computeCurrentStreak(takenDates, today)
+                await syncUserStatsToProfileAndLeaderboard(supabase, user.id, { streak })
+
+                if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('suppsync:logs-updated'))
                 }
 
                 setMatchedSupplement(match.name || 'Supplement')
@@ -215,18 +280,35 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
     }
 
     return (
-        <div className="fixed bottom-24 right-4 sm:right-6 z-40">
+        <div className={cn('relative inline-flex items-center', className)} data-inline={inline ? 'true' : 'false'}>
+            <motion.button
+                type="button"
+                onClick={isListening ? stopListening : startListening}
+                className={cn(
+                    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer shrink-0',
+                    isListening
+                        ? 'bg-[#CF2D20] text-[#FFFFFF] border-[#A82117] animate-pulse'
+                        : 'bg-[#FBF5EE] hover:bg-[#E5F9FC] text-[#7B1928] border-[#7B1928]/20 shadow-xs'
+                )}
+                whileTap={{ scale: 0.96 }}
+                title="Voice log a supplement"
+                aria-label="Voice log a supplement"
+            >
+                {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-[#7B1928]" />}
+                <span>{isListening ? 'Listening' : 'Voice Log'}</span>
+            </motion.button>
+
             <AnimatePresence>
                 {status !== 'idle' && status !== 'listening' && (
                     <motion.div
-                        className={`absolute bottom-16 right-0 w-56 rounded-2xl p-3 text-xs font-semibold shadow-lg ${
+                        className={`absolute top-full right-0 mt-2 z-30 w-56 rounded-2xl p-3 text-xs font-semibold shadow-lg ${
                             status === 'success' ? 'bg-[#E5F9FC] text-[#1B6B78] border border-[#1B6B78]/30' :
                             status === 'error' ? 'bg-[#FBF5EE] text-[#A82117] border border-[#CF2D20]/40' :
                             'bg-[#7B1928] text-[#F8ECE1] border border-[#54101B]'
                         }`}
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        initial={{ opacity: 0, y: -6, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10 }}
+                        exit={{ opacity: 0, y: -6 }}
                     >
                         {status === 'processing' && (
                             <div className="flex items-center space-x-2">
@@ -246,8 +328,8 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
 
                 {isListening && (
                     <motion.div
-                        className="absolute bottom-16 right-0 w-52 bg-[#7B1928] border border-[#54101B] rounded-2xl p-3 text-xs text-[#F8ECE1] shadow-lg"
-                        initial={{ opacity: 0, y: 10 }}
+                        className="absolute top-full right-0 mt-2 z-30 w-56 bg-[#7B1928] border border-[#54101B] rounded-2xl p-3 text-xs text-[#F8ECE1] shadow-lg"
+                        initial={{ opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
                     >
                         <div className="flex items-center space-x-1.5 font-bold mb-1">
@@ -258,20 +340,6 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
                     </motion.div>
                 )}
             </AnimatePresence>
-
-            <motion.button
-                onClick={isListening ? stopListening : startListening}
-                className={`w-13 h-13 rounded-full shadow-lg flex items-center justify-center transition-colors cursor-pointer ${
-                    isListening
-                        ? 'bg-[#CF2D20] text-white shadow-[#CF2D20]/30 animate-pulse'
-                        : 'bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] shadow-[#7B1928]/25'
-                }`}
-                whileTap={{ scale: 0.94 }}
-                title="Voice log a supplement"
-                aria-label="Voice log a supplement"
-            >
-                {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-            </motion.button>
         </div>
     )
 }

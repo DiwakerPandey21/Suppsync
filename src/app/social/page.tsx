@@ -22,6 +22,13 @@ import { CommunityChallenges } from '@/components/social/community-challenges'
 import { SquadsTab } from '@/components/social/squads-tab'
 import { InteractiveFeedItem } from '@/components/social/interactive-feed'
 import { cn } from '@/lib/utils'
+import {
+    computeCurrentStreak,
+    computeLevelFromXp,
+    getLocalDateString,
+    syncUserStatsToProfileAndLeaderboard,
+} from '@/lib/stats-helpers'
+import { ensureUserProfile, resolveProfileIdentity } from '@/lib/profile-helpers'
 
 type ActivityPayload = {
     badge?: string
@@ -73,7 +80,6 @@ export default function SocialPage() {
     const [followedPartners, setFollowedPartners] = useState<PartnerProfile[]>([])
 
     const [feedFilter, setFeedFilter] = useState<'All' | 'Milestones' | 'Protocol Adopts' | 'Badge Unlocks'>('All')
-    const [isFabOpen, setIsFabOpen] = useState(false)
     const [modalView, setModalView] = useState<'none' | 'squad-create' | 'squad-join' | 'challenge-create'>('none')
 
     const [newSquadName, setNewSquadName] = useState('')
@@ -99,30 +105,54 @@ export default function SocialPage() {
             if (!user) return
             setUserId(user.id)
 
-            const { data: profile } = await supabase
-                .from('profiles')
-                .select('xp, level, current_streak')
-                .eq('id', user.id)
-                .maybeSingle()
+            const today = new Date()
+            const todayStr = getLocalDateString(today)
+            const sixtyDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 60)
+            const startStr = getLocalDateString(sixtyDaysAgo)
 
-            if (profile) {
-                setUserProfile({ xp: profile.xp || 0, level: profile.level || 1 })
-                setMyStreak(profile.current_streak || 0)
+            const [profileRow, logsRes, activeChalRes, followsRes] = await Promise.all([
+                ensureUserProfile(supabase, user),
+                supabase
+                    .from('logs')
+                    .select('log_date')
+                    .eq('user_id', user.id)
+                    .eq('status', 'taken')
+                    .gte('log_date', startStr),
+                supabase
+                    .from('challenge_participants')
+                    .select('challenge_id, challenges!inner(id)', { count: 'exact', head: true })
+                    .eq('user_id', user.id)
+                    .gte('challenges.end_date', todayStr),
+                supabase
+                    .from('follows')
+                    .select('following_id')
+                    .eq('follower_id', user.id),
+            ])
+
+            const takenDates = Array.isArray(logsRes.data)
+                ? logsRes.data.map((r: { log_date: string }) => r.log_date).filter(Boolean)
+                : []
+            const streak = computeCurrentStreak(takenDates, todayStr)
+            const levelSummary = computeLevelFromXp(profileRow?.xp ?? 0)
+            const identity = resolveProfileIdentity(profileRow, user)
+
+            setUserProfile({ xp: levelSummary.xp, level: levelSummary.level })
+            setMyStreak(streak)
+
+            void syncUserStatsToProfileAndLeaderboard(supabase, user.id, {
+                xp: levelSummary.xp,
+                streak,
+                displayName: identity.displayName,
+            })
+
+            if (activeChalRes.error) {
+                console.warn('Could not count active challenges:', activeChalRes.error)
+                setActiveChallengesCount(0)
+            } else {
+                setActiveChallengesCount(activeChalRes.count || 0)
             }
 
-            const { count } = await supabase
-                .from('challenge_participants')
-                .select('*', { count: 'exact', head: true })
-                .eq('user_id', user.id)
-
-            setActiveChallengesCount(count || 0)
-
-            const { data: follows } = await supabase
-                .from('follows')
-                .select('following_id')
-                .eq('follower_id', user.id)
-
-            const followIds = (follows || []).map((f) => f.following_id).filter(Boolean)
+            const followIds = (followsRes.data || []).map((f) => f.following_id).filter(Boolean)
 
             if (followIds.length > 0) {
                 const { data: followedProfiles } = await supabase
@@ -384,7 +414,6 @@ export default function SocialPage() {
             setInviteNotice('Unable to access clipboard. Share /register directly.')
         } finally {
             setTimeout(() => setInviteNotice(null), 3500)
-            setIsFabOpen(false)
         }
     }
 
@@ -454,32 +483,81 @@ export default function SocialPage() {
                     </div>
                 </div>
 
-                <div className="flex items-center space-x-4 mt-5 pt-4 border-t border-[#7B1928]/12">
-                    <span className="text-xs font-medium text-[#8B313C]">Partner Streaks</span>
+                <div className="flex flex-wrap items-center justify-between gap-4 mt-5 pt-4 border-t border-[#7B1928]/12">
+                    <div className="flex items-center space-x-4 min-w-0">
+                        <span className="text-xs font-medium text-[#8B313C] shrink-0">Partner Streaks</span>
 
-                    {followedPartners.length > 0 ? (
-                        <div className="flex items-center space-x-3 overflow-x-auto py-0.5">
-                            <div className="flex -space-x-2">
-                                {followedPartners.slice(0, 5).map((partner) => (
-                                    <div
-                                        key={partner.id}
-                                        title={`${partner.display_name} • Streak: ${partner.current_streak}d`}
-                                        className="w-7 h-7 rounded-full bg-[#7B1928] border border-[#FBF5EE] flex items-center justify-center text-[11px] font-bold text-[#F8ECE1] relative uppercase"
-                                    >
-                                        {(partner.display_name || '?').charAt(0)}
-                                        {partner.current_streak > 0 && (
-                                            <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#E6623D] border border-[#FBF5EE]" />
-                                        )}
-                                    </div>
-                                ))}
+                        {followedPartners.length > 0 ? (
+                            <div className="flex items-center space-x-3 overflow-x-auto py-0.5">
+                                <div className="flex -space-x-2">
+                                    {followedPartners.slice(0, 5).map((partner) => (
+                                        <div
+                                            key={partner.id}
+                                            title={`${partner.display_name} • Streak: ${partner.current_streak}d`}
+                                            className="w-7 h-7 rounded-full bg-[#7B1928] border border-[#FBF5EE] flex items-center justify-center text-[11px] font-bold text-[#F8ECE1] relative uppercase"
+                                        >
+                                            {(partner.display_name || '?').charAt(0)}
+                                            {partner.current_streak > 0 && (
+                                                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#E6623D] border border-[#FBF5EE]" />
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                                <span className="text-xs text-[#8B313C]">
+                                    {onlineCount} active &bull; {followedPartners.length} partners
+                                </span>
                             </div>
-                            <span className="text-xs text-[#8B313C]">
-                                {onlineCount} active &bull; {followedPartners.length} partners
-                            </span>
-                        </div>
-                    ) : (
-                        <span className="text-xs text-[#8B313C]">No partners followed yet</span>
-                    )}
+                        ) : (
+                            <span className="text-xs text-[#8B313C]">No partners followed yet</span>
+                        )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setModalError('')
+                                setModalSuccessMsg('')
+                                setModalView('challenge-create')
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>New Challenge</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setModalError('')
+                                setModalSuccessMsg('')
+                                setModalView('squad-create')
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8ECE1] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                            <Users className="w-3.5 h-3.5 text-[#1B6B78]" />
+                            <span>New Squad</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setModalError('')
+                                setModalSuccessMsg('')
+                                setModalView('squad-join')
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8ECE1] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                            <KeyRound className="w-3.5 h-3.5 text-[#7B1928]" />
+                            <span>Join Squad</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleInviteFriend}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8ECE1] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                            <Share2 className="w-3.5 h-3.5 text-[#1B6B78]" />
+                            <span>Invite</span>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -608,7 +686,7 @@ export default function SocialPage() {
                     </div>
 
                     <div className="bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl p-5 shadow-[0_4px_16px_rgba(123,25,40,0.05)]">
-                        <CommunityChallenges key={challengesRefreshKey} />
+                        <CommunityChallenges key={challengesRefreshKey} onChallengeChange={loadUserProfile} />
                     </div>
                 </div>
             </div>
@@ -752,67 +830,6 @@ export default function SocialPage() {
                     </div>
                 </>
             )}
-
-            {/* Floating Action Button */}
-            <div className="fixed bottom-24 right-4 sm:right-6 z-40">
-                <div className="relative">
-                    {isFabOpen && (
-                        <div className="absolute bottom-16 right-0 bg-[#FBF5EE] border border-[#7B1928]/20 rounded-2xl p-2 shadow-2xl flex flex-col space-y-1 w-44">
-                            <button
-                                onClick={() => {
-                                    setModalView('squad-create')
-                                    setIsFabOpen(false)
-                                }}
-                                className="flex items-center space-x-2.5 px-3 py-2 rounded-xl hover:bg-[#E5F9FC] text-left text-xs font-medium text-[#7B1928] cursor-pointer"
-                            >
-                                <Users className="w-4 h-4 text-[#1B6B78]" />
-                                <span>New Squad</span>
-                            </button>
-
-                            <button
-                                onClick={() => {
-                                    setModalView('squad-join')
-                                    setIsFabOpen(false)
-                                }}
-                                className="flex items-center space-x-2.5 px-3 py-2 rounded-xl hover:bg-[#E5F9FC] text-left text-xs font-medium text-[#7B1928] cursor-pointer"
-                            >
-                                <KeyRound className="w-4 h-4 text-[#7B1928]" />
-                                <span>Join Squad</span>
-                            </button>
-
-                            <button
-                                onClick={() => {
-                                    setModalView('challenge-create')
-                                    setIsFabOpen(false)
-                                }}
-                                className="flex items-center space-x-2.5 px-3 py-2 rounded-xl hover:bg-[#E5F9FC] text-left text-xs font-medium text-[#7B1928] cursor-pointer"
-                            >
-                                <Trophy className="w-4 h-4 text-[#A82117]" />
-                                <span>New Challenge</span>
-                            </button>
-
-                            <button
-                                onClick={handleInviteFriend}
-                                className="flex items-center space-x-2.5 px-3 py-2 rounded-xl hover:bg-[#E5F9FC] text-left text-xs font-medium text-[#7B1928] border-t border-[#7B1928]/12 pt-2.5 cursor-pointer"
-                            >
-                                <Share2 className="w-4 h-4 text-[#1B6B78]" />
-                                <span>Invite Link</span>
-                            </button>
-                        </div>
-                    )}
-
-                    <button
-                        onClick={() => setIsFabOpen(!isFabOpen)}
-                        className={cn(
-                            'w-12 h-12 rounded-full flex items-center justify-center text-white shadow-xl transition-transform cursor-pointer',
-                            isFabOpen ? 'bg-[#CF2D20] rotate-45' : 'bg-[#7B1928] hover:bg-[#54101B]'
-                        )}
-                        aria-label="Community actions"
-                    >
-                        <Plus className="w-6 h-6" />
-                    </button>
-                </div>
-            </div>
         </div>
     )
 }

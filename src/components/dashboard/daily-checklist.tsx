@@ -5,6 +5,12 @@ import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Check, PauseCircle, Search, X, Clock, ChevronRight, CheckCircle2 } from 'lucide-react'
 import { createClient } from '@/utils/supabase/client'
+import { classifyTimeSlot } from '@/lib/schedule-helpers'
+import {
+    computeCurrentStreak,
+    getLocalDateString,
+    syncUserStatsToProfileAndLeaderboard,
+} from '@/lib/stats-helpers'
 import { awardXp } from './xp-bar'
 
 export type Log = {
@@ -18,6 +24,9 @@ export type Log = {
     log_id?: string
     isWashout?: boolean
     timingDisplay?: string
+    timeOfDay?: string | null
+    triggerType?: string | null
+    offsetMins?: number | null
     isSolar?: boolean
 }
 
@@ -27,14 +36,12 @@ interface DailyChecklistProps {
     dateStr: string
 }
 
-const getTimingGroup = (display: string = '') => {
-    const d = display.toLowerCase()
-    if (d.includes('morning') || d.includes('breakfast') || d.includes('am')) return 'Morning'
-    if (d.includes('afternoon') || d.includes('lunch') || d.includes('noon') || (d.includes('pm') && !d.includes('evening') && !d.includes('night'))) return 'Afternoon'
-    if (d.includes('evening') || d.includes('dinner')) return 'Evening'
-    if (d.includes('night') || d.includes('bed') || d.includes('sleep')) return 'Night'
-    return 'Morning'
-}
+const getTimingGroup = (log: Log) =>
+    classifyTimeSlot({
+        time_of_day: log.timeOfDay ?? log.timingDisplay,
+        trigger_type: log.triggerType ?? (log.isSolar ? log.timingDisplay?.split(' ')[0] : null),
+        offset_mins: log.offsetMins ?? null,
+    })
 
 export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) {
     const supabase = createClient()
@@ -43,6 +50,36 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
     const [drawerFilter, setDrawerFilter] = useState<'All' | 'Morning' | 'Afternoon' | 'Evening' | 'Night'>('All')
     const [dashboardFilter, setDashboardFilter] = useState<'All' | 'Morning' | 'Afternoon' | 'Evening' | 'Night'>('All')
     const safeLogs = useMemo(() => (Array.isArray(logs) ? logs : []), [logs])
+
+    const syncStreakAfterToggle = async (userId: string) => {
+        try {
+            const since = new Date()
+            since.setDate(since.getDate() - 90)
+            const sinceStr = getLocalDateString(since)
+
+            const { data: takenRows } = await supabase
+                .from('logs')
+                .select('log_date')
+                .eq('user_id', userId)
+                .eq('status', 'taken')
+                .gte('log_date', sinceStr)
+
+            const takenDates = Array.isArray(takenRows)
+                ? takenRows.map((row) => row?.log_date).filter((d): d is string => typeof d === 'string')
+                : []
+
+            const streak = computeCurrentStreak(takenDates, dateStr)
+            await syncUserStatsToProfileAndLeaderboard(supabase, userId, { streak })
+        } catch (err) {
+            console.error('Failed to sync streak:', err)
+        }
+    }
+
+    const notifyLogsUpdated = () => {
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('suppsync:logs-updated'))
+        }
+    }
 
     const toggleLog = async (id: string, currentlyTaken: boolean, currentLogId?: string) => {
         setLogs(currentLogs =>
@@ -77,6 +114,9 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                             .eq('id', inv.id)
                     }
                 }
+
+                await syncStreakAfterToggle(user.id)
+                notifyLogsUpdated()
             } else if (!currentlyTaken) {
                 const { data } = await supabase
                     .from('logs')
@@ -90,7 +130,6 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                     .maybeSingle()
 
                 if (data?.id) {
-                    awardXp(10)
                     setLogs(currentLogs =>
                         currentLogs.map(log =>
                             log.id === id ? { ...log, log_id: data.id } : log
@@ -111,6 +150,10 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                                 .eq('id', inv.id)
                         }
                     }
+
+                    await awardXp(10)
+                    await syncStreakAfterToggle(user.id)
+                    notifyLogsUpdated()
                 }
             }
         } catch (err) {
@@ -128,7 +171,7 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
     const counts = useMemo(() => {
         const c = { Morning: 0, Afternoon: 0, Evening: 0, Night: 0, All: safeLogs.length }
         safeLogs.forEach(l => {
-            const grp = getTimingGroup(l.timingDisplay) as keyof typeof c
+            const grp = getTimingGroup(l) as keyof typeof c
             if (grp in c) c[grp]++
         })
         return c
@@ -136,7 +179,7 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
 
     const dashboardVisibleLogs = useMemo(() => {
         if (dashboardFilter === 'All') return safeLogs
-        return safeLogs.filter(l => getTimingGroup(l.timingDisplay) === dashboardFilter)
+        return safeLogs.filter(l => getTimingGroup(l) === dashboardFilter)
     }, [safeLogs, dashboardFilter])
 
     const displayLogs = dashboardVisibleLogs.slice(0, 5)
@@ -146,7 +189,7 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
         const q = searchQuery.toLowerCase()
         return safeLogs.filter(l => {
             const matchesSearch = (l.name || '').toLowerCase().includes(q)
-            const matchesFilter = drawerFilter === 'All' || getTimingGroup(l.timingDisplay) === drawerFilter
+            const matchesFilter = drawerFilter === 'All' || getTimingGroup(l) === drawerFilter
             return matchesSearch && matchesFilter
         })
     }, [safeLogs, searchQuery, drawerFilter])

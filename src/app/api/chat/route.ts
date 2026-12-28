@@ -1,48 +1,90 @@
 import { GoogleGenerativeAI, type GenerateContentStreamResult } from '@google/generative-ai'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
+import { z } from 'zod'
+import { checkRateLimit } from '@/lib/api-guard'
 
-interface ChatMessageInput {
-    role?: string
-    content?: string
-}
+const chatMessageSchema = z
+    .object({
+        role: z.string().optional(),
+        content: z.string().max(4000, 'Each message must be 4000 characters or fewer.'),
+    })
+    .passthrough()
 
-interface ChatContextInput {
-    supplements?: Array<{ name?: string }>
-    recentScores?: Array<{
-        energy_score?: number | null
-        focus_score?: number | null
-        sleep_score?: number | null
-    }>
-}
+const chatContextSchema = z
+    .object({
+        supplements: z
+            .array(
+                z
+                    .object({
+                        name: z.string().max(120).optional().nullable(),
+                    })
+                    .passthrough()
+            )
+            .max(50, 'Context cannot include more than 50 supplements.')
+            .optional(),
+        recentScores: z
+            .array(
+                z
+                    .object({
+                        energy_score: z.number().nullable().optional(),
+                        focus_score: z.number().nullable().optional(),
+                        sleep_score: z.number().nullable().optional(),
+                    })
+                    .passthrough()
+            )
+            .max(30)
+            .optional(),
+    })
+    .passthrough()
+
+const chatRequestSchema = z.object({
+    messages: z
+        .array(chatMessageSchema)
+        .min(1, 'Messages array is required and cannot be empty')
+        .max(30, 'Conversation window cannot exceed 30 messages per request.'),
+    context: chatContextSchema.optional().nullable(),
+})
 
 export async function POST(req: Request) {
     try {
         const supabase = await createClient()
-        const { data: { user }, error: authError } = await supabase.auth.getUser()
+        const {
+            data: { user },
+            error: authError,
+        } = await supabase.auth.getUser()
         if (authError || !user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
         }
 
-        let body: { messages?: unknown; context?: ChatContextInput }
+        const rate = checkRateLimit(`chat:${user.id}`, {
+            maxRequests: 30,
+            windowMs: 60_000,
+        })
+        if (!rate.allowed) {
+            return NextResponse.json(
+                { error: 'Too many chat requests. Please wait a moment and try again.' },
+                {
+                    status: 429,
+                    headers: { 'Retry-After': String(rate.retryAfterSeconds) },
+                }
+            )
+        }
+
+        let rawBody: unknown
         try {
-            body = await req.json()
+            rawBody = await req.json()
         } catch {
             return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 })
         }
 
-        const { messages, context } = body
-        if (!Array.isArray(messages) || messages.length === 0) {
-            return NextResponse.json({ error: 'Messages array is required and cannot be empty' }, { status: 400 })
+        const parsed = chatRequestSchema.safeParse(rawBody)
+        if (!parsed.success) {
+            const firstIssue = parsed.error.issues[0]?.message || 'Invalid chat payload'
+            return NextResponse.json({ error: firstIssue }, { status: 400 })
         }
 
-        const validMessages: ChatMessageInput[] = messages.filter(
-            (m): m is ChatMessageInput =>
-                typeof m === 'object' && m !== null && typeof (m as ChatMessageInput).content === 'string'
-        )
-        if (validMessages.length === 0) {
-            return NextResponse.json({ error: 'At least one message with valid text content is required' }, { status: 400 })
-        }
+        const { messages: validMessages, context } = parsed.data
 
         let systemPrompt = `You are SyncBot, the supplement and fitness assistant for SuppSync.
       Help users with questions about their fitness, supplements, and general wellness.

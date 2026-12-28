@@ -59,6 +59,12 @@ import {
     safeColorHex,
     safeResearchHref,
 } from '@/lib/library-helpers'
+import {
+    computeCurrentStreak,
+    getLocalDateString,
+    syncUserStatsToProfileAndLeaderboard,
+} from '@/lib/stats-helpers'
+import { ensureUserProfile, resolveProfileIdentity } from '@/lib/profile-helpers'
 
 type ProfileSummary = {
     username?: string | null
@@ -112,6 +118,8 @@ export default function LibraryPage() {
     const [recentLogs, setRecentLogs] = useState<LogRow[]>([])
     const [recentScores, setRecentScores] = useState<ScoreRow[]>([])
     const [profile, setProfile] = useState<ProfileSummary | null>(null)
+    const [resolvedUsername, setResolvedUsername] = useState('member')
+    const [computedStreak, setComputedStreak] = useState(0)
     const [isLoading, setIsLoading] = useState(true)
     const [pageError, setPageError] = useState<string | null>(null)
 
@@ -161,46 +169,92 @@ export default function LibraryPage() {
             }
             if (!user) return
 
-            const sevenDaysAgo = new Date()
-            sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-            const startStr = sevenDaysAgo.toLocaleDateString('en-CA')
+            const today = new Date()
+            const todayStr = getLocalDateString(today)
+            const sevenDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7)
+            const sixtyDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 60)
+            const sevenDaysStr = getLocalDateString(sevenDaysAgo)
+            const sixtyDaysStr = getLocalDateString(sixtyDaysAgo)
 
-            const [supps, scheds, inv, prof, vers, logsRes, scoresRes] = await Promise.all([
+            // Critical queries: errors surface the refresh error banner
+            const [supps, scheds, inv, logsRes] = await Promise.all([
                 supabase.from('supplements').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
                 supabase.from('schedules').select('*, supplements(*)').eq('user_id', user.id),
                 supabase.from('inventory').select('*, supplements(*)').eq('user_id', user.id),
-                supabase.from('profiles').select('username, current_streak').eq('id', user.id).maybeSingle(),
-                supabase.from('stack_versions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
-                supabase.from('logs').select('status').eq('user_id', user.id).gte('log_date', startStr),
                 supabase
-                    .from('subjective_scores')
-                    .select('energy_score, focus_score, sleep_score')
+                    .from('logs')
+                    .select('status, log_date')
                     .eq('user_id', user.id)
-                    .gte('record_date', startStr),
+                    .gte('log_date', sixtyDaysStr),
             ])
 
-            const errors = [
-                supps.error,
-                scheds.error,
-                inv.error,
-                prof.error,
-                vers.error,
-                logsRes.error,
-                scoresRes.error,
-            ].filter(Boolean)
-
-            if (errors.length > 0) {
-                console.error('Partial error loading library data:', errors)
+            const criticalErrors = [supps.error, scheds.error, inv.error, logsRes.error].filter(Boolean)
+            if (criticalErrors.length > 0) {
+                console.error('Critical error loading library data:', criticalErrors)
                 setPageError('Some library data could not be refreshed. You can retry below.')
             }
+
+            const normalizedLogs = Array.isArray(logsRes.data) ? (logsRes.data as LogRow[]) : []
+            const takenDates = normalizedLogs
+                .filter((l) => l.status === 'taken' && typeof l.log_date === 'string')
+                .map((l) => l.log_date as string)
+            const streak = computeCurrentStreak(takenDates, todayStr)
 
             setSupplements(normalizeSupplements(supps.data))
             setSchedules(normalizeSchedules(scheds.data))
             setInventory(normalizeInventory(inv.data))
-            setProfile(prof.data ? (prof.data as ProfileSummary) : null)
-            setVersions(normalizeStackVersions(vers.data))
-            setRecentLogs(Array.isArray(logsRes.data) ? (logsRes.data as LogRow[]) : [])
-            setRecentScores(Array.isArray(scoresRes.data) ? (scoresRes.data as ScoreRow[]) : [])
+            setRecentLogs(normalizedLogs)
+            setComputedStreak(streak)
+
+            // Optional enhancements: degrade gracefully without triggering pageError
+            const [versResult, scoresResult, profileResult] = await Promise.allSettled([
+                supabase
+                    .from('stack_versions')
+                    .select('*')
+                    .eq('user_id', user.id)
+                    .order('created_at', { ascending: false }),
+                supabase
+                    .from('subjective_scores')
+                    .select('energy_score, focus_score, sleep_score')
+                    .eq('user_id', user.id)
+                    .gte('record_date', sevenDaysStr),
+                ensureUserProfile(supabase, user),
+            ])
+
+            if (versResult.status === 'fulfilled' && !versResult.value.error) {
+                setVersions(normalizeStackVersions(versResult.value.data))
+            } else {
+                console.warn(
+                    'Optional stack_versions query failed:',
+                    versResult.status === 'fulfilled' ? versResult.value.error : versResult.reason
+                )
+                setVersions([])
+            }
+
+            if (scoresResult.status === 'fulfilled' && !scoresResult.value.error) {
+                setRecentScores(
+                    Array.isArray(scoresResult.value.data) ? (scoresResult.value.data as ScoreRow[]) : []
+                )
+            } else {
+                console.warn(
+                    'Optional subjective_scores query failed:',
+                    scoresResult.status === 'fulfilled' ? scoresResult.value.error : scoresResult.reason
+                )
+                setRecentScores([])
+            }
+
+            const profileRow = profileResult.status === 'fulfilled' ? profileResult.value : null
+            if (profileResult.status === 'rejected') {
+                console.warn('Optional profile initialization failed:', profileResult.reason)
+            }
+            const identity = resolveProfileIdentity(profileRow, user)
+            setProfile(profileRow ? (profileRow as ProfileSummary) : null)
+            setResolvedUsername(identity.username)
+
+            void syncUserStatsToProfileAndLeaderboard(supabase, user.id, {
+                streak,
+                displayName: identity.displayName,
+            })
         } catch (err) {
             console.error('Failed to load library:', err)
             setPageError('Unable to load your supplement library right now. Please try again.')
@@ -432,8 +486,13 @@ export default function LibraryPage() {
         }
     }
 
-    const currentStreak = profile?.current_streak || 0
+    const currentStreak = computedStreak
     const activeVersionName = versions.find((v) => v.is_active)?.version_name || 'v1.0 (Current)'
+
+    const activeSchedules = useMemo(
+        () => schedules.filter((s) => s.is_active !== false),
+        [schedules]
+    )
 
     const statsSummary = useMemo(
         () =>
@@ -442,8 +501,11 @@ export default function LibraryPage() {
                 inventory,
                 recentLogs,
                 recentScores,
+                activeSchedulesCount: activeSchedules.length,
+                windowDays: 7,
+                todayStr: getLocalDateString(),
             }),
-        [inventory, schedules, recentLogs, recentScores]
+        [inventory, schedules, activeSchedules.length, recentLogs, recentScores]
     )
 
     const realAlerts = useMemo(
@@ -461,7 +523,7 @@ export default function LibraryPage() {
         [supplements, searchQuery, activeGoal]
     )
 
-    const timelineSlots = useMemo(() => buildTimelineSlots(schedules), [schedules])
+    const timelineSlots = useMemo(() => buildTimelineSlots(activeSchedules), [activeSchedules])
 
     if (isLoading) {
         return (
@@ -717,6 +779,7 @@ export default function LibraryPage() {
                                                                 supplementId={sup.id}
                                                                 supplementName={sup.name}
                                                                 supplementForm={sup.form}
+                                                                existingSchedules={schedules}
                                                                 onSuccess={loadData}
                                                             />
                                                         </div>
@@ -1180,7 +1243,7 @@ export default function LibraryPage() {
                                         SuppSync Stack
                                     </span>
                                     <h3 className="text-xs font-bold text-[#F8ECE1] leading-none mt-2">
-                                        @{profile?.username || 'member'}
+                                        @{resolvedUsername || profile?.username || 'member'}
                                     </h3>
                                 </div>
                                 <div className="bg-[#F8ECE1]/15 border border-[#F8ECE1]/30 px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-[#F8ECE1] shrink-0">

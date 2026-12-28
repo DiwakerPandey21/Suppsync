@@ -14,6 +14,7 @@ import { AnimatedCounter } from '@/components/ui/animated-counter'
 import { ConfettiBurst } from '@/components/dashboard/confetti-burst'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
+import { computeCurrentStreak, computeLevelFromXp, getLocalDateString } from '@/lib/stats-helpers'
 
 type Goal = {
     id: string
@@ -59,29 +60,6 @@ function parseLocalDate(dateStr: string | null | undefined): string | null {
     return d.toLocaleDateString()
 }
 
-function computeLoggingStreak(logDates: string[]): number {
-    if (logDates.length === 0) return 0
-    const uniqueDates = new Set(logDates)
-    let streak = 0
-    const cursor = new Date()
-
-    const todayStr = cursor.toLocaleDateString('en-CA')
-    if (!uniqueDates.has(todayStr)) {
-        cursor.setDate(cursor.getDate() - 1)
-    }
-
-    for (let i = 0; i < 60; i++) {
-        const dStr = cursor.toLocaleDateString('en-CA')
-        if (uniqueDates.has(dStr)) {
-            streak++
-            cursor.setDate(cursor.getDate() - 1)
-        } else {
-            break
-        }
-    }
-    return streak
-}
-
 export default function GoalsPage() {
     const [supabase] = useState(() => createClient())
     const [goals, setGoals] = useState<Goal[]>([])
@@ -108,9 +86,10 @@ export default function GoalsPage() {
             const { data: { user } } = await supabase.auth.getUser()
             if (!user) return
 
-            const sixtyDaysAgo = new Date()
-            sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60)
-            const startStr = sixtyDaysAgo.toLocaleDateString('en-CA')
+            const today = new Date()
+            const sixtyDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 60)
+            const startStr = getLocalDateString(sixtyDaysAgo)
+            const todayStr = getLocalDateString(today)
 
             const [goalsRes, profileRes, logsRes] = await Promise.all([
                 supabase
@@ -137,14 +116,15 @@ export default function GoalsPage() {
                 setGoals(goalsRes.data as Goal[])
             }
 
-            if (profileRes.data) {
-                setProfileXp(profileRes.data.xp || 0)
-                setProfileLevel(profileRes.data.level || 1)
-            }
+            const levelSummary = computeLevelFromXp(profileRes.data?.xp ?? 0)
+            setProfileXp(levelSummary.xp)
+            setProfileLevel(levelSummary.level)
 
             if (logsRes.data) {
                 const dates = logsRes.data.map((r: { log_date: string }) => r.log_date).filter(Boolean)
-                setLoggingStreak(computeLoggingStreak(dates))
+                setLoggingStreak(computeCurrentStreak(dates, todayStr))
+            } else {
+                setLoggingStreak(0)
             }
         } catch (err) {
             console.error('Error loading goals:', err)

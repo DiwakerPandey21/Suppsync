@@ -1,6 +1,13 @@
 'use client'
 
 import { createClient } from '@/utils/supabase/client'
+import { ensureUserProfile } from '@/lib/profile-helpers'
+import {
+    computeCurrentStreak,
+    computeDailyAdherenceMap,
+    getLocalDateString,
+    syncUserStatsToProfileAndLeaderboard,
+} from '@/lib/stats-helpers'
 import { DailyChecklist, type Log } from '@/components/dashboard/daily-checklist'
 import { ProgressRing } from '@/components/dashboard/progress-ring'
 import { InventoryAlerts, type InventoryAlertItem } from '@/components/dashboard/inventory-alerts'
@@ -166,6 +173,9 @@ const mapScheduleToLog = (
         log_id: logForSchedule?.id,
         isWashout,
         timingDisplay,
+        timeOfDay: sched.time_of_day,
+        triggerType: sched.trigger_type,
+        offsetMins: sched.offset_mins,
         isSolar
     }
 }
@@ -177,6 +187,7 @@ export default function DashboardPage() {
     const [lowStockAlerts, setLowStockAlerts] = useState<InventoryAlertItem[]>([])
     const [heatmapData, setHeatmapData] = useState<AdherenceData[]>([])
     const [correlationData, setCorrelationData] = useState<CorrelationData[]>([])
+    const [streak, setStreak] = useState(0)
     const [hasCheckedInToday, setHasCheckedInToday] = useState(true)
     const [userId, setUserId] = useState<string | null>(null)
     const [budgetItems, setBudgetItems] = useState<BudgetItem[]>([])
@@ -185,12 +196,71 @@ export default function DashboardPage() {
     const schedulesRef = useRef<ScheduleRow[]>([])
 
     const date = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
-    const todayStr = new Date().toLocaleDateString('en-CA')
+    const todayStr = getLocalDateString()
 
     const fireConfetti = useCallback(() => {
         setConfettiTrigger(true)
         setTimeout(() => setConfettiTrigger(false), 150)
     }, [])
+
+    const loadAdherenceAndStreak = useCallback(async (uid: string, activeSchedulesCount: number) => {
+        const ninetyDaysAgo = new Date()
+        ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+        const streakStartStr = getLocalDateString(ninetyDaysAgo)
+
+        const { data: pastLogs } = await supabase
+            .from('logs')
+            .select('log_date, status')
+            .eq('user_id', uid)
+            .gte('log_date', streakStartStr)
+            .eq('status', 'taken')
+
+        const typedPastLogs = (pastLogs || []) as PastLogRow[]
+        const takenDates = typedPastLogs.map(l => l.log_date)
+        const computedStreak = computeCurrentStreak(takenDates, todayStr)
+        setStreak(computedStreak)
+
+        void syncUserStatsToProfileAndLeaderboard(supabase, uid, { streak: computedStreak })
+
+        if (activeSchedulesCount > 0) {
+            const dailyAdherence = computeDailyAdherenceMap(
+                typedPastLogs,
+                activeSchedulesCount,
+                28,
+                todayStr
+            )
+            setHeatmapData(dailyAdherence.map(pt => ({ date: pt.date, percentage: pt.percentage })))
+
+            const twentyEightStartStr = dailyAdherence[0]?.date ?? todayStr
+            const { data: pastScores } = await supabase
+                .from('subjective_scores')
+                .select('record_date, energy_score')
+                .eq('user_id', uid)
+                .gte('record_date', twentyEightStartStr)
+
+            const scoresByDate = ((pastScores || []) as SubjectiveScoreRow[]).reduce<Record<string, number | null>>((acc, score) => {
+                acc[score.record_date] = score.energy_score
+                return acc
+            }, {})
+
+            const corrArray: CorrelationData[] = dailyAdherence.map(pt => {
+                const parsed = parseLocalDate(pt.date)
+                const displayDate = parsed
+                    ? parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                    : pt.date
+                return {
+                    date: pt.date,
+                    displayDate,
+                    adherence: pt.percentage,
+                    energy: scoresByDate[pt.date] ?? null,
+                }
+            })
+            setCorrelationData(corrArray)
+        } else {
+            setHeatmapData([])
+            setCorrelationData([])
+        }
+    }, [supabase, todayStr])
 
     useEffect(() => {
         let active = true
@@ -200,6 +270,8 @@ export default function DashboardPage() {
                 const { data: { user } } = await supabase.auth.getUser()
                 if (!user || !active) return
                 setUserId(user.id)
+
+                await ensureUserProfile(supabase, user)
 
                 const { data: schedules } = await supabase
                     .from('schedules')
@@ -284,63 +356,8 @@ export default function DashboardPage() {
                     }
                 }
 
-                if (schedules && schedules.length > 0 && active) {
-                    const twentyEightDaysAgo = new Date()
-                    twentyEightDaysAgo.setDate(twentyEightDaysAgo.getDate() - 28)
-                    const startDateStr = twentyEightDaysAgo.toLocaleDateString('en-CA')
-
-                    const { data: pastLogs } = await supabase
-                        .from('logs')
-                        .select('log_date, status')
-                        .eq('user_id', user.id)
-                        .gte('log_date', startDateStr)
-                        .eq('status', 'taken')
-
-                    const totalActiveSchedules = schedules.length
-
-                    const logsByDate = ((pastLogs || []) as PastLogRow[]).reduce<Record<string, number>>((acc, log) => {
-                        acc[log.log_date] = (acc[log.log_date] || 0) + 1
-                        return acc
-                    }, {})
-
-                    const adherenceArray: AdherenceData[] = []
-                    const corrArray: CorrelationData[] = []
-
-                    const { data: pastScores } = await supabase
-                        .from('subjective_scores')
-                        .select('record_date, energy_score')
-                        .eq('user_id', user.id)
-                        .gte('record_date', startDateStr)
-
-                    const scoresByDate = ((pastScores || []) as SubjectiveScoreRow[]).reduce<Record<string, number | null>>((acc, score) => {
-                        acc[score.record_date] = score.energy_score
-                        return acc
-                    }, {})
-
-                    for (let i = 27; i >= 0; i--) {
-                        const d = new Date()
-                        d.setDate(d.getDate() - i)
-                        const dateStr = d.toLocaleDateString('en-CA')
-
-                        const takenCount = logsByDate[dateStr] || 0
-                        const percentage = Math.min(100, Math.round((takenCount / totalActiveSchedules) * 100))
-
-                        adherenceArray.push({
-                            date: dateStr,
-                            percentage
-                        })
-
-                        corrArray.push({
-                            date: dateStr,
-                            displayDate: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-                            adherence: percentage,
-                            energy: scoresByDate[dateStr] ?? null
-                        })
-                    }
-                    if (active) {
-                        setHeatmapData(adherenceArray)
-                        setCorrelationData(corrArray)
-                    }
+                if (active) {
+                    await loadAdherenceAndStreak(user.id, schedules?.length ?? 0)
                 }
 
                 const { data: subjectiveScore } = await supabase
@@ -362,26 +379,21 @@ export default function DashboardPage() {
             }
         }
 
-        fetchLogs()
+        void fetchLogs()
         return () => { active = false }
-    }, [supabase, todayStr])
+    }, [supabase, todayStr, loadAdherenceAndStreak])
+
+    useEffect(() => {
+        if (!userId) return
+        const handleLogsUpdated = () => {
+            void loadAdherenceAndStreak(userId, schedulesRef.current.length)
+        }
+        window.addEventListener('suppsync:logs-updated', handleLogsUpdated)
+        return () => window.removeEventListener('suppsync:logs-updated', handleLogsUpdated)
+    }, [userId, loadAdherenceAndStreak])
 
     const completed = todayLogs.filter(log => log.taken).length
     const total = todayLogs.length
-
-    const streak = (() => {
-        if (heatmapData.length === 0) return 0
-        let count = 0
-        const sorted = [...heatmapData].sort((a, b) => b.date.localeCompare(a.date))
-        for (const day of sorted) {
-            if (day.percentage > 0) {
-                count++
-            } else {
-                break
-            }
-        }
-        return count
-    })()
 
     const handleLogsChange: React.Dispatch<React.SetStateAction<Log[]>> = useCallback((updater) => {
         setTodayLogs((prev) => {
@@ -407,6 +419,7 @@ export default function DashboardPage() {
             const mappedLogs = schedulesRef.current.map(sched => mapScheduleToLog(sched, logs, todayStr))
             handleLogsChange(mappedLogs)
         }
+        await loadAdherenceAndStreak(userId, schedulesRef.current.length)
     }
 
     if (isLoading) {
@@ -424,7 +437,8 @@ export default function DashboardPage() {
                     <h1 className="text-3xl sm:text-4xl font-black text-[#7B1928] tracking-tight mt-1">Daily Overview</h1>
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    <VoiceLogger onLogUpdate={refreshLogs} inline />
                     <div className="flex items-center space-x-1.5 bg-[#FBF5EE] border border-[#7B1928]/16 px-3 py-1.5 rounded-full shadow-xs" title="Current Streak">
                         <Flame className="w-4 h-4 text-[#CF2D20]" />
                         <span className="font-bold text-[#7B1928] text-sm">{streak}</span>
@@ -512,8 +526,6 @@ export default function DashboardPage() {
                     )}
                 </div>
             </div>
-
-            <VoiceLogger onLogUpdate={refreshLogs} />
         </div>
     )
 }

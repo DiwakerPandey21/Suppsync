@@ -1,3 +1,8 @@
+// @ts-expect-error Node native TypeScript test runner requires explicit .ts extension
+import { classifyTimeSlot } from './schedule-helpers.ts'
+// @ts-expect-error Node native TypeScript test runner requires explicit .ts extension
+import { computeWindowAdherencePct } from './stats-helpers.ts'
+
 export const DEFAULT_SUPPLEMENT_COLOR = '#7B1928'
 
 export const VEXA_SUPPLEMENT_COLORS = [
@@ -30,6 +35,8 @@ export type Schedule = {
     dosage_unit: string
     dosage_amount: number
     is_active: boolean
+    trigger_type?: string | null
+    offset_mins?: number | null
     supplements: Supplement
 }
 
@@ -63,6 +70,7 @@ export type StackVersion = {
 
 export type LogRow = {
     status: string | null
+    log_date?: string | null
 }
 
 export type ScoreRow = {
@@ -205,6 +213,12 @@ export function normalizeSchedules(rows: unknown): Schedule[] {
             dosage_unit: safeNonEmptyString(rec.dosage_unit, 'serving'),
             dosage_amount: Math.max(0, safeFiniteNumber(rec.dosage_amount, 1)),
             is_active: typeof rec.is_active === 'boolean' ? rec.is_active : true,
+            ...(typeof rec.trigger_type === 'string' && rec.trigger_type.trim()
+                ? { trigger_type: rec.trigger_type.trim() }
+                : {}),
+            ...(typeof rec.offset_mins === 'number' && Number.isFinite(rec.offset_mins)
+                ? { offset_mins: rec.offset_mins }
+                : {}),
             supplements: sup,
         })
     }
@@ -355,21 +369,48 @@ export function computeLibraryStats({
     inventory,
     recentLogs,
     recentScores,
+    activeSchedulesCount: activeSchedulesCountOverride,
+    windowDays,
+    todayStr,
 }: {
     schedules: readonly Schedule[]
     inventory: readonly InventoryItem[]
     recentLogs: readonly LogRow[]
     recentScores: readonly ScoreRow[]
+    activeSchedulesCount?: number
+    windowDays?: number
+    todayStr?: string
 }): LibraryStatsSummary {
     const safeSchedules = Array.isArray(schedules) ? schedules.filter((s): s is Schedule => isPlainObject(s)) : []
     const safeInventory = Array.isArray(inventory) ? inventory.filter((i): i is InventoryItem => isPlainObject(i)) : []
     const safeLogs = Array.isArray(recentLogs) ? recentLogs.filter((l): l is LogRow => isPlainObject(l)) : []
     const safeScores = Array.isArray(recentScores) ? recentScores.filter((s): s is ScoreRow => isPlainObject(s)) : []
 
-    const activeSchedulesCount = safeSchedules.filter((s) => Boolean(s.is_active)).length
-    const totalLogs = safeLogs.length
-    const takenLogs = safeLogs.filter((l) => l.status === 'taken').length
-    const adherencePct = totalLogs > 0 ? Math.round((takenLogs / totalLogs) * 100) : null
+    const computedActiveCount = safeSchedules.filter((s) => Boolean(s.is_active)).length
+    const activeSchedulesCount =
+        typeof activeSchedulesCountOverride === 'number' && Number.isFinite(activeSchedulesCountOverride)
+            ? Math.max(0, Math.floor(activeSchedulesCountOverride))
+            : computedActiveCount
+
+    let adherencePct: number | null
+    if (typeof windowDays === 'number' && Number.isFinite(windowDays) && windowDays > 0) {
+        const takenLogsWithDate = safeLogs
+            .filter(
+                (l): l is LogRow & { log_date: string } =>
+                    l.status === 'taken' && typeof l.log_date === 'string' && l.log_date.trim().length > 0
+            )
+            .map((l) => ({ log_date: l.log_date }))
+        adherencePct = computeWindowAdherencePct(
+            takenLogsWithDate,
+            activeSchedulesCount,
+            windowDays,
+            todayStr
+        )
+    } else {
+        const totalLogs = safeLogs.length
+        const takenLogs = safeLogs.filter((l) => l.status === 'taken').length
+        adherencePct = totalLogs > 0 ? Math.round((takenLogs / totalLogs) * 100) : null
+    }
 
     const avgEnergy = computeRecentSubjectiveAverage(safeScores, 'energy_score')
     const avgFocus = computeRecentSubjectiveAverage(safeScores, 'focus_score')
@@ -460,29 +501,14 @@ export function buildTimelineSlots(schedules: readonly Schedule[]): TimelineSlot
 
     for (const s of schedules) {
         if (!isPlainObject(s) || !isPlainObject(s.supplements)) continue
-        const rawTiming =
-            typeof s.time_of_day === 'string' && s.time_of_day.trim() ? s.time_of_day : 'morning'
-        const timing = rawTiming.toLowerCase()
-        if (timing.includes('morning') || timing.includes('breakfast') || timing.includes('am')) {
-            groups.Morning.push(s)
-        } else if (
-            timing.includes('afternoon') ||
-            timing.includes('lunch') ||
-            timing.includes('noon') ||
-            timing.includes('pre') ||
-            timing.includes('intra')
-        ) {
-            groups.Afternoon.push(s)
-        } else if (
-            timing.includes('evening') ||
-            timing.includes('dinner') ||
-            timing.includes('post') ||
-            timing.includes('pm')
-        ) {
-            groups.Evening.push(s)
-        } else {
-            groups.Night.push(s)
-        }
+        if (s.is_active === false) continue
+
+        const slot = classifyTimeSlot({
+            time_of_day: typeof s.time_of_day === 'string' ? s.time_of_day : undefined,
+            trigger_type: typeof s.trigger_type === 'string' ? s.trigger_type : undefined,
+            offset_mins: typeof s.offset_mins === 'number' ? s.offset_mins : undefined,
+        })
+        groups[slot].push(s)
     }
 
     return groups

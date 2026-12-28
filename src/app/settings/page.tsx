@@ -40,6 +40,8 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import { ensureUserProfile, resolveProfileIdentity } from '@/lib/profile-helpers'
+import { syncUserStatsToProfileAndLeaderboard } from '@/lib/stats-helpers'
 
 import { getDeviceCatalog } from '@/lib/wearables/registry'
 import {
@@ -202,24 +204,14 @@ export default function SettingsPage() {
                 setUserId(user.id)
                 setEmail(user.email || '')
 
-                const { data: profile } = await supabase
-                    .from('profiles')
-                    .select('display_name, username, bio, is_public, created_at')
-                    .eq('id', user.id)
-                    .maybeSingle()
+                const profile = await ensureUserProfile(supabase, user)
+                const identity = resolveProfileIdentity(profile, user)
 
-                if (profile) {
-                    setDisplayName(profile.display_name || '')
-                    setUserName(profile.username || '')
-                    setUserBio(profile.bio || '')
-                    setPublicProfile(Boolean(profile.is_public))
-                    if (profile.created_at) {
-                        const date = new Date(profile.created_at)
-                        if (Number.isFinite(date.getTime())) {
-                            setMemberSince(date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))
-                        }
-                    }
-                }
+                setDisplayName(identity.displayName)
+                setUserName(identity.username)
+                setUserBio(identity.bio)
+                setPublicProfile(Boolean(profile?.is_public))
+                setMemberSince(identity.memberSince)
             } catch (err) {
                 console.error('Failed to load user settings:', err)
             }
@@ -453,6 +445,9 @@ export default function SettingsPage() {
 
             setSaveStatus('saved')
             triggerToast('Profile saved.')
+            void syncUserStatsToProfileAndLeaderboard(supabase, userId, {
+                displayName: displayName.trim() || userName.trim() || 'SuppSync Member',
+            })
         } catch {
             setSaveStatus('failed')
             triggerToast('Could not save profile changes.')

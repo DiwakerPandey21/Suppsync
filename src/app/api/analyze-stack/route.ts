@@ -1,13 +1,24 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { GoogleGenerativeAI } from '@google/generative-ai'
+import { z } from 'zod'
+import { checkRateLimit } from '@/lib/api-guard'
 
-interface StackSupplementInput {
-    name?: string
-    brand?: string
-    form?: string
-    category?: string
-}
+const supplementInputSchema = z.object({
+    name: z.string().trim().min(1, 'Supplement name is required').max(120, 'Supplement name must be 120 characters or fewer'),
+    brand: z.string().trim().max(120).optional().nullable(),
+    form: z.string().trim().max(80).optional().nullable(),
+    category: z.string().trim().max(80).optional().nullable(),
+})
+
+const analyzeStackBodySchema = z.object({
+    supplements: z
+        .array(supplementInputSchema)
+        .min(1, 'Supplements must be a non-empty array.')
+        .max(50, 'Cannot analyze more than 50 supplements at once.'),
+    goals: z.string().trim().max(500, 'Goals must be 500 characters or fewer.').optional().nullable(),
+    allergies: z.string().trim().max(300, 'Allergies must be 300 characters or fewer.').optional().nullable(),
+})
 
 export async function POST(request: Request) {
     try {
@@ -22,39 +33,38 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
         }
 
-        // 2. Parse & validate request body
-        let body: { supplements?: unknown; goals?: unknown }
+        // 2. Rate Limit (20 requests / minute per user)
+        const rate = checkRateLimit(`analyze-stack:${user.id}`, {
+            maxRequests: 20,
+            windowMs: 60_000,
+        })
+        if (!rate.allowed) {
+            return NextResponse.json(
+                { error: 'Too many stack analysis requests. Please wait a moment and try again.' },
+                {
+                    status: 429,
+                    headers: { 'Retry-After': String(rate.retryAfterSeconds) },
+                }
+            )
+        }
+
+        // 3. Parse & validate request body
+        let rawBody: unknown
         try {
-            body = await request.json()
+            rawBody = await request.json()
         } catch {
             return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 })
         }
 
-        const { supplements, goals } = body
-
-        if (!Array.isArray(supplements) || supplements.length === 0) {
-            return NextResponse.json(
-                { error: 'Supplements must be a non-empty array.' },
-                { status: 400 }
-            )
+        const parsed = analyzeStackBodySchema.safeParse(rawBody)
+        if (!parsed.success) {
+            const firstIssue = parsed.error.issues[0]?.message || 'Invalid request payload.'
+            return NextResponse.json({ error: firstIssue }, { status: 400 })
         }
 
-        const validSupplements = supplements.filter(
-            (s): s is StackSupplementInput & { name: string } =>
-                typeof s === 'object' &&
-                s !== null &&
-                typeof (s as StackSupplementInput).name === 'string' &&
-                (s as StackSupplementInput).name!.trim().length > 0
-        )
+        const { supplements: validSupplements, goals, allergies } = parsed.data
 
-        if (validSupplements.length === 0) {
-            return NextResponse.json(
-                { error: 'At least one supplement with a valid name is required.' },
-                { status: 400 }
-            )
-        }
-
-        // 3. Initialize Gemini
+        // 4. Initialize Gemini
         const apiKey = process.env.GEMINI_API_KEY
         if (!apiKey) {
             console.error('GEMINI_API_KEY is missing from environment variables.')
@@ -64,16 +74,19 @@ export async function POST(request: Request) {
         const genAI = new GoogleGenerativeAI(apiKey)
         const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
 
-        // 4. Construct the prompt
+        // 5. Construct the prompt
         let prompt = `You are a knowledgeable sports supplement coach and nutrition specialist. Analyze the user's current supplement stack.\n`
 
-        if (typeof goals === 'string' && goals.trim()) {
-            prompt += `The user's primary fitness goals are: ${goals.trim()}.\n`
+        if (goals) {
+            prompt += `The user's primary fitness goals are: ${goals}.\n`
+        }
+        if (allergies) {
+            prompt += `Known allergies or sensitivities: ${allergies}.\n`
         }
 
         prompt += `\nHere is their current stack:\n`
         validSupplements.forEach((sup) => {
-            prompt += `- ${sup.name.trim()} ${sup.brand ? `(${sup.brand})` : ''} [Form: ${sup.form || 'N/A'}, Category: ${sup.category || 'N/A'}]\n`
+            prompt += `- ${sup.name} ${sup.brand ? `(${sup.brand})` : ''} [Form: ${sup.form || 'N/A'}, Category: ${sup.category || 'N/A'}]\n`
         })
 
         prompt += `\nPlease provide a structured analysis with the following:\n`
@@ -85,7 +98,7 @@ export async function POST(request: Request) {
 
         prompt += `\nFormat your response in clean, easy-to-read Markdown.`
 
-        // 5. Generate Content
+        // 6. Generate Content
         const result = await model.generateContent(prompt)
         const responseText = result.response.text()
 

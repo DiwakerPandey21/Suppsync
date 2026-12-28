@@ -2,10 +2,14 @@
 
 import { useState, useRef } from 'react'
 import Image from 'next/image'
-import { Camera, Loader2, X, ScanLine } from 'lucide-react'
+import { Camera, Loader2, X, ScanLine, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { motion, AnimatePresence } from 'framer-motion'
 import { createClient } from '@/utils/supabase/client'
+import { getLocalDateString } from '@/lib/stats-helpers'
+
+const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 type IdentifiedPill = {
     name: string
@@ -28,7 +32,31 @@ export function HandfulScanner({ onLogsCompleted }: { onLogsCompleted: () => voi
 
     const handleCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
+        e.target.value = ''
         if (!file) return
+
+        setScanError(null)
+        const mime = (file.type || '').toLowerCase()
+        if (!ALLOWED_IMAGE_MIME_TYPES.includes(mime as (typeof ALLOWED_IMAGE_MIME_TYPES)[number])) {
+            setPreview(null)
+            setResults([])
+            setScanError('Unsupported image type. Please select a PNG, JPEG, or WebP image.')
+            return
+        }
+
+        if (file.size <= 0) {
+            setPreview(null)
+            setResults([])
+            setScanError('The selected image file is empty.')
+            return
+        }
+
+        if (file.size > MAX_IMAGE_BYTES) {
+            setPreview(null)
+            setResults([])
+            setScanError('Image exceeds the 5.0 MB limit. Please choose a smaller photo.')
+            return
+        }
 
         const reader = new FileReader()
         reader.onload = (ev) => {
@@ -38,7 +66,7 @@ export function HandfulScanner({ onLogsCompleted }: { onLogsCompleted: () => voi
                 return
             }
             setPreview(base64)
-            analyzeHandful(base64)
+            void analyzeHandful(base64)
         }
         reader.onerror = () => {
             setScanError('Failed to read image file. Please try another photo.')
@@ -89,7 +117,10 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                 body: JSON.stringify({ prompt, image: base64 })
             })
 
-            if (!res.ok) throw new Error('Scan request failed')
+            if (!res.ok) {
+                const errPayload = await res.json().catch(() => null)
+                throw new Error(errPayload?.error || 'Scan request failed')
+            }
 
             const data = await res.json()
             let parsed = data.response
@@ -104,7 +135,7 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
             }
         } catch (err) {
             console.error('Handful scanner error:', err)
-            setScanError('Failed to analyze image. Please try again.')
+            setScanError(err instanceof Error && err.message ? err.message : 'Failed to analyze image. Please try again.')
         } finally {
             setIsScanning(false)
         }
@@ -116,7 +147,7 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
             const { data: { user } } = await supabase.auth.getUser()
             if (!user) return
 
-            const dateStr = new Date().toLocaleDateString('en-CA')
+            const dateStr = getLocalDateString()
             const validLogs = results
                 .filter(r => r.schedule_id)
                 .map(r => ({
@@ -128,6 +159,9 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
 
             if (validLogs.length > 0) {
                 await supabase.from('logs').upsert(validLogs, { onConflict: 'schedule_id,log_date' })
+                if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('suppsync:logs-updated'))
+                }
             }
 
             setIsOpen(false)
@@ -185,29 +219,37 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                             </div>
 
                             {!preview ? (
-                                <div className="text-center py-8 bg-[#F8ECE1] rounded-2xl border border-dashed border-[rgba(123,25,40,0.45)] px-4">
-                                    <div className="w-16 h-16 rounded-full bg-[#E5F9FC] border border-[#1B6B78]/25 mx-auto mb-4 flex items-center justify-center">
-                                        <Camera className="w-7 h-7 text-[#1B6B78]" />
-                                    </div>
-                                    <h4 className="text-[#7B1928] font-semibold mb-1.5">Place supplements in your palm</h4>
-                                    <p className="text-xs text-[#8B313C] mb-6 max-w-[240px] mx-auto">
-                                        Take a clear, well-lit photo to match pills against your active schedule.
-                                    </p>
+                                <div className="space-y-3">
+                                    {scanError && (
+                                        <div role="alert" className="p-3 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-medium text-[#A82117] flex items-start gap-2">
+                                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#A82117]" />
+                                            <span>{scanError}</span>
+                                        </div>
+                                    )}
+                                    <div className="text-center py-8 bg-[#F8ECE1] rounded-2xl border border-dashed border-[rgba(123,25,40,0.45)] px-4">
+                                        <div className="w-16 h-16 rounded-full bg-[#E5F9FC] border border-[#1B6B78]/25 mx-auto mb-4 flex items-center justify-center">
+                                            <Camera className="w-7 h-7 text-[#1B6B78]" />
+                                        </div>
+                                        <h4 className="text-[#7B1928] font-semibold mb-1.5">Place supplements in your palm</h4>
+                                        <p className="text-xs text-[#8B313C] mb-6 max-w-[240px] mx-auto">
+                                            Upload a clear PNG, JPEG, or WebP photo (max 5 MB) to match pills against your active schedule.
+                                        </p>
 
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        accept="image/*"
-                                        capture="environment"
-                                        className="hidden"
-                                        onChange={handleCapture}
-                                    />
-                                    <Button
-                                        className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold px-6 h-11 rounded-xl"
-                                        onClick={() => fileInputRef.current?.click()}
-                                    >
-                                        <Camera className="w-4 h-4 mr-2" /> Choose or Take Photo
-                                    </Button>
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp"
+                                            capture="environment"
+                                            className="hidden"
+                                            onChange={handleCapture}
+                                        />
+                                        <Button
+                                            className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold px-6 h-11 rounded-xl"
+                                            onClick={() => fileInputRef.current?.click()}
+                                        >
+                                            <Camera className="w-4 h-4 mr-2" /> Choose or Take Photo
+                                        </Button>
+                                    </div>
                                 </div>
                             ) : (
                                 <div className="space-y-4">
@@ -222,8 +264,11 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                                     </div>
 
                                     {scanError && (
-                                        <div className="p-3 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs text-[#A82117] flex items-center justify-between gap-2">
-                                            <span>{scanError}</span>
+                                        <div role="alert" className="p-3 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-medium text-[#A82117] flex items-center justify-between gap-2">
+                                            <span className="flex items-center gap-2">
+                                                <AlertCircle className="w-4 h-4 shrink-0 text-[#A82117]" />
+                                                <span>{scanError}</span>
+                                            </span>
                                             <button onClick={() => { setPreview(null); setScanError(null) }} className="underline font-semibold shrink-0 cursor-pointer">Retry</button>
                                         </div>
                                     )}
