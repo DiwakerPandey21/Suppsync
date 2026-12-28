@@ -1,7 +1,8 @@
 'use client'
 
 import { ReactNode } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
+import { cn } from '@/lib/utils'
 
 interface GlassCardProps {
     children: ReactNode
@@ -38,21 +39,20 @@ export function GlassCard({
     glow = false,
     padding = true,
 }: GlassCardProps) {
+    const shouldReduceMotion = useReducedMotion()
+
     return (
         <motion.div
-            className={`
-                relative overflow-hidden rounded-3xl
-                bg-[#FBF5EE]/95 text-[#7B1928] backdrop-blur-md border border-[#7B1928]/14
-                shadow-[0_6px_24px_rgba(123,25,40,0.06)]
-                transition-colors duration-200 hover:border-[#7B1928]/25
-                ${gradient !== 'none' ? `bg-gradient-to-br ${gradients[gradient]}` : ''}
-                ${glow ? glowColors[gradient] : ''}
-                ${padding ? 'p-6' : ''}
-                ${className}
-            `}
-            initial={{ opacity: 0, y: 8 }}
+            className={cn(
+                'relative overflow-hidden rounded-[var(--radius-card)] bg-card/95 text-card-foreground backdrop-blur-md border border-border shadow-[var(--shadow-card)] transition-colors duration-200 hover:border-[#7B1928]/25',
+                gradient !== 'none' && `bg-gradient-to-br ${gradients[gradient]}`,
+                glow && glowColors[gradient],
+                padding && 'p-6',
+                className
+            )}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }}
         >
             <div className="relative z-10">{children}</div>
         </motion.div>

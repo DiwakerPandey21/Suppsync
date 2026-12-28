@@ -4,7 +4,13 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Check, Copy, Lightbulb, Mail } from 'lucide-react'
 
-const SUPPORT_EMAIL = 'support@suppsync.ai'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { PageContainer } from '@/components/ui/page-container'
+import { PageHeader } from '@/components/ui/page-header'
+import { SectionCard } from '@/components/ui/section-card'
+
+const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || ''
 
 export default function FeaturesPage() {
     const [title, setTitle] = useState('')
@@ -20,20 +26,6 @@ export default function FeaturesPage() {
             desc.trim(),
         ]
         return lines.join('\n')
-    }
-
-    const mailtoHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-        `[SuppSync Feature Request] ${title.trim() || 'Suggestion'}`
-    )}&body=${encodeURIComponent(buildBody())}`
-
-    const handleOpenEmail = (e: React.FormEvent) => {
-        e.preventDefault()
-        if (desc.trim().length < 10) {
-            setError('Please describe your suggestion in at least 10 characters.')
-            return
-        }
-        setError(null)
-        window.location.href = mailtoHref
     }
 
     const handleCopy = async () => {
@@ -53,83 +45,117 @@ export default function FeaturesPage() {
         }
     }
 
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault()
+        if (!supportEmail) {
+            void handleCopy()
+            return
+        }
+        if (desc.trim().length < 10) {
+            setError('Please describe your suggestion in at least 10 characters.')
+            return
+        }
+        setError(null)
+        const mailtoHref = `mailto:${supportEmail}?subject=${encodeURIComponent(
+            `[SuppSync Feature Request] ${title.trim() || 'Suggestion'}`
+        )}&body=${encodeURIComponent(buildBody())}`
+        window.location.href = mailtoHref
+    }
+
     return (
-        <div className="max-w-lg mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-8 text-[#7B1928]">
+        <PageContainer className="max-w-2xl space-y-6 text-foreground">
             <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8B313C] hover:text-[#7B1928] transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to SuppSync</span>
             </Link>
 
-            <div className="space-y-3">
-                <div className="w-10 h-10 bg-[#E7BCAD]/55 border border-[#7B1928]/20 rounded-xl flex items-center justify-center">
-                    <Lightbulb className="w-5 h-5 text-[#7B1928]" />
-                </div>
-                <h1 className="text-2xl font-bold text-[#7B1928] tracking-tight">Request a Feature</h1>
-                <p className="text-sm text-[#8B313C]">
-                    Draft your idea below and send it directly to{' '}
-                    <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-[#A82117] hover:text-[#7B1928] underline underline-offset-2">
-                        {SUPPORT_EMAIL}
-                    </a>
-                    .
-                </p>
-            </div>
+            <PageHeader
+                eyebrow="Product Feedback"
+                title="Request a Feature"
+                subtitle={
+                    supportEmail ? (
+                        <>
+                            Draft your idea below and send it directly to{' '}
+                            <a
+                                href={`mailto:${supportEmail}`}
+                                className="font-medium text-[#A82117] hover:text-foreground underline underline-offset-2"
+                            >
+                                {supportEmail}
+                            </a>
+                            .
+                        </>
+                    ) : (
+                        'Draft your feature idea below and copy the formatted summary to share with our team.'
+                    )
+                }
+            />
 
-            <form onSubmit={handleOpenEmail} className="space-y-4">
-                <div className="space-y-1.5">
-                    <label htmlFor="feature-title" className="text-xs font-medium text-[#7B1928] block">
-                        Feature Summary (optional)
-                    </label>
-                    <input
-                        id="feature-title"
-                        type="text"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        placeholder="e.g. Export weekly adherence as CSV"
-                        className="w-full h-10 bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] focus:ring-2 focus:ring-[#CF2D20]/25 rounded-xl px-3.5 text-sm text-[#7B1928] placeholder-[#8B313C] focus:outline-none [color-scheme:light]"
-                    />
-                </div>
+            <SectionCard
+                title="Feature Brief"
+                subtitle="Tell us what workflow or insight would help your routine most."
+                icon={<Lightbulb className="w-4 h-4" />}
+            >
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="space-y-1.5">
+                        <label htmlFor="feature-title" className="text-xs font-medium text-foreground block">
+                            Feature Summary (optional)
+                        </label>
+                        <Input
+                            id="feature-title"
+                            type="text"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            placeholder="e.g. Export weekly adherence as CSV"
+                            className="h-10"
+                        />
+                    </div>
 
-                <div className="space-y-1.5">
-                    <label htmlFor="feature-desc" className="text-xs font-medium text-[#7B1928] block">
-                        Description & Use Case
-                    </label>
-                    <textarea
-                        id="feature-desc"
-                        value={desc}
-                        onChange={(e) => setDesc(e.target.value)}
-                        required
-                        placeholder="Describe what you would like to see and how it helps your routine..."
-                        className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] focus:ring-2 focus:ring-[#CF2D20]/25 rounded-xl p-3.5 text-sm text-[#7B1928] placeholder-[#8B313C] focus:outline-none min-h-[130px] [color-scheme:light]"
-                    />
-                </div>
+                    <div className="space-y-1.5">
+                        <label htmlFor="feature-desc" className="text-xs font-medium text-foreground block">
+                            Description & Use Case
+                        </label>
+                        <textarea
+                            id="feature-desc"
+                            value={desc}
+                            onChange={(e) => setDesc(e.target.value)}
+                            required
+                            placeholder="Describe what you would like to see and how it helps your routine..."
+                            className="w-full rounded-[var(--radius-control)] border border-input bg-[#FFFFFF] p-3.5 text-sm text-foreground placeholder:text-muted-foreground min-h-[130px] shadow-xs outline-none [color-scheme:light] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                        />
+                    </div>
 
-                {error && (
-                    <p className="text-xs font-medium text-[#A82117]" role="alert">
-                        {error}
-                    </p>
-                )}
+                    {error && (
+                        <p className="text-xs font-medium text-[#A82117]" role="alert">
+                            {error}
+                        </p>
+                    )}
 
-                <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                    <button
-                        type="submit"
-                        className="flex-1 h-10 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                        <Mail className="w-4 h-4" />
-                        <span>Open in Email Client</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={handleCopy}
-                        className="h-10 px-4 bg-[#FBF5EE] hover:bg-[#E5F9FC] border border-[rgba(123,25,40,0.55)] text-[#7B1928] font-medium text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                        {copied ? <Check className="w-4 h-4 text-[#1B6B78]" /> : <Copy className="w-4 h-4" />}
-                        <span>{copied ? 'Copied' : 'Copy Details'}</span>
-                    </button>
-                </div>
-            </form>
-        </div>
+                    <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                        {supportEmail && (
+                            <Button type="submit" className="flex-1 h-10 text-xs font-semibold">
+                                <Mail className="w-4 h-4" />
+                                <span>Open in Email Client</span>
+                            </Button>
+                        )}
+                        <Button
+                            type="button"
+                            variant={supportEmail ? 'outline' : 'default'}
+                            onClick={handleCopy}
+                            className={supportEmail ? 'h-10 px-4 text-xs' : 'flex-1 h-10 text-xs font-semibold'}
+                        >
+                            {copied ? (
+                                <Check className={supportEmail ? 'w-4 h-4 text-[#1B6B78]' : 'w-4 h-4'} />
+                            ) : (
+                                <Copy className="w-4 h-4" />
+                            )}
+                            <span>{copied ? 'Copied' : 'Copy Details'}</span>
+                        </Button>
+                    </div>
+                </form>
+            </SectionCard>
+        </PageContainer>
     )
 }
