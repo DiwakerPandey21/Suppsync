@@ -8,8 +8,8 @@ export const metadata: Metadata = {
 
 export default function RoutineLayout({ children }: { children: ReactNode }) {
     return (
-        <div className="min-h-screen bg-[#070b14] text-white selection:bg-blue-500/30">
-            <main className="max-w-md mx-auto h-screen relative overflow-hidden">
+        <div className="min-h-screen bg-background text-foreground selection:bg-[#E7BCAD]/60">
+            <main className="max-w-md mx-auto min-h-screen relative flex flex-col">
                 {children}
             </main>
         </div>

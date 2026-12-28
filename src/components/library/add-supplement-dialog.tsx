@@ -10,8 +10,13 @@ import { Label } from '@/components/ui/label'
 import { Plus, Loader2, ScanLine } from 'lucide-react'
 import { BarcodeScanner, type ScannedProduct } from './barcode-scanner'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { DEFAULT_SUPPLEMENT_COLOR, VEXA_SUPPLEMENT_COLORS, isSafeHttpUrl } from '@/lib/library-helpers'
 
-export function AddSupplementDialog() {
+interface AddSupplementDialogProps {
+    onSuccess?: () => void
+}
+
+export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
     const [open, setOpen] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [isScanning, setIsScanning] = useState(false)
@@ -23,7 +28,7 @@ export function AddSupplementDialog() {
     const [brand, setBrand] = useState('')
     const [category, setCategory] = useState('')
     const [form, setForm] = useState('Powder')
-    const [color, setColor] = useState('#3b82f6') // Default Blue
+    const [color, setColor] = useState<string>(DEFAULT_SUPPLEMENT_COLOR)
 
     // Inventory State
     const [reorderUrl, setReorderUrl] = useState('')
@@ -33,13 +38,21 @@ export function AddSupplementDialog() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         setErrorMsg(null)
+
+        const trimmedUrl = reorderUrl.trim()
+        if (trimmedUrl && !isSafeHttpUrl(trimmedUrl)) {
+            setErrorMsg('Reorder URL must start with http:// or https://')
+            return
+        }
+
         setIsLoading(true)
 
         try {
             const supabase = createClient()
 
-            // Get current user id
-            const { data: { user } } = await supabase.auth.getUser()
+            const {
+                data: { user },
+            } = await supabase.auth.getUser()
             if (!user) throw new Error('Not authenticated')
 
             const { data: newSupp, error } = await supabase
@@ -47,42 +60,49 @@ export function AddSupplementDialog() {
                 .insert([
                     {
                         user_id: user.id,
-                        name,
-                        brand,
-                        category,
+                        name: name.trim(),
+                        brand: brand.trim(),
+                        category: category.trim(),
                         form,
-                        color_hex: color,
-                        reorder_url: reorderUrl || null
-                    }
-                ]).select('id').single()
+                        color_hex: color || DEFAULT_SUPPLEMENT_COLOR,
+                        reorder_url: trimmedUrl || null,
+                    },
+                ])
+                .select('id')
+                .single()
 
             if (error) throw error
 
-            if (totalCapacity && parseFloat(totalCapacity) > 0) {
-                await supabase.from('inventory').insert([{
-                    supplement_id: newSupp.id,
-                    user_id: user.id,
-                    total_capacity: parseFloat(totalCapacity),
-                    amount_remaining: parseFloat(totalCapacity),
-                    unit: unit || 'servings',
-                    low_stock_threshold: 7
-                }])
+            const parsedCapacity = parseFloat(totalCapacity)
+            if (totalCapacity && Number.isFinite(parsedCapacity) && parsedCapacity > 0) {
+                const { error: invError } = await supabase.from('inventory').insert([
+                    {
+                        supplement_id: newSupp.id,
+                        user_id: user.id,
+                        total_capacity: parsedCapacity,
+                        amount_remaining: parsedCapacity,
+                        unit: unit.trim() || 'servings',
+                        low_stock_threshold: 7,
+                    },
+                ])
+                if (invError) throw invError
             }
 
-            // Reset form and close
             setName('')
             setBrand('')
             setCategory('')
             setForm('Powder')
-            setColor('#3b82f6')
+            setColor(DEFAULT_SUPPLEMENT_COLOR)
             setReorderUrl('')
             setTotalCapacity('')
             setUnit('scoops')
             setOpen(false)
 
-            // Refresh the server component to show the new supplement
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('suppsync:library-updated'))
+            }
+            onSuccess?.()
             router.refresh()
-
         } catch (error: unknown) {
             const msg = error instanceof Error ? error.message : 'Failed to add supplement.'
             console.error('Error adding supplement:', error)
@@ -101,77 +121,82 @@ export function AddSupplementDialog() {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button size="sm" className="bg-[#3b82f6] text-white hover:bg-blue-600 rounded-full w-8 h-8 p-0 flex items-center justify-center">
-                    <Plus className="w-5 h-5" />
+                <Button
+                    size="sm"
+                    aria-label="Add Supplement"
+                    className="bg-[#7B1928] text-[#F8ECE1] hover:bg-[#54101B] rounded-xl h-9 px-3.5 flex items-center gap-1.5 shadow-sm"
+                >
+                    <Plus className="w-4 h-4" />
+                    <span className="text-xs font-semibold">Add Supplement</span>
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px] bg-[#0F172A] border-slate-800 text-white max-h-[90vh] overflow-y-auto">
+            <DialogContent className="sm:max-w-[440px] bg-[#FBF5EE] border-[rgba(123,25,40,0.25)] text-[#7B1928] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>Add New Supplement</DialogTitle>
+                    <DialogTitle className="text-[#7B1928] font-bold">Add New Supplement</DialogTitle>
                 </DialogHeader>
 
                 {isScanning ? (
-                    <div className="mt-4 mb-2">
-                        <BarcodeScanner
-                            onResult={handleScanResult}
-                            onClose={() => setIsScanning(false)}
-                        />
+                    <div className="mt-3 mb-2">
+                        <BarcodeScanner onResult={handleScanResult} onClose={() => setIsScanning(false)} />
                     </div>
                 ) : (
                     <Button
                         type="button"
                         variant="outline"
-                        className="w-full mt-4 bg-slate-900 border-slate-700 hover:bg-slate-800 hover:text-white transition-colors flex items-center justify-center space-x-2"
+                        className="w-full mt-3 bg-[#E5F9FC] border-[rgba(123,25,40,0.35)] text-[#7B1928] hover:bg-[#F3DDD4] hover:text-[#7B1928] transition-colors flex items-center justify-center space-x-2"
                         onClick={() => setIsScanning(true)}
                     >
-                        <ScanLine className="w-4 h-4 text-[#3b82f6]" />
-                        <span>Scan Barcode Quick Add</span>
+                        <ScanLine className="w-4 h-4 text-[#7B1928]" />
+                        <span className="font-semibold">Scan Barcode Quick Add</span>
                     </Button>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-4 mt-6">
-                    <div className="space-y-2">
-                        <Label htmlFor="name">Name</Label>
+                <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="name" className="text-[#7B1928] font-semibold">
+                            Name
+                        </Label>
                         <Input
                             id="name"
                             required
                             placeholder="e.g. Whey Protein"
-                            className="bg-slate-900 border-slate-800"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                         />
                     </div>
 
-                    <div className="space-y-2">
-                        <Label htmlFor="brand">Brand (Optional)</Label>
+                    <div className="space-y-1.5">
+                        <Label htmlFor="brand" className="text-[#7B1928] font-semibold">
+                            Brand (Optional)
+                        </Label>
                         <Input
                             id="brand"
                             placeholder="e.g. Optimum Nutrition"
-                            className="bg-slate-900 border-slate-800"
                             value={brand}
                             onChange={(e) => setBrand(e.target.value)}
                         />
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="category">Category</Label>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="category" className="text-[#7B1928] font-semibold">
+                                Category
+                            </Label>
                             <Input
                                 id="category"
                                 required
                                 placeholder="e.g. Recovery"
-                                className="bg-slate-900 border-slate-800"
                                 value={category}
                                 onChange={(e) => setCategory(e.target.value)}
                             />
                         </div>
-                        <div className="space-y-2">
-                            <Label>Form</Label>
+                        <div className="space-y-1.5">
+                            <Label className="text-[#7B1928] font-semibold">Form</Label>
                             <Select value={form} onValueChange={setForm}>
-                                <SelectTrigger className="bg-slate-900 border-slate-800">
+                                <SelectTrigger className="w-full">
                                     <SelectValue placeholder="Select form" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-slate-900 border-slate-800 text-white">
+                                <SelectContent>
                                     <SelectItem value="Powder">Powder</SelectItem>
                                     <SelectItem value="Pill">Pill</SelectItem>
                                     <SelectItem value="Liquid">Liquid</SelectItem>
@@ -181,49 +206,73 @@ export function AddSupplementDialog() {
                         </div>
                     </div>
 
-                    <div className="space-y-2">
-                        <Label htmlFor="color">Accent Color</Label>
-                        <div className="flex items-center space-x-3">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="color" className="text-[#7B1928] font-semibold">
+                            Accent Color
+                        </Label>
+                        <div className="flex items-center flex-wrap gap-2">
                             <Input
                                 id="color"
                                 type="color"
-                                className="w-12 h-10 p-1 bg-slate-900 border-slate-800 cursor-pointer"
+                                className="w-11 h-9 p-1 cursor-pointer"
                                 value={color}
                                 onChange={(e) => setColor(e.target.value)}
                             />
-                            <span className="text-sm text-slate-400">{color}</span>
+                            <div className="flex items-center gap-1.5">
+                                {VEXA_SUPPLEMENT_COLORS.map((swatch) => (
+                                    <button
+                                        key={swatch}
+                                        type="button"
+                                        aria-label={`Select color ${swatch}`}
+                                        onClick={() => setColor(swatch)}
+                                        className={`w-6 h-6 rounded-full border-2 transition-transform cursor-pointer ${
+                                            color.toLowerCase() === swatch.toLowerCase()
+                                                ? 'border-[#3D0B13] scale-110'
+                                                : 'border-[rgba(123,25,40,0.25)]'
+                                        }`}
+                                        style={{ backgroundColor: swatch }}
+                                    />
+                                ))}
+                            </div>
+                            <span className="text-xs font-mono text-[#8B313C] ml-auto">{color}</span>
                         </div>
                     </div>
 
-                    <div className="space-y-2 pt-2 border-t border-slate-800">
-                        <Label htmlFor="reorderUrl" className="text-blue-400">Reorder URL (Amazon, Brand Site)</Label>
+                    <div className="space-y-1.5 pt-3 border-t border-[rgba(123,25,40,0.16)]">
+                        <Label htmlFor="reorderUrl" className="text-[#7B1928] font-semibold">
+                            Reorder URL (Optional)
+                        </Label>
                         <Input
                             id="reorderUrl"
+                            type="url"
                             placeholder="https://..."
-                            className="bg-slate-900 border-slate-800"
                             value={reorderUrl}
                             onChange={(e) => setReorderUrl(e.target.value)}
                         />
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="totalCapacity" className="text-blue-400">Total Capacity</Label>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="totalCapacity" className="text-[#7B1928] font-semibold">
+                                Total Capacity
+                            </Label>
                             <Input
                                 id="totalCapacity"
                                 type="number"
+                                min="0"
+                                step="any"
                                 placeholder="e.g. 30"
-                                className="bg-slate-900 border-slate-800"
                                 value={totalCapacity}
                                 onChange={(e) => setTotalCapacity(e.target.value)}
                             />
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="unit" className="text-blue-400">Serving Unit</Label>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="unit" className="text-[#7B1928] font-semibold">
+                                Serving Unit
+                            </Label>
                             <Input
                                 id="unit"
                                 placeholder="e.g. scoops, pills"
-                                className="bg-slate-900 border-slate-800"
                                 value={unit}
                                 onChange={(e) => setUnit(e.target.value)}
                             />
@@ -231,12 +280,19 @@ export function AddSupplementDialog() {
                     </div>
 
                     {errorMsg && (
-                        <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs font-medium">
+                        <div
+                            role="alert"
+                            className="p-3 bg-[#CF2D20]/10 border border-[#CF2D20]/30 rounded-xl text-[#A82117] text-xs font-semibold"
+                        >
                             {errorMsg}
                         </div>
                     )}
 
-                    <Button type="submit" className="w-full bg-[#3b82f6] hover:bg-blue-600 mt-6" disabled={isLoading}>
+                    <Button
+                        type="submit"
+                        className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold mt-4"
+                        disabled={isLoading}
+                    >
                         {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Supplement'}
                     </Button>
                 </form>

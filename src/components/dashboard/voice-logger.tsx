@@ -52,89 +52,95 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
     const processCommand = async (text: string) => {
         setStatus('processing')
 
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-            setStatus('error')
-            setTimeout(() => setStatus('idle'), 3000)
-            return
-        }
-
-        const { data: supps } = await supabase
-            .from('supplements')
-            .select('id, name')
-            .eq('user_id', user.id)
-
-        if (!supps || supps.length === 0) {
-            setStatus('error')
-            setTimeout(() => setStatus('idle'), 3000)
-            return
-        }
-
-        const normalizedText = normalize(text)
-        const match = supps.find(s => {
-            const normalizedName = normalize(s.name)
-            return normalizedText.includes(normalizedName) || normalizedName.includes(normalizedText)
-        })
-
-        if (!match) {
-            setStatus('error')
-            setTimeout(() => setStatus('idle'), 3000)
-            return
-        }
-
-        const { data: schedules } = await supabase
-            .from('schedules')
-            .select('id')
-            .eq('supplement_id', match.id)
-            .eq('is_active', true)
-
-        if (!schedules || schedules.length === 0) {
-            setStatus('error')
-            setTimeout(() => setStatus('idle'), 3000)
-            return
-        }
-
-        const today = new Date().toLocaleDateString('en-CA')
-        const scheduleId = schedules[0].id
-
-        const { data: existingLogs } = await supabase
-            .from('logs')
-            .select('id')
-            .eq('schedule_id', scheduleId)
-            .eq('log_date', today)
-            .limit(1)
-
-        if (existingLogs && existingLogs.length > 0) {
-            setMatchedSupplement(match.name)
-            setStatus('success')
-            onLogUpdate?.()
-            setTimeout(() => setStatus('idle'), 3000)
-            return
-        }
-
-        const { error } = await supabase.from('logs').insert({
-            schedule_id: scheduleId,
-            user_id: user.id,
-            log_date: today,
-            status: 'taken',
-        })
-
-        if (!error) {
-            const { data: inv } = await supabase
-                .from('inventory')
-                .select('id, amount_remaining')
-                .eq('supplement_id', match.id)
-                .maybeSingle()
-            if (inv) {
-                await supabase.from('inventory')
-                    .update({ amount_remaining: Math.max(0, inv.amount_remaining - 1) })
-                    .eq('id', inv.id)
+        try {
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) {
+                setStatus('error')
+                setTimeout(() => setStatus('idle'), 3000)
+                return
             }
 
-            setMatchedSupplement(match.name)
-            setStatus('success')
-            onLogUpdate?.()
-        } else {
+            const { data: supps } = await supabase
+                .from('supplements')
+                .select('id, name')
+                .eq('user_id', user.id)
+
+            if (!Array.isArray(supps) || supps.length === 0) {
+                setStatus('error')
+                setTimeout(() => setStatus('idle'), 3000)
+                return
+            }
+
+            const normalizedText = normalize(text)
+            const match = supps.find(s => {
+                if (!s?.name) return false
+                const normalizedName = normalize(s.name)
+                return normalizedName.length > 0 && (normalizedText.includes(normalizedName) || normalizedName.includes(normalizedText))
+            })
+
+            if (!match) {
+                setStatus('error')
+                setTimeout(() => setStatus('idle'), 3000)
+                return
+            }
+
+            const { data: schedules } = await supabase
+                .from('schedules')
+                .select('id')
+                .eq('supplement_id', match.id)
+                .eq('is_active', true)
+
+            if (!Array.isArray(schedules) || schedules.length === 0) {
+                setStatus('error')
+                setTimeout(() => setStatus('idle'), 3000)
+                return
+            }
+
+            const today = new Date().toLocaleDateString('en-CA')
+            const scheduleId = schedules[0].id
+
+            const { data: existingLogs } = await supabase
+                .from('logs')
+                .select('id')
+                .eq('schedule_id', scheduleId)
+                .eq('log_date', today)
+                .limit(1)
+
+            if (existingLogs && existingLogs.length > 0) {
+                setMatchedSupplement(match.name || 'Supplement')
+                setStatus('success')
+                onLogUpdate?.()
+                setTimeout(() => setStatus('idle'), 3000)
+                return
+            }
+
+            const { error } = await supabase.from('logs').insert({
+                schedule_id: scheduleId,
+                user_id: user.id,
+                log_date: today,
+                status: 'taken',
+            })
+
+            if (!error) {
+                const { data: inv } = await supabase
+                    .from('inventory')
+                    .select('id, amount_remaining')
+                    .eq('supplement_id', match.id)
+                    .maybeSingle()
+                if (inv) {
+                    await supabase.from('inventory')
+                        .update({ amount_remaining: Math.max(0, Number(inv.amount_remaining || 0) - 1) })
+                        .eq('id', inv.id)
+                }
+
+                setMatchedSupplement(match.name || 'Supplement')
+                setStatus('success')
+                onLogUpdate?.()
+            } else {
+                setStatus('error')
+            }
+        } catch (err) {
+            console.error('Voice logger error:', err)
             setStatus('error')
         }
 
@@ -142,6 +148,11 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
     }
 
     const startListening = () => {
+        if (typeof window === 'undefined') {
+            setStatus('error')
+            setTimeout(() => setStatus('idle'), 3000)
+            return
+        }
         const w = window as WindowWithSpeechRecognition
         const SpeechRecognition = w.webkitSpeechRecognition || w.SpeechRecognition
         if (!SpeechRecognition) {
@@ -150,58 +161,68 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
             return
         }
 
-        const recognition = new SpeechRecognition()
-        recognition.continuous = false
-        recognition.interimResults = true
-        recognition.lang = 'en-US'
+        try {
+            const recognition = new SpeechRecognition()
+            recognition.continuous = false
+            recognition.interimResults = true
+            recognition.lang = 'en-US'
 
-        recognition.onresult = (event: SpeechRecognitionEventLike) => {
-            const text = Array.from(event.results)
-                .map((result) => result[0].transcript)
-                .join('')
-            setTranscript(text)
-            transcriptRef.current = text
-        }
+            recognition.onresult = (event: SpeechRecognitionEventLike) => {
+                const text = Array.from(event.results)
+                    .map((result) => result[0]?.transcript || '')
+                    .join('')
+                setTranscript(text)
+                transcriptRef.current = text
+            }
 
-        recognition.onend = async () => {
-            setIsListening(false)
-            const finalText = transcriptRef.current
-            if (finalText) {
-                await processCommand(finalText)
-            } else {
+            recognition.onend = async () => {
+                setIsListening(false)
+                const finalText = transcriptRef.current
+                if (finalText) {
+                    await processCommand(finalText)
+                } else {
+                    setStatus('error')
+                    setTimeout(() => setStatus('idle'), 3000)
+                }
+            }
+
+            recognition.onerror = () => {
+                setIsListening(false)
                 setStatus('error')
                 setTimeout(() => setStatus('idle'), 3000)
             }
-        }
 
-        recognition.onerror = () => {
+            recognitionRef.current = recognition
+            transcriptRef.current = ''
+            setTranscript('')
+            recognition.start()
+            setIsListening(true)
+            setStatus('listening')
+        } catch {
             setIsListening(false)
             setStatus('error')
             setTimeout(() => setStatus('idle'), 3000)
         }
-
-        recognitionRef.current = recognition
-        transcriptRef.current = ''
-        setTranscript('')
-        recognition.start()
-        setIsListening(true)
-        setStatus('listening')
     }
 
     const stopListening = () => {
-        recognitionRef.current?.stop()
+        try {
+            recognitionRef.current?.stop()
+        } catch {
+            // ignore
+        }
         setIsListening(false)
     }
 
     return (
-        <div className="fixed bottom-28 right-6 z-40">
+        <div className="fixed bottom-24 right-4 sm:right-6 z-40">
             <AnimatePresence>
                 {status !== 'idle' && status !== 'listening' && (
                     <motion.div
-                        className={`absolute bottom-16 right-0 w-56 rounded-2xl p-3 text-xs font-semibold ${
-                            status === 'success' ? 'bg-emerald-950/95 text-emerald-300 border border-emerald-700' :
-                            status === 'error' ? 'bg-rose-950/95 text-rose-300 border border-rose-700' :
-                            'bg-slate-900/95 text-slate-300 border border-slate-700'
+                        className={`absolute bottom-16 right-0 w-56 rounded-2xl p-3 text-xs font-semibold shadow-lg ${
+                            status === 'success' ? 'bg-[#E5F9FC] text-[#1B6B78] border border-[#1B6B78]/30' :
+                            status === 'error' ? 'bg-[#FBF5EE] text-[#A82117] border border-[#CF2D20]/40' :
+                            'bg-[#7B1928] text-[#F8ECE1] border border-[#54101B]'
                         }`}
                         initial={{ opacity: 0, y: 10, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -225,15 +246,15 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
 
                 {isListening && (
                     <motion.div
-                        className="absolute bottom-16 right-0 w-52 bg-blue-950/95 border border-blue-700 rounded-2xl p-3 text-xs text-blue-200"
+                        className="absolute bottom-16 right-0 w-52 bg-[#7B1928] border border-[#54101B] rounded-2xl p-3 text-xs text-[#F8ECE1] shadow-lg"
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
                     >
                         <div className="flex items-center space-x-1.5 font-bold mb-1">
-                            <Mic className="w-3.5 h-3.5 text-blue-400" />
+                            <Mic className="w-3.5 h-3.5 text-[#E5F9FC]" />
                             <span>Listening...</span>
                         </div>
-                        <p className="text-[11px] text-blue-300">{transcript || 'Say a supplement name...'}</p>
+                        <p className="text-[11px] text-[#E5F9FC]">{transcript || 'Say a supplement name...'}</p>
                     </motion.div>
                 )}
             </AnimatePresence>
@@ -242,14 +263,14 @@ export function VoiceLogger({ onLogUpdate }: { onLogUpdate?: () => void }) {
                 onClick={isListening ? stopListening : startListening}
                 className={`w-13 h-13 rounded-full shadow-lg flex items-center justify-center transition-colors cursor-pointer ${
                     isListening
-                        ? 'bg-rose-500 shadow-rose-500/30 animate-pulse'
-                        : 'bg-blue-600 hover:bg-blue-500 shadow-blue-950/50'
+                        ? 'bg-[#CF2D20] text-white shadow-[#CF2D20]/30 animate-pulse'
+                        : 'bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] shadow-[#7B1928]/25'
                 }`}
                 whileTap={{ scale: 0.94 }}
                 title="Voice log a supplement"
                 aria-label="Voice log a supplement"
             >
-                {isListening ? <MicOff className="w-5 h-5 text-white" /> : <Mic className="w-5 h-5 text-white" />}
+                {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </motion.button>
         </div>
     )

@@ -39,6 +39,16 @@ type AdherenceChartPoint = {
     Missed: number
 }
 
+function formatShortLocalDate(dateStr: string): string {
+    if (!dateStr) return '—'
+    const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr)
+    const d = isoMatch
+        ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]))
+        : new Date(dateStr)
+    if (Number.isNaN(d.getTime())) return dateStr
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
 export default function InsightsPage() {
     const [supabase] = useState(() => createClient())
     const [mounted, setMounted] = useState(false)
@@ -83,24 +93,19 @@ export default function InsightsPage() {
 
             if (scoresRes.data) {
                 const formattedScores: ScoreChartPoint[] = scoresRes.data.map((s) => ({
-                    date: new Date(s.record_date).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                    }),
-                    Energy: s.energy_score,
-                    Focus: s.focus_score,
-                    Sleep: s.sleep_score,
+                    date: formatShortLocalDate(String(s.record_date || '')),
+                    Energy: s.energy_score ?? null,
+                    Focus: s.focus_score ?? null,
+                    Sleep: s.sleep_score ?? null,
                 }))
                 setScoreData(formattedScores)
             }
 
             if (logsRes.data) {
                 const grouped = logsRes.data.reduce<Record<string, AdherenceChartPoint>>((acc, log) => {
-                    const rawDate = log.log_date as string
-                    const label = new Date(rawDate).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                    })
+                    const rawDate = String(log.log_date || '')
+                    if (!rawDate) return acc
+                    const label = formatShortLocalDate(rawDate)
                     if (!acc[rawDate]) {
                         acc[rawDate] = { date: label, rawDate, Taken: 0, Missed: 0 }
                     }
@@ -141,7 +146,7 @@ export default function InsightsPage() {
 
             const prompt = `Analyze this user's last 14 days of supplement tracking and provide exactly 3 insights as JSON. Each insight must have "title", "body" (1 actionable sentence), and "type" ("positive", "suggestion", or "warning").
 
-Stack: ${supps.map((s) => s.name).join(', ') || 'None'}
+Stack: ${supps.map((s) => s.name).filter(Boolean).join(', ') || 'None'}
 Adherence: ${percent}% (${totalTaken}/${totalSched})
 Scores (recent): ${JSON.stringify(scoreData.slice(-3))}
 
@@ -206,31 +211,32 @@ Return ONLY a valid JSON array.`
     const getIcon = (type: string) => {
         switch (type) {
             case 'positive':
-                return <TrendingUp className="w-5 h-5 text-emerald-400" />
+                return <TrendingUp className="w-5 h-5 text-[#1B6B78]" />
             case 'suggestion':
-                return <Lightbulb className="w-5 h-5 text-blue-400" />
+                return <Lightbulb className="w-5 h-5 text-[#7B1928]" />
             case 'warning':
-                return <AlertCircle className="w-5 h-5 text-amber-400" />
+                return <AlertCircle className="w-5 h-5 text-[#A82117]" />
             default:
-                return <Lightbulb className="w-5 h-5 text-blue-400" />
+                return <Lightbulb className="w-5 h-5 text-[#7B1928]" />
         }
     }
 
     return (
-        <div className="flex min-h-screen flex-col pt-8 pb-32 px-4 max-w-3xl mx-auto space-y-6">
+        <div className="flex min-h-screen flex-col pt-8 pb-32 max-w-3xl mx-auto w-full space-y-6">
             <div className="flex items-center space-x-3 mb-2">
                 <Link
                     href="/dashboard"
-                    className="p-2 rounded-xl bg-slate-900 border border-white/10 text-slate-400 hover:text-white"
+                    aria-label="Back to Dashboard"
+                    className="p-2.5 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/16 text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC] transition-colors"
                 >
                     <ArrowLeft className="w-4 h-4" />
                 </Link>
                 <div>
                     <div className="flex items-center space-x-2">
-                        <Brain className="w-5 h-5 text-purple-400" />
-                        <h1 className="text-2xl font-bold text-white tracking-tight">Insights</h1>
+                        <Brain className="w-5 h-5 text-[#7B1928]" />
+                        <h1 className="text-2xl font-bold text-[#7B1928] tracking-tight">Insights</h1>
                     </div>
-                    <p className="text-slate-400 text-xs mt-0.5">
+                    <p className="text-[#8B313C] text-xs mt-0.5">
                         14-day subjective scores, adherence trends, and stack summary.
                     </p>
                 </div>
@@ -238,14 +244,14 @@ Return ONLY a valid JSON array.`
 
             {/* AI Insights Section */}
             <GlassCard gradient="purple">
-                <h2 className="text-sm font-semibold text-white mb-3 flex items-center">
-                    <Lightbulb className="w-4 h-4 text-purple-400 mr-2" /> Pattern Summary
+                <h2 className="text-sm font-semibold text-[#7B1928] mb-3 flex items-center">
+                    <Lightbulb className="w-4 h-4 text-[#A82117] mr-2" /> Pattern Summary
                 </h2>
                 {!hasGenerated ? (
                     <Button
                         onClick={generateInsights}
                         disabled={isLoadingText}
-                        className="w-full bg-purple-600 hover:bg-purple-700"
+                        className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold"
                     >
                         {isLoadingText ? (
                             <>
@@ -261,12 +267,12 @@ Return ONLY a valid JSON array.`
                         {insights.map((insight, i) => (
                             <div
                                 key={i}
-                                className="flex items-start space-x-3 bg-slate-900/50 p-3 rounded-xl border border-slate-700/50"
+                                className="flex items-start space-x-3 bg-[#F8ECE1]/85 p-3.5 rounded-xl border border-[#7B1928]/14"
                             >
-                                <div className="mt-0.5">{getIcon(insight.type)}</div>
+                                <div className="mt-0.5 shrink-0">{getIcon(insight.type)}</div>
                                 <div>
-                                    <h3 className="font-semibold text-white text-xs">{insight.title}</h3>
-                                    <p className="text-xs text-slate-400 mt-0.5">{insight.body}</p>
+                                    <h3 className="font-semibold text-[#7B1928] text-xs">{insight.title}</h3>
+                                    <p className="text-xs text-[#8B313C] mt-0.5">{insight.body}</p>
                                 </div>
                             </div>
                         ))}
@@ -277,38 +283,42 @@ Return ONLY a valid JSON array.`
             {/* Charts Section */}
             {isLoadingCharts ? (
                 <div className="flex justify-center py-12">
-                    <Loader2 className="w-6 h-6 animate-spin text-slate-500" />
+                    <Loader2 className="w-6 h-6 animate-spin text-[#7B1928]" />
                 </div>
             ) : (
                 <>
                     {/* Scores Chart */}
                     <GlassCard gradient="blue">
-                        <h2 className="text-sm font-semibold text-white mb-4 flex items-center">
-                            <Activity className="w-4 h-4 text-blue-400 mr-2" /> Subjective Scores (14 Days)
+                        <h2 className="text-sm font-semibold text-[#7B1928] mb-4 flex items-center">
+                            <Activity className="w-4 h-4 text-[#1B6B78] mr-2" /> Subjective Scores (14 Days)
                         </h2>
                         {scoreData.length === 0 ? (
-                            <p className="text-xs text-slate-500 text-center py-6">No scores logged yet.</p>
+                            <p className="text-xs text-[#8B313C] text-center py-6">No scores logged yet.</p>
                         ) : (
                             <div className="h-64 w-full min-w-0">
                                 {mounted && (
-                                    <ResponsiveContainer width="100%" height={256} minWidth={240}>
+                                    <ResponsiveContainer width="100%" height={256} minWidth={0}>
                                         <LineChart data={scoreData} margin={{ top: 5, right: 5, left: -25, bottom: 5 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                                            <XAxis dataKey="date" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
-                                            <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} domain={[0, 10]} />
+                                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(123, 25, 40, 0.10)" vertical={false} />
+                                            <XAxis dataKey="date" stroke="#8B313C" tick={{ fill: '#8B313C', fontSize: 10 }} tickLine={false} axisLine={false} />
+                                            <YAxis stroke="#8B313C" tick={{ fill: '#8B313C', fontSize: 10 }} tickLine={false} axisLine={false} domain={[0, 10]} />
                                             <Tooltip
                                                 contentStyle={{
-                                                    backgroundColor: '#0f172a',
-                                                    border: '1px solid #1e293b',
-                                                    borderRadius: '8px',
+                                                    backgroundColor: '#FBF5EE',
+                                                    border: '1px solid rgba(123, 25, 40, 0.2)',
+                                                    borderRadius: '10px',
+                                                    color: '#7B1928',
                                                 }}
-                                                itemStyle={{ fontSize: '11px' }}
-                                                labelStyle={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}
+                                                itemStyle={{ fontSize: '11px', color: '#7B1928' }}
+                                                labelStyle={{ fontSize: '12px', color: '#8B313C', fontWeight: 600, marginBottom: '4px' }}
                                             />
-                                            <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                                            <Line type="monotone" dataKey="Energy" stroke="#3b82f6" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
-                                            <Line type="monotone" dataKey="Focus" stroke="#a855f7" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
-                                            <Line type="monotone" dataKey="Sleep" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3 }} connectNulls />
+                                            <Legend
+                                                wrapperStyle={{ fontSize: '11px', paddingTop: '10px', color: '#7B1928' }}
+                                                formatter={(value) => <span style={{ color: '#7B1928', fontWeight: 600 }}>{value}</span>}
+                                            />
+                                            <Line type="monotone" dataKey="Energy" stroke="#C84B28" strokeWidth={2.5} dot={{ r: 3, fill: '#C84B28' }} connectNulls />
+                                            <Line type="monotone" dataKey="Focus" stroke="#7B1928" strokeWidth={2.5} dot={{ r: 3, fill: '#7B1928' }} connectNulls />
+                                            <Line type="monotone" dataKey="Sleep" stroke="#1B6B78" strokeWidth={2.5} dot={{ r: 3, fill: '#1B6B78' }} connectNulls />
                                         </LineChart>
                                     </ResponsiveContainer>
                                 )}
@@ -318,31 +328,35 @@ Return ONLY a valid JSON array.`
 
                     {/* Adherence Chart */}
                     <GlassCard gradient="emerald">
-                        <h2 className="text-sm font-semibold text-white mb-4 flex items-center">
-                            <TrendingUp className="w-4 h-4 text-emerald-400 mr-2" /> Log Adherence (14 Days)
+                        <h2 className="text-sm font-semibold text-[#7B1928] mb-4 flex items-center">
+                            <TrendingUp className="w-4 h-4 text-[#1B6B78] mr-2" /> Log Adherence (14 Days)
                         </h2>
                         {adherenceData.length === 0 ? (
-                            <p className="text-xs text-slate-500 text-center py-6">No logs recorded yet.</p>
+                            <p className="text-xs text-[#8B313C] text-center py-6">No logs recorded yet.</p>
                         ) : (
                             <div className="h-64 w-full min-w-0">
                                 {mounted && (
-                                    <ResponsiveContainer width="100%" height={256} minWidth={240}>
+                                    <ResponsiveContainer width="100%" height={256} minWidth={0}>
                                         <BarChart data={adherenceData} margin={{ top: 5, right: 5, left: -25, bottom: 5 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                                            <XAxis dataKey="date" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
-                                            <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} />
+                                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(123, 25, 40, 0.10)" vertical={false} />
+                                            <XAxis dataKey="date" stroke="#8B313C" tick={{ fill: '#8B313C', fontSize: 10 }} tickLine={false} axisLine={false} />
+                                            <YAxis stroke="#8B313C" tick={{ fill: '#8B313C', fontSize: 10 }} tickLine={false} axisLine={false} />
                                             <Tooltip
                                                 contentStyle={{
-                                                    backgroundColor: '#0f172a',
-                                                    border: '1px solid #1e293b',
-                                                    borderRadius: '8px',
+                                                    backgroundColor: '#FBF5EE',
+                                                    border: '1px solid rgba(123, 25, 40, 0.2)',
+                                                    borderRadius: '10px',
+                                                    color: '#7B1928',
                                                 }}
-                                                itemStyle={{ fontSize: '11px' }}
-                                                labelStyle={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}
+                                                itemStyle={{ fontSize: '11px', color: '#7B1928' }}
+                                                labelStyle={{ fontSize: '12px', color: '#8B313C', fontWeight: 600, marginBottom: '4px' }}
                                             />
-                                            <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                                            <Bar dataKey="Taken" stackId="a" fill="#10b981" radius={[0, 0, 4, 4]} />
-                                            <Bar dataKey="Missed" stackId="a" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                                            <Legend
+                                                wrapperStyle={{ fontSize: '11px', paddingTop: '10px', color: '#7B1928' }}
+                                                formatter={(value) => <span style={{ color: '#7B1928', fontWeight: 600 }}>{value}</span>}
+                                            />
+                                            <Bar dataKey="Taken" stackId="a" fill="#1B6B78" radius={[0, 0, 4, 4]} />
+                                            <Bar dataKey="Missed" stackId="a" fill="#CF2D20" radius={[4, 4, 0, 0]} />
                                         </BarChart>
                                     </ResponsiveContainer>
                                 )}

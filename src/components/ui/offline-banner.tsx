@@ -33,7 +33,7 @@ export function OfflineBanner() {
         <AnimatePresence>
             {isOffline && (
                 <motion.div
-                    className="fixed top-0 left-0 right-0 z-[100] bg-amber-600 text-white text-center py-2 text-xs font-semibold flex items-center justify-center space-x-2"
+                    className="fixed top-0 left-0 right-0 z-[100] bg-[#CF2D20] text-white text-center py-2 px-4 text-xs font-semibold flex items-center justify-center gap-2 shadow-sm"
                     initial={{ y: -40 }}
                     animate={{ y: 0 }}
                     exit={{ y: -40 }}

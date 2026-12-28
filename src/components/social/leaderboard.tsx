@@ -8,9 +8,9 @@ import { cn } from '@/lib/utils'
 
 type LeaderEntry = {
     user_id: string
-    display_name: string
-    xp: number
-    streak: number
+    display_name: string | null
+    xp: number | null
+    streak: number | null
 }
 
 export function Leaderboard() {
@@ -32,7 +32,7 @@ export function Leaderboard() {
                 .order('xp', { ascending: false })
                 .limit(10)
 
-            setEntries((data as LeaderEntry[]) || [])
+            setEntries(Array.isArray(data) ? (data as LeaderEntry[]) : [])
         } catch (err) {
             console.error('Failed to load leaderboard:', err)
         } finally {
@@ -47,7 +47,7 @@ export function Leaderboard() {
     if (isLoading) {
         return (
             <div className="flex justify-center py-12">
-                <Loader2 className="w-6 h-6 animate-spin text-slate-500" />
+                <Loader2 className="w-6 h-6 animate-spin text-[#7B1928]" />
             </div>
         )
     }
@@ -55,8 +55,8 @@ export function Leaderboard() {
     if (entries.length === 0) {
         return (
             <div className="text-center py-12">
-                <Trophy className="w-10 h-10 text-slate-700 mx-auto mb-3" />
-                <p className="text-sm text-slate-500">Leaderboard is empty. Start logging to earn XP.</p>
+                <Trophy className="w-10 h-10 text-[#8B313C] mx-auto mb-3" />
+                <p className="text-sm text-[#8B313C]">Leaderboard is empty. Start logging to earn XP.</p>
             </div>
         )
     }
@@ -72,15 +72,16 @@ export function Leaderboard() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center space-x-2 pb-2 border-b border-white/[0.06]">
-                <Trophy className="w-4 h-4 text-amber-400" />
-                <h3 className="text-sm font-semibold text-white">Leaderboard</h3>
+            <div className="flex items-center space-x-2 pb-2 border-b border-[#7B1928]/12">
+                <Trophy className="w-4 h-4 text-[#A82117]" />
+                <h3 className="text-sm font-semibold text-[#7B1928]">Leaderboard</h3>
             </div>
 
             <div className="grid grid-cols-3 gap-2 pt-4 items-end justify-center min-h-[150px] px-1">
                 {podiumData.map((user) => {
                     const isFirst = user.rank === 1
                     const isSecond = user.rank === 2
+                    const safeName = user.display_name || 'Member'
 
                     return (
                         <motion.div
@@ -93,49 +94,49 @@ export function Leaderboard() {
                             <div className="relative mb-2">
                                 <div
                                     className={cn(
-                                        'w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-lg border-2',
+                                        'w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shadow-md border-2',
                                         isFirst
-                                            ? 'bg-gradient-to-br from-amber-400 to-yellow-600 border-yellow-400 scale-110'
+                                            ? 'bg-[#7B1928] text-[#F8ECE1] border-[#E6623D] scale-110'
                                             : isSecond
-                                            ? 'bg-gradient-to-br from-slate-400 to-slate-600 border-slate-300'
-                                            : 'bg-gradient-to-br from-amber-600 to-amber-800 border-amber-500'
+                                            ? 'bg-[#E5F9FC] text-[#7B1928] border-[#1B6B78]'
+                                            : 'bg-[#E7BCAD] text-[#3D0B13] border-[#9E5847]'
                                     )}
                                 >
-                                    {user.display_name?.charAt(0).toUpperCase() || '?'}
+                                    {safeName.charAt(0).toUpperCase() || '?'}
                                 </div>
                                 <span
                                     className={cn(
                                         'absolute -top-2 -right-1 flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold border',
                                         isFirst
-                                            ? 'bg-yellow-400 border-yellow-300 text-black'
+                                            ? 'bg-[#CF2D20] border-[#A82117] text-white'
                                             : isSecond
-                                            ? 'bg-slate-300 border-slate-200 text-black'
-                                            : 'bg-amber-600 border-amber-500 text-white'
+                                            ? 'bg-[#F8ECE1] border-[#7B1928]/30 text-[#7B1928]'
+                                            : 'bg-[#7B1928] border-[#54101B] text-[#F8ECE1]'
                                     )}
                                 >
                                     {user.rank}
                                 </span>
                             </div>
 
-                            <p className="text-[11px] font-semibold text-white text-center max-w-[72px] truncate leading-none mb-1">
-                                {user.display_name}
+                            <p className="text-[11px] font-semibold text-[#7B1928] text-center max-w-[72px] truncate leading-none mb-1">
+                                {safeName}
                             </p>
-                            <p className="text-[10px] text-slate-400 mb-2">{user.xp} XP</p>
+                            <p className="text-[10px] text-[#8B313C] mb-2">{user.xp ?? 0} XP</p>
 
                             <div
                                 className={cn(
                                     'w-full rounded-t-xl border-t border-x flex flex-col justify-end items-center pb-2',
                                     isFirst
-                                        ? 'h-16 bg-yellow-500/10 border-yellow-500/20'
+                                        ? 'h-16 bg-[#E7BCAD]/50 border-[#7B1928]/25'
                                         : isSecond
-                                        ? 'h-12 bg-slate-400/5 border-slate-400/15'
-                                        : 'h-9 bg-amber-700/5 border-amber-700/15'
+                                        ? 'h-12 bg-[#E5F9FC] border-[#1B6B78]/25'
+                                        : 'h-9 bg-[#F3DDD4] border-[#7B1928]/15'
                                 )}
                             >
                                 <Medal
                                     className={cn(
                                         'w-3.5 h-3.5',
-                                        isFirst ? 'text-yellow-400' : isSecond ? 'text-slate-400' : 'text-amber-600'
+                                        isFirst ? 'text-[#A82117]' : isSecond ? 'text-[#1B6B78]' : 'text-[#7B1928]'
                                     )}
                                 />
                             </div>
@@ -147,34 +148,37 @@ export function Leaderboard() {
             <div className="space-y-2 mt-4">
                 {remaining.map((entry, idx) => {
                     const isMe = entry.user_id === myId
+                    const safeName = entry.display_name || 'Member'
                     return (
                         <div
                             key={entry.user_id}
                             className={cn(
                                 'flex items-center justify-between p-3 rounded-xl border transition-colors',
                                 isMe
-                                    ? 'bg-blue-500/10 border-blue-500/25'
-                                    : 'bg-slate-900/60 border-white/[0.06] hover:border-white/15'
+                                    ? 'bg-[#E5F9FC] border-[#1B6B78]/30'
+                                    : 'bg-[#F8ECE1] border-[#7B1928]/12 hover:border-[#7B1928]/25'
                             )}
                         >
-                            <div className="flex items-center space-x-3">
-                                <span className="text-xs text-slate-500 font-semibold w-5 text-center">#{idx + 4}</span>
-                                <div className="w-7 h-7 rounded-full bg-slate-800 border border-white/[0.08] flex items-center justify-center text-xs font-bold text-white">
-                                    {entry.display_name?.charAt(0).toUpperCase() || '?'}
+                            <div className="flex items-center space-x-3 min-w-0">
+                                <span className="text-xs text-[#8B313C] font-semibold w-5 text-center shrink-0">
+                                    #{idx + 4}
+                                </span>
+                                <div className="w-7 h-7 rounded-full bg-[#7B1928] flex items-center justify-center text-xs font-bold text-[#F8ECE1] shrink-0">
+                                    {safeName.charAt(0).toUpperCase() || '?'}
                                 </div>
-                                <p className="text-xs font-semibold text-white">
-                                    {entry.display_name || 'Member'}
-                                    {isMe && <span className="text-blue-400 text-[10px] ml-1.5">(You)</span>}
+                                <p className="text-xs font-semibold text-[#7B1928] truncate">
+                                    {safeName}
+                                    {isMe && <span className="text-[#1B6B78] text-[10px] ml-1.5">(You)</span>}
                                 </p>
                             </div>
-                            <div className="flex items-center space-x-2.5">
+                            <div className="flex items-center space-x-2.5 shrink-0">
                                 <div className="flex items-center space-x-1">
-                                    <Flame className="w-3 h-3 text-orange-400" />
-                                    <span className="text-[11px] text-slate-400">{entry.streak}</span>
+                                    <Flame className="w-3 h-3 text-[#A82117]" />
+                                    <span className="text-[11px] text-[#8B313C]">{entry.streak ?? 0}</span>
                                 </div>
-                                <div className="flex items-center space-x-1 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-lg">
-                                    <Zap className="w-3 h-3 text-yellow-400" />
-                                    <span className="text-[10px] font-semibold text-yellow-400">{entry.xp}</span>
+                                <div className="flex items-center space-x-1 bg-[#F3DDD4] border border-[#7B1928]/15 px-2 py-0.5 rounded-lg">
+                                    <Zap className="w-3 h-3 text-[#7B1928]" />
+                                    <span className="text-[10px] font-semibold text-[#7B1928]">{entry.xp ?? 0}</span>
                                 </div>
                             </div>
                         </div>

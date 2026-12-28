@@ -14,8 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="font-sans antialiased bg-[#070b14] text-foreground relative min-h-screen overflow-x-hidden">
+    <html lang="en">
+      <body className="font-sans antialiased bg-background text-foreground relative min-h-screen overflow-x-hidden">
         <OfflineBanner />
         <AuthenticatedShell>
           {children}

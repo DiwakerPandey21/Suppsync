@@ -16,8 +16,18 @@ type WatchLog = {
     dosage_amount?: number
 }
 
+interface WatchScheduleRow {
+    id: string
+    dosage_amount: number | null
+    dosage_unit: string | null
+    supplements:
+        | { id: string; name: string | null; color_hex: string | null }
+        | { id: string; name: string | null; color_hex: string | null }[]
+        | null
+}
+
 export default function WatchDashboard() {
-    const supabase = createClient()
+    const [supabase] = useState(() => createClient())
     const [logs, setLogs] = useState<WatchLog[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
@@ -49,18 +59,22 @@ export default function WatchDashboard() {
                     .eq('log_date', todayStr)
 
                 if (schedules && active) {
-                    const mappedLogs: WatchLog[] = schedules.map(sched => {
+                    const mappedLogs: WatchLog[] = (schedules as WatchScheduleRow[]).map(sched => {
                         const supplement = Array.isArray(sched.supplements) ? sched.supplements[0] : sched.supplements
                         const logForSchedule = todayLogs?.find(l => l.schedule_id === sched.id)
+                        const rawAmount = Number(sched.dosage_amount ?? 0)
+                        const safeAmount = Number.isFinite(rawAmount) ? rawAmount : 0
+                        const unit = sched.dosage_unit || ''
+                        const dosageLabel = safeAmount > 0 ? `${safeAmount}${unit ? ` ${unit}` : ''}` : (unit || '1 serving')
 
                         return {
                             id: sched.id,
                             supplement_id: supplement?.id,
-                            dosage_amount: sched.dosage_amount,
-                            name: supplement?.name || 'Unknown',
-                            dosage: `${sched.dosage_amount}${sched.dosage_unit}`,
+                            dosage_amount: safeAmount,
+                            name: supplement?.name || 'Supplement',
+                            dosage: dosageLabel,
                             taken: logForSchedule?.status === 'taken',
-                            color: supplement?.color_hex || '#3b82f6',
+                            color: supplement?.color_hex || '#7B1928',
                             log_id: logForSchedule?.id
                         }
                     })
@@ -104,7 +118,7 @@ export default function WatchDashboard() {
                 if (inv) {
                     await supabase
                         .from('inventory')
-                        .update({ amount_remaining: inv.amount_remaining + item.dosage_amount })
+                        .update({ amount_remaining: (inv.amount_remaining ?? 0) + item.dosage_amount })
                         .eq('id', inv.id)
                 }
             }
@@ -133,7 +147,7 @@ export default function WatchDashboard() {
                     if (inv) {
                         await supabase
                             .from('inventory')
-                            .update({ amount_remaining: Math.max(0, inv.amount_remaining - item.dosage_amount) })
+                            .update({ amount_remaining: Math.max(0, (inv.amount_remaining ?? 0) - item.dosage_amount) })
                             .eq('id', inv.id)
                     }
                 }
@@ -147,17 +161,17 @@ export default function WatchDashboard() {
 
     if (isLoading) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-[80vh]">
-                <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+            <div className="flex flex-col items-center justify-center flex-1 min-h-[260px]">
+                <Loader2 className="w-8 h-8 text-[#7B1928] animate-spin" />
             </div>
         )
     }
 
     if (error) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-[80vh] text-center p-4">
-                <Dumbbell className="w-8 h-8 text-slate-600 mb-2" />
-                <p className="text-sm font-medium text-slate-400">{error}</p>
+            <div className="flex flex-col items-center justify-center flex-1 min-h-[260px] text-center p-4">
+                <Dumbbell className="w-8 h-8 text-[#8B313C] mb-2" />
+                <p className="text-sm font-medium text-[#7B1928]">{error}</p>
             </div>
         )
     }
@@ -168,65 +182,64 @@ export default function WatchDashboard() {
     return (
         <div className="flex flex-col w-full pb-8">
             <div className="mb-4 mt-2 px-1">
-                <h1 className="text-2xl font-black text-white tracking-tight leading-none">Today</h1>
-                <p className="text-xs font-semibold text-blue-500 mt-1 uppercase tracking-wider">
+                <h1 className="text-2xl font-black text-[#7B1928] tracking-tight leading-none">Today</h1>
+                <p className="text-xs font-bold text-[#1B6B78] mt-1 uppercase tracking-wider">
                     {completedCount} / {logs.length} Done
                 </p>
             </div>
 
             <div className="space-y-2">
                 {logs.length === 0 ? (
-                    <div className="bg-slate-900/50 rounded-xl p-4 text-center border border-slate-800">
-                        <p className="text-sm text-slate-400">No supplements scheduled today.</p>
+                    <div className="bg-[#F8ECE1] rounded-xl p-4 text-center border border-[#7B1928]/16">
+                        <p className="text-sm text-[#8B313C]">No supplements scheduled today.</p>
                     </div>
                 ) : (
                     logs.map((log) => (
-                        <div
+                        <button
+                            type="button"
                             key={log.id}
                             onClick={() => toggleLog(log.id, log.taken, log.log_id)}
                             className={cn(
-                                'flex items-center justify-between p-4 rounded-2xl transition-colors w-full cursor-pointer',
+                                'flex items-center justify-between p-3.5 rounded-2xl transition-colors w-full cursor-pointer text-left border',
                                 log.taken
-                                    ? 'bg-slate-900 border border-slate-800'
-                                    : 'bg-slate-800 border-l-4'
+                                    ? 'bg-[#F3DDD4]/75 border-[#7B1928]/15'
+                                    : 'bg-[#F8ECE1] border-[#7B1928]/18 border-l-4 hover:bg-[#E5F9FC]/60'
                             )}
                             style={{
-                                borderLeftColor: !log.taken ? log.color : '',
-                                opacity: log.taken ? 0.6 : 1
+                                borderLeftColor: !log.taken ? log.color : undefined,
                             }}
                         >
                             <div className="flex-1 pr-3 min-w-0">
                                 <h3 className={cn(
                                     'font-bold text-base leading-tight w-full truncate',
-                                    log.taken ? 'text-slate-500 line-through' : 'text-white'
+                                    log.taken ? 'text-[#8B313C] line-through' : 'text-[#7B1928]'
                                 )}>
                                     {log.name}
                                 </h3>
-                                <p className={cn(
-                                    'text-xs font-medium mt-0.5',
-                                    log.taken ? 'text-slate-600' : 'text-slate-400'
-                                )}>
+                                <p className="text-xs font-medium mt-0.5 text-[#8B313C]">
                                     {log.dosage}
                                 </p>
                             </div>
 
                             <div className={cn(
-                                'flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors',
-                                log.taken ? 'bg-blue-600 opacity-60' : 'bg-slate-700'
+                                'flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors border',
+                                log.taken
+                                    ? 'bg-[#1B6B78] border-[#1B6B78] text-[#FFFFFF]'
+                                    : 'bg-[#FBF5EE] border-[#7B1928]/25'
                             )}>
-                                {log.taken && <Check className="w-5 h-5 text-white" />}
+                                {log.taken && <Check className="w-5 h-5 text-[#FFFFFF]" />}
                             </div>
-                        </div>
+                        </button>
                     ))
                 )}
             </div>
 
             {isAllDone && (
                 <div className="mt-6 text-center">
-                    <div className="w-12 h-12 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-2">
-                        <Check className="w-6 h-6 text-emerald-500" />
+                    <div className="w-12 h-12 bg-[#E5F9FC] border border-[#1B6B78]/25 rounded-full flex items-center justify-center mx-auto mb-2">
+                        <Check className="w-6 h-6 text-[#1B6B78]" />
                     </div>
-                    <p className="text-sm font-bold text-emerald-500">All Done</p>
+                    <p className="text-sm font-bold text-[#1B6B78]">All Done</p>
                 </div>
             )}
         </div>

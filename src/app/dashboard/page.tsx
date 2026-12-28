@@ -87,6 +87,20 @@ const formatSolarTime = (baseTime: Date, offsetMins: number) => {
     return targetTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
+const parseLocalDate = (dateStr: string | null | undefined): Date | null => {
+    if (!dateStr || typeof dateStr !== 'string') return null
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr.trim())
+    if (match) {
+        const year = Number(match[1])
+        const month = Number(match[2]) - 1
+        const day = Number(match[3])
+        const parsed = new Date(year, month, day)
+        return Number.isNaN(parsed.getTime()) ? null : parsed
+    }
+    const fallback = new Date(dateStr)
+    return Number.isNaN(fallback.getTime()) ? null : fallback
+}
+
 const mapScheduleToLog = (
     sched: ScheduleRow,
     logs: { id: string; schedule_id: string; status: string }[] | null | undefined,
@@ -96,13 +110,19 @@ const mapScheduleToLog = (
     const logForSchedule = logs?.find(l => l.schedule_id === sched.id)
 
     let isWashout = false
-    if (sched.cycle_on_days && sched.cycle_off_days && sched.cycle_start_date) {
-        const startDate = new Date(sched.cycle_start_date)
-        const today = new Date(todayStr)
-        const daysSinceStart = Math.floor((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
-        const cycleLength = sched.cycle_on_days + sched.cycle_off_days
-        const dayInCycle = ((daysSinceStart % cycleLength) + cycleLength) % cycleLength
-        isWashout = dayInCycle >= sched.cycle_on_days
+    const onDays = Number(sched.cycle_on_days)
+    const offDays = Number(sched.cycle_off_days)
+    if (Number.isFinite(onDays) && onDays > 0 && Number.isFinite(offDays) && offDays >= 0 && sched.cycle_start_date) {
+        const startDate = parseLocalDate(sched.cycle_start_date)
+        const today = parseLocalDate(todayStr)
+        if (startDate && today) {
+            const daysSinceStart = Math.floor((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
+            const cycleLength = onDays + offDays
+            if (Number.isFinite(daysSinceStart) && cycleLength > 0) {
+                const dayInCycle = ((daysSinceStart % cycleLength) + cycleLength) % cycleLength
+                isWashout = dayInCycle >= onDays
+            }
+        }
     }
 
     const solarTimes = getSolarTimes()
@@ -131,14 +151,18 @@ const mapScheduleToLog = (
         timingDisplay = `${sched.trigger_type} ${offsetText} (${exactTime})`
     }
 
+    const safeDosageAmount = Number.isFinite(Number(sched.dosage_amount)) && Number(sched.dosage_amount) > 0
+        ? Number(sched.dosage_amount)
+        : 1
+
     return {
         id: sched.id,
         supplement_id: supplement?.id,
-        dosage_amount: sched.dosage_amount,
-        name: supplement?.name || 'Unknown',
-        amount: `${sched.dosage_amount}${sched.dosage_unit}`,
+        dosage_amount: safeDosageAmount,
+        name: supplement?.name || 'Unknown Supplement',
+        amount: `${sched.dosage_amount ?? 1}${sched.dosage_unit || ''}`,
         taken: logForSchedule?.status === 'taken',
-        color: supplement?.color_hex || '#3b82f6',
+        color: supplement?.color_hex || '#7B1928',
         log_id: logForSchedule?.id,
         isWashout,
         timingDisplay,
@@ -204,14 +228,18 @@ export default function DashboardPage() {
                 if (inventoryItems && active) {
                     const typedInventory = inventoryItems as InventoryRow[]
                     const alerts: InventoryAlertItem[] = typedInventory
-                        .filter(inv => inv.amount_remaining <= inv.low_stock_threshold)
+                        .filter(inv => {
+                            const rem = Number(inv.amount_remaining)
+                            const thresh = Number(inv.low_stock_threshold ?? 5)
+                            return Number.isFinite(rem) && Number.isFinite(thresh) && rem <= thresh
+                        })
                         .map(inv => {
                             const supp = Array.isArray(inv.supplements) ? inv.supplements[0] : inv.supplements
                             return {
                                 id: inv.id,
                                 name: supp?.name || 'Unknown Supplement',
-                                amount: Number(inv.amount_remaining),
-                                unit: inv.unit,
+                                amount: Number.isFinite(Number(inv.amount_remaining)) ? Number(inv.amount_remaining) : 0,
+                                unit: inv.unit || 'units',
                                 reorderUrl: supp?.reorder_url || null
                             }
                         })
@@ -220,24 +248,38 @@ export default function DashboardPage() {
                     if (schedules) {
                         const typedSchedules = schedules as ScheduleRow[]
                         const budgetData: BudgetItem[] = typedInventory
-                            .filter(inv => inv.cost_per_bottle && inv.total_capacity)
                             .map(inv => {
+                                const costBottle = Number(inv.cost_per_bottle)
+                                const totalCap = Number(inv.total_capacity)
+                                if (!Number.isFinite(costBottle) || costBottle <= 0) return null
+                                if (!Number.isFinite(totalCap) || totalCap <= 0) return null
+
                                 const supp = Array.isArray(inv.supplements) ? inv.supplements[0] : inv.supplements
                                 const matchingSched = typedSchedules.find(s => {
                                     const schedSupp = Array.isArray(s.supplements) ? s.supplements[0] : s.supplements
-                                    return schedSupp?.id === supp?.id
+                                    return supp?.id && schedSupp?.id === supp.id
                                 })
-                                const dosage = matchingSched?.dosage_amount || 1
-                                const servingsTotal = (inv.total_capacity || 1) / dosage
-                                const costPerServing = (inv.cost_per_bottle || 0) / servingsTotal
-                                const servingsRemaining = Math.floor(inv.amount_remaining / dosage)
+                                const rawDosage = Number(matchingSched?.dosage_amount)
+                                const dosage = Number.isFinite(rawDosage) && rawDosage > 0 ? rawDosage : 1
+                                const servingsTotal = totalCap / dosage
+                                if (!Number.isFinite(servingsTotal) || servingsTotal <= 0) return null
+
+                                const costPerServing = costBottle / servingsTotal
+                                const remainingRaw = Number(inv.amount_remaining)
+                                const servingsRemaining = Number.isFinite(remainingRaw) && remainingRaw > 0
+                                    ? Math.floor(remainingRaw / dosage)
+                                    : 0
+
+                                if (!Number.isFinite(costPerServing)) return null
+
                                 return {
-                                    name: supp?.name || 'Unknown',
+                                    name: supp?.name || 'Unknown Supplement',
                                     costPerServing,
                                     currency: inv.currency || 'USD',
                                     servingsRemaining
                                 }
                             })
+                            .filter((item): item is BudgetItem => item !== null)
                         setBudgetItems(budgetData)
                     }
                 }
@@ -372,44 +414,44 @@ export default function DashboardPage() {
     }
 
     return (
-        <div className="flex min-h-screen flex-col items-center pt-6 pb-32">
+        <div className="flex min-h-screen flex-col items-center pt-6 pb-32 w-full">
             <ConfettiBurst trigger={confettiTrigger} />
 
             {/* Header */}
             <div className="w-full flex flex-wrap justify-between items-end gap-4 mb-8">
                 <div>
-                    <p className="text-slate-400 text-xs font-semibold tracking-wider uppercase">{date}</p>
-                    <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight mt-1">Daily Overview</h1>
+                    <p className="text-[#8B313C] text-xs font-semibold tracking-wider uppercase">{date}</p>
+                    <h1 className="text-3xl sm:text-4xl font-black text-[#7B1928] tracking-tight mt-1">Daily Overview</h1>
                 </div>
 
                 <div className="flex items-center space-x-2">
-                    <div className="flex items-center space-x-1.5 bg-slate-900 border border-white/[0.08] px-3 py-1.5 rounded-full" title="Current Streak">
-                        <Flame className="w-4 h-4 text-orange-500" />
-                        <span className="font-bold text-white text-sm">{streak}</span>
+                    <div className="flex items-center space-x-1.5 bg-[#FBF5EE] border border-[#7B1928]/16 px-3 py-1.5 rounded-full shadow-xs" title="Current Streak">
+                        <Flame className="w-4 h-4 text-[#CF2D20]" />
+                        <span className="font-bold text-[#7B1928] text-sm">{streak}</span>
                     </div>
                     <Link
                         href="/analytics"
                         aria-label="Analytics"
                         title="Analytics"
-                        className="flex items-center space-x-1.5 bg-cyan-500/10 px-3 py-1.5 rounded-full border border-cyan-500/20 hover:bg-cyan-500/20 transition-colors"
+                        className="flex items-center space-x-1.5 bg-[#E5F9FC] px-3 py-1.5 rounded-full border border-[#1B6B78]/25 hover:bg-[#1B6B78]/15 transition-colors"
                     >
-                        <BarChart3 className="w-4 h-4 text-cyan-400" />
+                        <BarChart3 className="w-4 h-4 text-[#1B6B78]" />
                     </Link>
                     <Link
                         href="/chat"
                         aria-label="Coach Chat"
                         title="Coach Chat"
-                        className="flex items-center space-x-1.5 bg-violet-500/10 px-3 py-1.5 rounded-full border border-violet-500/20 hover:bg-violet-500/20 transition-colors"
+                        className="flex items-center space-x-1.5 bg-[#F3DDD4] px-3 py-1.5 rounded-full border border-[#7B1928]/20 hover:bg-[#E7BCAD]/70 transition-colors"
                     >
-                        <MessageCircle className="w-4 h-4 text-violet-400" />
+                        <MessageCircle className="w-4 h-4 text-[#7B1928]" />
                     </Link>
                     <Link
                         href="/goals"
                         aria-label="Goals"
                         title="Goals"
-                        className="flex items-center space-x-1.5 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors"
+                        className="flex items-center space-x-1.5 bg-[#E5F9FC] px-3 py-1.5 rounded-full border border-[#7B1928]/20 hover:bg-[#E7BCAD]/45 transition-colors"
                     >
-                        <Target className="w-4 h-4 text-emerald-400" />
+                        <Target className="w-4 h-4 text-[#A82117]" />
                     </Link>
                 </div>
             </div>
@@ -417,7 +459,7 @@ export default function DashboardPage() {
             {/* Primary Hierarchy Grid: Daily Progress & Checklist First */}
             <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Column 1 (5/12): Core Daily Execution */}
-                <div className="lg:col-span-5 space-y-6">
+                <div className="lg:col-span-5 space-y-6 min-w-0">
                     <ProgressRing completed={completed} total={total} />
                     <DailyChecklist logs={todayLogs} setLogs={handleLogsChange} dateStr={todayStr} />
                     <SupplementTimeline />
@@ -427,7 +469,7 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Column 2 (4/12): Trends, Alerts & Budget */}
-                <div className="lg:col-span-4 space-y-6">
+                <div className="lg:col-span-4 space-y-6 min-w-0">
                     <InventoryAlerts alerts={lowStockAlerts} />
                     <ExpiryAlerts />
                     <ConsistencyHeatmap data={heatmapData} />
@@ -442,21 +484,21 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Column 3 (3/12): Tools, Check-ins & Progress */}
-                <div className="lg:col-span-3 space-y-5">
+                <div className="lg:col-span-3 space-y-5 min-w-0">
                     <XpBar />
 
                     <Link href="/routine" className="block w-full">
-                        <div className="bg-blue-600 hover:bg-blue-500 rounded-2xl p-4 flex items-center justify-between transition-colors">
+                        <div className="bg-gradient-to-r from-[#7B1928] to-[#54101B] hover:from-[#54101B] hover:to-[#3D0B13] border border-[#7B1928] rounded-2xl p-4 flex items-center justify-between transition-colors shadow-[0_6px_20px_rgba(123,25,40,0.18)]">
                             <div className="flex items-center space-x-3">
-                                <div className="bg-white/15 p-2.5 rounded-xl">
-                                    <Play className="w-4 h-4 text-white fill-white" />
+                                <div className="bg-[#F8ECE1]/15 p-2.5 rounded-xl">
+                                    <Play className="w-4 h-4 text-[#F8ECE1] fill-[#F8ECE1]" />
                                 </div>
                                 <div>
-                                    <h3 className="font-bold text-white text-sm">Routine Player</h3>
-                                    <p className="text-[11px] text-blue-100 font-medium">Step-by-step guided view</p>
+                                    <h3 className="font-bold text-[#F8ECE1] text-sm">Routine Player</h3>
+                                    <p className="text-[11px] text-[#E5F9FC] font-medium">Step-by-step guided view</p>
                                 </div>
                             </div>
-                            <ArrowRight className="w-4 h-4 text-white" />
+                            <ArrowRight className="w-4 h-4 text-[#F8ECE1]" />
                         </div>
                     </Link>
 

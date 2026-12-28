@@ -15,7 +15,7 @@ interface Particle {
     isCircle: boolean
 }
 
-const COLORS = ['#3b82f6', '#22c55e', '#eab308', '#ef4444', '#a855f7', '#06b6d4', '#f97316']
+const COLORS = ['#7B1928', '#CF2D20', '#E6623D', '#E7BCAD', '#E5F9FC', '#1B6B78']
 
 export function ConfettiBurst({ trigger }: { trigger: boolean }) {
     const [particles, setParticles] = useState<Particle[]>([])

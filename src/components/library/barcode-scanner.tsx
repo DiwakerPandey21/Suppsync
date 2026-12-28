@@ -32,9 +32,8 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
     }, [onResult, onClose, isProcessing])
 
     useEffect(() => {
-        // Initialize Scanner on Mount
         scannerRef.current = new Html5QrcodeScanner(
-            "reader",
+            'reader',
             {
                 fps: 10,
                 qrbox: { width: 250, height: 150 },
@@ -44,17 +43,16 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
                     Html5QrcodeSupportedFormats.UPC_A,
                     Html5QrcodeSupportedFormats.UPC_E,
                     Html5QrcodeSupportedFormats.CODE_128,
-                    Html5QrcodeSupportedFormats.CODE_39
+                    Html5QrcodeSupportedFormats.CODE_39,
                 ],
-                rememberLastUsedCamera: true
+                rememberLastUsedCamera: true,
             },
             false
         )
 
         const onScanSuccess = async (decodedText: string) => {
-            if (isProcessingRef.current) return // Prevent multiple rapid fires
+            if (isProcessingRef.current) return
 
-            // Immediately pause scanning while we fetch API
             if (scannerRef.current) {
                 scannerRef.current.pause(true)
             }
@@ -63,27 +61,24 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
             setErrorMsg('')
 
             try {
-                // Query Open Food Facts API (works for many supplements/foods globally)
                 const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${decodedText}.json`)
                 const data = await res.json()
 
                 if (data.status === 1 && data.product) {
                     onResultRef.current({
                         name: data.product.product_name || data.product.product_name_en || '',
-                        brand: data.product.brands ? data.product.brands.split(',')[0] : ''
+                        brand: data.product.brands ? data.product.brands.split(',')[0] : '',
                     })
 
-                    // Automatically clean up and close on success
                     if (scannerRef.current) await scannerRef.current.clear()
                     onCloseRef.current()
                 } else {
                     setErrorMsg(`Barcode ${decodedText} not found in database. Try manual entry.`)
-                    // Resume scanning to allow another try
                     if (scannerRef.current) scannerRef.current.resume()
                 }
             } catch (err) {
-                console.error("API Error fetching barcode", err)
-                setErrorMsg("Network error looking up product.")
+                console.error('API Error fetching barcode', err)
+                setErrorMsg('Network error looking up product.')
                 if (scannerRef.current) scannerRef.current.resume()
             } finally {
                 setIsProcessing(false)
@@ -92,30 +87,30 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
 
         const onScanFailure = () => {
             // html5-qrcode continuously fires failures when no barcode is in frame.
-            // We ignore these safely.
         }
 
         scannerRef.current.render(onScanSuccess, onScanFailure)
 
-        // Cleanup on unmount
         return () => {
             if (scannerRef.current) {
-                scannerRef.current.clear().catch(e => console.error("Cleanup error:", e))
+                scannerRef.current.clear().catch((e) => console.error('Cleanup error:', e))
             }
         }
-    }, []) // Empty dependency array ensures it only mounts once
+    }, [])
 
     return (
-        <div className="w-full bg-[#0F172A] border border-slate-700 rounded-xl overflow-hidden relative">
-            <div className="bg-slate-900 px-4 py-2 border-b border-slate-800 flex justify-between items-center">
-                <div className="flex items-center text-sm font-medium text-white">
-                    <Camera className="w-4 h-4 mr-2 text-slate-400" />
+        <div className="w-full bg-[#FBF5EE] border border-[rgba(123,25,40,0.25)] rounded-xl overflow-hidden relative">
+            <div className="bg-[#F3DDD4] px-4 py-2.5 border-b border-[rgba(123,25,40,0.18)] flex justify-between items-center">
+                <div className="flex items-center text-sm font-semibold text-[#7B1928]">
+                    <Camera className="w-4 h-4 mr-2 text-[#7B1928]" />
                     Scan Barcode
                 </div>
                 <Button
+                    type="button"
                     variant="ghost"
                     size="icon"
-                    className="h-6 w-6 text-slate-400 hover:text-white rounded-full"
+                    aria-label="Close scanner"
+                    className="h-7 w-7 text-[#7B1928] hover:bg-[#E5F9FC] rounded-full"
                     onClick={async () => {
                         if (scannerRef.current) await scannerRef.current.clear()
                         onClose()
@@ -125,55 +120,61 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
                 </Button>
             </div>
 
-            <div className="relative bg-black min-h-[250px] flex items-center justify-center">
+            <div className="relative bg-[#FBF5EE] min-h-[250px] flex items-center justify-center p-2">
                 {isProcessing && (
-                    <div className="absolute inset-0 z-10 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center text-white">
-                        <Loader2 className="w-8 h-8 animate-spin text-[#3b82f6] mb-3" />
+                    <div className="absolute inset-0 z-10 bg-[#3D0B13]/85 backdrop-blur-sm flex flex-col items-center justify-center text-[#F8ECE1]">
+                        <Loader2 className="w-8 h-8 animate-spin text-[#E5F9FC] mb-3" />
                         <p className="font-medium text-sm">Looking up product...</p>
                     </div>
                 )}
 
-                {/* Scanner Target Container */}
                 <div id="reader" className="w-full" />
             </div>
 
             {errorMsg && (
-                <div className="bg-red-500/10 border-t border-red-500/20 px-4 py-3">
-                    <p className="text-xs text-red-500 text-center font-medium">{errorMsg}</p>
+                <div className="bg-[#CF2D20]/10 border-t border-[#CF2D20]/30 px-4 py-3">
+                    <p className="text-xs text-[#A82117] text-center font-semibold">{errorMsg}</p>
                 </div>
             )}
 
-            {/* Global style overrides needed to tame the html5-qrcode default injection styles */}
-            <style dangerouslySetInnerHTML={{
-                __html: `
-                #reader { border: none !important; }
+            <style
+                dangerouslySetInnerHTML={{
+                    __html: `
+                #reader { border: none !important; color: #7B1928 !important; }
                 #reader img { display: none !important; }
-                #reader button { 
+                #reader button {
                     max-width: 90%;
                     margin: 8px auto;
                     display: block;
-                    background: #3b82f6; 
-                    color: white; 
-                    border: none; 
-                    padding: 8px 16px; 
-                    border-radius: 6px; 
+                    background: #7B1928;
+                    color: #FBF5EE;
+                    border: none;
+                    padding: 8px 16px;
+                    border-radius: 8px;
                     font-size: 14px;
+                    font-weight: 600;
                     cursor: pointer;
+                }
+                #reader button:hover {
+                    background: #54101B;
                 }
                 #reader select {
                     max-width: 90%;
                     margin: 8px auto;
                     display: block;
-                    background: #1e293b;
-                    color: white;
-                    border: 1px solid #334155;
-                    padding: 6px;
-                    border-radius: 4px;
+                    background: #FBF5EE;
+                    color: #7B1928;
+                    border: 1px solid rgba(123,25,40,0.55);
+                    padding: 6px 10px;
+                    border-radius: 8px;
+                    font-size: 13px;
                 }
                 #reader a { display: none !important; }
-                #reader span { color: #94a3b8 !important; }
+                #reader span { color: #8B313C !important; }
                 #reader__scan_region { min-height: 200px; }
-            `}} />
+            `,
+                }}
+            />
         </div>
     )
 }

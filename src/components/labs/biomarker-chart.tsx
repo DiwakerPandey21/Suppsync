@@ -27,18 +27,36 @@ interface BiomarkerChartProps {
 
 const emptySubscribe = () => () => {}
 
+function parseSafeDate(dateStr: string): Date | null {
+    if (!dateStr) return null
+    const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr)
+    const parsed = isoMatch
+        ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]))
+        : new Date(dateStr)
+    return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
 export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
     const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
     const chartData = useMemo(() => {
-        const sorted = [...data].sort(
-            (a, b) => new Date(a.record_date).getTime() - new Date(b.record_date).getTime()
-        )
+        const normalized = data
+            .map((item) => {
+                const parsedDate = parseSafeDate(item.record_date)
+                const numericValue = Number(item.value)
+                if (!parsedDate || !Number.isFinite(numericValue)) return null
+                return {
+                    ...item,
+                    value: numericValue,
+                    parsedDate,
+                }
+            })
+            .filter((item): item is NonNullable<typeof item> => item !== null)
+            .sort((a, b) => a.parsedDate.getTime() - b.parsedDate.getTime())
 
         const now = new Date()
-        const filtered = sorted.filter((item) => {
-            const date = new Date(item.record_date)
-            const diffTime = Math.abs(now.getTime() - date.getTime())
+        const filtered = normalized.filter((item) => {
+            const diffTime = Math.abs(now.getTime() - item.parsedDate.getTime())
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
 
             if (timeRange === 'W') return diffDays <= 7
@@ -50,7 +68,7 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
 
         return filtered.map((item) => ({
             ...item,
-            formattedDate: new Date(item.record_date).toLocaleDateString(undefined, {
+            formattedDate: item.parsedDate.toLocaleDateString(undefined, {
                 month: 'short',
                 day: 'numeric',
             }),
@@ -60,14 +78,14 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
     if (!isMounted) {
         return (
             <div className="w-full h-full flex items-center justify-center">
-                <div className="w-5 h-5 border-t-2 border-b-2 border-indigo-500 rounded-full animate-spin" />
+                <div className="w-5 h-5 border-t-2 border-b-2 border-[#7B1928] rounded-full animate-spin" />
             </div>
         )
     }
 
     if (chartData.length === 0) {
         return (
-            <div className="w-full h-full flex items-center justify-center text-slate-500 text-xs font-medium">
+            <div className="w-full h-full flex items-center justify-center text-[#8B313C] text-xs font-medium">
                 No logs in this range.
             </div>
         )
@@ -75,7 +93,7 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
 
     if (chartData.length < 2) {
         return (
-            <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs font-medium text-center p-4">
+            <div className="w-full h-full flex items-center justify-center text-[#8B313C] text-xs font-medium text-center p-4">
                 Log one more result to see a trend.
             </div>
         )
@@ -84,30 +102,30 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
     const values = chartData.map((d) => d.value)
     const min = Math.min(...values)
     const max = Math.max(...values)
-    const padding = (max - min) * 0.15 || max * 0.15
+    const padding = (max - min) * 0.15 || max * 0.15 || 1
 
     return (
         <div className="w-full h-32 min-w-0">
-            <ResponsiveContainer width="100%" height={128} minWidth={180}>
+            <ResponsiveContainer width="100%" height={128} minWidth={0}>
                 <AreaChart data={chartData} margin={{ top: 10, right: 5, left: -25, bottom: 0 }}>
                     <defs>
-                        <linearGradient id="chartGlow" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2} />
-                            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.0} />
+                        <linearGradient id="vexaBiomarkerGlow" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor="#1B6B78" stopOpacity={0.28} />
+                            <stop offset="95%" stopColor="#1B6B78" stopOpacity={0.02} />
                         </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(123, 25, 40, 0.10)" vertical={false} />
                     <XAxis
                         dataKey="formattedDate"
-                        stroke="rgba(255, 255, 255, 0.3)"
-                        fontSize={10}
+                        stroke="#8B313C"
+                        tick={{ fill: '#8B313C', fontSize: 10 }}
                         tickLine={false}
                         axisLine={false}
                         dy={6}
                     />
                     <YAxis
-                        stroke="rgba(255, 255, 255, 0.3)"
-                        fontSize={10}
+                        stroke="#8B313C"
+                        tick={{ fill: '#8B313C', fontSize: 10 }}
                         tickLine={false}
                         axisLine={false}
                         domain={[Math.max(0, min - padding), max + padding]}
@@ -118,14 +136,14 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
                             if (active && payload && payload.length) {
                                 const d = payload[0].payload as (typeof chartData)[0]
                                 return (
-                                    <div className="bg-[#0b0c1e] border border-white/[0.08] p-3 rounded-xl shadow-2xl outline-none">
-                                        <p className="text-[10px] font-semibold text-slate-400 mb-1">{d.formattedDate}</p>
+                                    <div className="bg-[#FBF5EE] border border-[#7B1928]/20 p-3 rounded-xl shadow-lg shadow-[#7B1928]/10 outline-none">
+                                        <p className="text-[10px] font-semibold text-[#8B313C] mb-1">{d.formattedDate}</p>
                                         <div className="flex items-baseline space-x-1.5">
-                                            <span className="text-lg font-bold text-white leading-none">{d.value}</span>
-                                            <span className="text-[10px] font-semibold text-blue-400">{d.unit}</span>
+                                            <span className="text-lg font-bold text-[#7B1928] leading-none">{d.value}</span>
+                                            <span className="text-[10px] font-semibold text-[#1B6B78]">{d.unit}</span>
                                         </div>
                                         {d.notes && (
-                                            <p className="text-[10px] text-slate-400 mt-1.5 max-w-[160px] leading-normal border-t border-white/[0.06] pt-1.5">
+                                            <p className="text-[10px] text-[#8B313C] mt-1.5 max-w-[160px] leading-normal border-t border-[#7B1928]/12 pt-1.5">
                                                 {d.notes}
                                             </p>
                                         )}
@@ -138,12 +156,12 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
                     <Area
                         type="monotone"
                         dataKey="value"
-                        stroke="#3b82f6"
-                        strokeWidth={2}
+                        stroke="#1B6B78"
+                        strokeWidth={2.25}
                         fillOpacity={1}
-                        fill="url(#chartGlow)"
-                        dot={{ r: 3, fill: '#070b14', stroke: '#3b82f6', strokeWidth: 1.5 }}
-                        activeDot={{ r: 5, fill: '#3b82f6', stroke: '#fff', strokeWidth: 1.5 }}
+                        fill="url(#vexaBiomarkerGlow)"
+                        dot={{ r: 3, fill: '#FBF5EE', stroke: '#7B1928', strokeWidth: 1.5 }}
+                        activeDot={{ r: 5, fill: '#7B1928', stroke: '#FBF5EE', strokeWidth: 1.5 }}
                     />
                 </AreaChart>
             </ResponsiveContainer>

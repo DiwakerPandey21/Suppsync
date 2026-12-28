@@ -61,9 +61,12 @@ Keep it under 100 words.`
                 const data = await res.json()
                 setReport(data.response || 'No summary generated.')
                 setGenerated(true)
+            } else {
+                setReport('Unable to generate weekly summary right now.')
             }
         } catch (err) {
             console.error('Weekly report error:', err)
+            setReport('Unable to generate weekly summary right now.')
         } finally {
             setIsLoading(false)
         }
@@ -73,30 +76,30 @@ Keep it under 100 words.`
         <div className="w-full">
             <button
                 onClick={generate}
-                className="w-full flex items-center justify-between p-4 bg-violet-500/5 border border-violet-500/20 rounded-2xl hover:bg-violet-500/10 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between p-4 bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl hover:bg-[#E5F9FC]/70 transition-colors cursor-pointer shadow-[0_6px_20px_rgba(123,25,40,0.05)]"
             >
                 <div className="flex items-center space-x-2">
-                    <Brain className="w-4 h-4 text-violet-400" />
-                    <span className="text-sm font-semibold text-white">Weekly Summary</span>
+                    <Brain className="w-4 h-4 text-[#7B1928]" />
+                    <span className="text-sm font-semibold text-[#7B1928]">Weekly Summary</span>
                 </div>
                 {isLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-violet-400" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[#7B1928]" />
                 ) : isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-slate-400" />
+                    <ChevronUp className="w-4 h-4 text-[#8B313C]" />
                 ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                    <ChevronDown className="w-4 h-4 text-[#8B313C]" />
                 )}
             </button>
 
             <AnimatePresence>
                 {isOpen && report && (
                     <motion.div
-                        className="mt-2 bg-slate-900/70 border border-white/[0.08] rounded-2xl p-4"
+                        className="mt-2 bg-[#FBF5EE] border border-[#7B1928]/14 shadow-[0_6px_20px_rgba(123,25,40,0.06)] rounded-2xl p-4"
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
                     >
-                        <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">{report}</p>
+                        <p className="text-xs text-[#7B1928] leading-relaxed whitespace-pre-wrap">{report}</p>
                     </motion.div>
                 )}
             </AnimatePresence>

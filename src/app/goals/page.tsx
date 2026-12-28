@@ -17,25 +17,25 @@ import { cn } from '@/lib/utils'
 
 type Goal = {
     id: string
-    title: string
-    category: string
-    target_value: number
-    current_value: number
+    title: string | null
+    category: string | null
+    target_value: number | null
+    current_value: number | null
     unit?: string | null
     deadline?: string | null
     created_at?: string
 }
 
 const CATEGORIES = [
-    { id: 'muscle', label: 'Muscle & Strength', icon: Dumbbell, color: 'text-blue-400' },
-    { id: 'sleep', label: 'Sleep', icon: Moon, color: 'text-indigo-400' },
-    { id: 'energy', label: 'Energy', icon: Zap, color: 'text-amber-400' },
-    { id: 'focus', label: 'Focus', icon: Brain, color: 'text-cyan-400' },
-    { id: 'health', label: 'General Health', icon: Heart, color: 'text-rose-400' },
-    { id: 'recovery', label: 'Recovery', icon: Activity, color: 'text-emerald-400' },
-    { id: 'hydration', label: 'Hydration', icon: Droplets, color: 'text-sky-400' },
-    { id: 'nutrition', label: 'Nutrition', icon: Utensils, color: 'text-orange-400' },
-    { id: 'consistency', label: 'Consistency', icon: Flame, color: 'text-red-400' }
+    { id: 'muscle', label: 'Muscle & Strength', icon: Dumbbell, color: 'text-[#7B1928]' },
+    { id: 'sleep', label: 'Sleep', icon: Moon, color: 'text-[#1B6B78]' },
+    { id: 'energy', label: 'Energy', icon: Zap, color: 'text-[#C84B28]' },
+    { id: 'focus', label: 'Focus', icon: Brain, color: 'text-[#7B1928]' },
+    { id: 'health', label: 'General Health', icon: Heart, color: 'text-[#A82117]' },
+    { id: 'recovery', label: 'Recovery', icon: Activity, color: 'text-[#1B6B78]' },
+    { id: 'hydration', label: 'Hydration', icon: Droplets, color: 'text-[#1B6B78]' },
+    { id: 'nutrition', label: 'Nutrition', icon: Utensils, color: 'text-[#9E5847]' },
+    { id: 'consistency', label: 'Consistency', icon: Flame, color: 'text-[#A82117]' }
 ]
 
 const GOAL_TEMPLATES = [
@@ -49,13 +49,22 @@ const GOAL_TEMPLATES = [
     { title: 'Morning Sunlight Exposure (15 min)', category: 'health', target: 30, unit: 'days' }
 ]
 
+function parseLocalDate(dateStr: string | null | undefined): string | null {
+    if (!dateStr) return null
+    const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr)
+    const d = isoMatch
+        ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]))
+        : new Date(dateStr)
+    if (Number.isNaN(d.getTime())) return null
+    return d.toLocaleDateString()
+}
+
 function computeLoggingStreak(logDates: string[]): number {
     if (logDates.length === 0) return 0
     const uniqueDates = new Set(logDates)
     let streak = 0
     const cursor = new Date()
 
-    // Check today first; if nothing logged today yet, check starting from yesterday
     const todayStr = cursor.toLocaleDateString('en-CA')
     if (!uniqueDates.has(todayStr)) {
         cursor.setDate(cursor.getDate() - 1)
@@ -74,7 +83,7 @@ function computeLoggingStreak(logDates: string[]): number {
 }
 
 export default function GoalsPage() {
-    const supabase = createClient()
+    const [supabase] = useState(() => createClient())
     const [goals, setGoals] = useState<Goal[]>([])
     const [profileXp, setProfileXp] = useState(0)
     const [profileLevel, setProfileLevel] = useState(1)
@@ -134,7 +143,7 @@ export default function GoalsPage() {
             }
 
             if (logsRes.data) {
-                const dates = logsRes.data.map((r: { log_date: string }) => r.log_date)
+                const dates = logsRes.data.map((r: { log_date: string }) => r.log_date).filter(Boolean)
                 setLoggingStreak(computeLoggingStreak(dates))
             }
         } catch (err) {
@@ -161,9 +170,9 @@ export default function GoalsPage() {
 
     const startEdit = (goal: Goal) => {
         setEditingGoalId(goal.id)
-        setFormTitle(goal.title)
-        setFormCat(goal.category)
-        setFormTarget(goal.target_value)
+        setFormTitle(goal.title || 'Untitled Goal')
+        setFormCat(goal.category || 'muscle')
+        setFormTarget(Math.max(1, goal.target_value ?? 1))
         setFormUnit(goal.unit || 'units')
         setFormDeadline(goal.deadline || '')
         setShowForm(true)
@@ -186,7 +195,8 @@ export default function GoalsPage() {
 
             if (editingGoalId && !override) {
                 const existing = goals.find(g => g.id === editingGoalId)
-                const clampedCurrent = existing ? Math.min(existing.current_value, targetToUse) : 0
+                const existingCurrent = existing?.current_value ?? 0
+                const clampedCurrent = existing ? Math.min(existingCurrent, targetToUse) : 0
                 const { error } = await supabase
                     .from('goals')
                     .update({
@@ -227,10 +237,12 @@ export default function GoalsPage() {
     const updateProgress = async (id: string, delta: number) => {
         const goal = goals.find(g => g.id === id)
         if (!goal) return
-        const newVal = Math.max(0, Math.min(goal.target_value, goal.current_value + delta))
-        if (newVal === goal.current_value) return
+        const currentVal = goal.current_value ?? 0
+        const targetVal = Math.max(1, goal.target_value ?? 1)
+        const newVal = Math.max(0, Math.min(targetVal, currentVal + delta))
+        if (newVal === currentVal) return
 
-        if (newVal >= goal.target_value && goal.current_value < goal.target_value) {
+        if (newVal >= targetVal && currentVal < targetVal) {
             setConfettiTrigger(true)
             setTimeout(() => setConfettiTrigger(false), 200)
         }
@@ -238,7 +250,7 @@ export default function GoalsPage() {
         setGoals(prev => prev.map(g => g.id === id ? { ...g, current_value: newVal } : g))
         const { error } = await supabase.from('goals').update({ current_value: newVal }).eq('id', id)
         if (error) {
-            setGoals(prev => prev.map(g => g.id === id ? { ...g, current_value: goal.current_value } : g))
+            setGoals(prev => prev.map(g => g.id === id ? { ...g, current_value: currentVal } : g))
             setErrorMsg('Failed to update progress.')
         }
     }
@@ -253,49 +265,61 @@ export default function GoalsPage() {
         }
     }
 
-    const getCatMeta = (cat: string) => CATEGORIES.find(c => c.id === cat) || CATEGORIES[0]
+    const getCatMeta = (cat: string | null | undefined) =>
+        CATEGORIES.find(c => c.id === cat) || CATEGORIES[0]
 
     const totalGoals = goals.length
-    const completedGoals = goals.filter(g => g.target_value > 0 && g.current_value >= g.target_value).length
+    const completedGoals = goals.filter(g => {
+        const targetVal = Math.max(1, g.target_value ?? 1)
+        const currentVal = g.current_value ?? 0
+        return currentVal >= targetVal
+    }).length
     const activeGoals = totalGoals - completedGoals
     const avgProgress = totalGoals > 0
-        ? Math.round(goals.reduce((sum, g) => sum + Math.min(100, (g.current_value / Math.max(1, g.target_value)) * 100), 0) / totalGoals)
+        ? Math.round(
+            goals.reduce((sum, g) => {
+                const currentVal = g.current_value ?? 0
+                const targetVal = Math.max(1, g.target_value ?? 1)
+                return sum + Math.min(100, (currentVal / targetVal) * 100)
+            }, 0) / totalGoals
+        )
         : 0
 
     const categoryCounts = useMemo(() => {
         const counts: Record<string, number> = {}
         for (const g of goals) {
-            counts[g.category] = (counts[g.category] || 0) + 1
+            const catKey = g.category || 'muscle'
+            counts[catKey] = (counts[catKey] || 0) + 1
         }
         return counts
     }, [goals])
 
     const filteredGoals = useMemo(() => {
         if (selectedCategoryFilter === 'all') return goals
-        return goals.filter(g => g.category === selectedCategoryFilter)
+        return goals.filter(g => (g.category || 'muscle') === selectedCategoryFilter)
     }, [goals, selectedCategoryFilter])
 
     return (
-        <div className="min-h-screen text-slate-100 pb-32 w-full">
+        <div className="min-h-screen text-[#7B1928] pb-32 w-full">
             <ConfettiBurst trigger={confettiTrigger} />
 
             <div className="w-full space-y-8 pt-6">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#7B1928]/14 pb-5">
                     <div className="flex items-center space-x-3">
                         <Link
                             href="/dashboard"
                             aria-label="Back to Dashboard"
-                            className="p-2.5 rounded-xl bg-slate-900 border border-white/[0.08] text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                            className="p-2.5 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/16 text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC] transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" />
                         </Link>
                         <div>
                             <div className="flex items-center space-x-2">
-                                <Target className="w-5 h-5 text-emerald-400" />
-                                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Goals &amp; Planning</h1>
+                                <Target className="w-5 h-5 text-[#1B6B78]" />
+                                <h1 className="text-2xl sm:text-3xl font-black text-[#7B1928] tracking-tight">Goals &amp; Planning</h1>
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+                            <p className="text-xs sm:text-sm text-[#8B313C] mt-0.5">
                                 Set training, sleep, and supplement targets and track completion over time.
                             </p>
                         </div>
@@ -311,7 +335,7 @@ export default function GoalsPage() {
                             }
                         }}
                         size="sm"
-                        className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-4 h-10 rounded-xl cursor-pointer self-start sm:self-auto"
+                        className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-bold text-xs px-4 h-10 rounded-xl cursor-pointer self-start sm:self-auto"
                     >
                         <Plus className="w-4 h-4 mr-1.5" />
                         {showForm ? 'Close Form' : 'New Goal'}
@@ -319,9 +343,14 @@ export default function GoalsPage() {
                 </div>
 
                 {errorMsg && (
-                    <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-center justify-between">
+                    <div className="p-3.5 rounded-2xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-medium text-[#A82117] flex items-center justify-between">
                         <span>{errorMsg}</span>
-                        <button onClick={() => setErrorMsg(null)} className="text-rose-200 hover:text-white">
+                        <button
+                            type="button"
+                            onClick={() => setErrorMsg(null)}
+                            aria-label="Dismiss error"
+                            className="text-[#7B1928] hover:text-[#3D0B13] cursor-pointer"
+                        >
                             <X className="w-4 h-4" />
                         </button>
                     </div>
@@ -329,27 +358,27 @@ export default function GoalsPage() {
 
                 {/* Grounded Summary Metrics */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="p-5 rounded-2xl bg-slate-900/70 border border-white/[0.08]">
-                        <span className="text-xs font-medium text-slate-400 block">Active Goals</span>
-                        <span className="text-2xl font-black text-emerald-400 block mt-1">{activeGoals}</span>
-                        <span className="text-xs text-slate-500 mt-0.5 block">{completedGoals} completed</span>
+                    <div className="p-5 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs">
+                        <span className="text-xs font-semibold text-[#8B313C] block">Active Goals</span>
+                        <span className="text-2xl font-black text-[#1B6B78] block mt-1">{activeGoals}</span>
+                        <span className="text-xs text-[#8B313C] mt-0.5 block">{completedGoals} completed</span>
                     </div>
-                    <div className="p-5 rounded-2xl bg-slate-900/70 border border-white/[0.08]">
-                        <span className="text-xs font-medium text-slate-400 block">Overall Progress</span>
-                        <span className="text-2xl font-black text-blue-400 block mt-1">{avgProgress}%</span>
-                        <span className="text-xs text-slate-500 mt-0.5 block">Across {totalGoals} {totalGoals === 1 ? 'goal' : 'goals'}</span>
+                    <div className="p-5 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs">
+                        <span className="text-xs font-semibold text-[#8B313C] block">Overall Progress</span>
+                        <span className="text-2xl font-black text-[#7B1928] block mt-1">{avgProgress}%</span>
+                        <span className="text-xs text-[#8B313C] mt-0.5 block">Across {totalGoals} {totalGoals === 1 ? 'goal' : 'goals'}</span>
                     </div>
-                    <div className="p-5 rounded-2xl bg-slate-900/70 border border-white/[0.08]">
-                        <span className="text-xs font-medium text-slate-400 block">Logging Streak</span>
-                        <span className="text-2xl font-black text-amber-400 block mt-1">
+                    <div className="p-5 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs">
+                        <span className="text-xs font-semibold text-[#8B313C] block">Logging Streak</span>
+                        <span className="text-2xl font-black text-[#C84B28] block mt-1">
                             {loggingStreak} {loggingStreak === 1 ? 'Day' : 'Days'}
                         </span>
-                        <span className="text-xs text-slate-500 mt-0.5 block">From supplement logs</span>
+                        <span className="text-xs text-[#8B313C] mt-0.5 block">From supplement logs</span>
                     </div>
-                    <div className="p-5 rounded-2xl bg-slate-900/70 border border-white/[0.08]">
-                        <span className="text-xs font-medium text-slate-400 block">Profile Level</span>
-                        <span className="text-2xl font-black text-white block mt-1">Level {profileLevel}</span>
-                        <span className="text-xs text-slate-500 mt-0.5 block">{profileXp} XP earned</span>
+                    <div className="p-5 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs">
+                        <span className="text-xs font-semibold text-[#8B313C] block">Profile Level</span>
+                        <span className="text-2xl font-black text-[#7B1928] block mt-1">Level {profileLevel}</span>
+                        <span className="text-xs text-[#8B313C] mt-0.5 block">{profileXp} XP earned</span>
                     </div>
                 </div>
 
@@ -363,27 +392,32 @@ export default function GoalsPage() {
                         >
                             <GlassCard gradient="emerald">
                                 <div className="space-y-4">
-                                    <div className="flex justify-between items-center border-b border-white/10 pb-3">
-                                        <h2 className="text-sm font-bold text-white uppercase tracking-wider">
+                                    <div className="flex justify-between items-center border-b border-[#7B1928]/14 pb-3">
+                                        <h2 className="text-sm font-bold text-[#7B1928] uppercase tracking-wider">
                                             {editingGoalId ? 'Edit Goal' : 'Create Custom Goal'}
                                         </h2>
-                                        <button onClick={resetForm} className="text-slate-400 hover:text-white cursor-pointer">
+                                        <button
+                                            type="button"
+                                            onClick={resetForm}
+                                            aria-label="Close goal form"
+                                            className="text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
+                                        >
                                             <X className="w-4 h-4" />
                                         </button>
                                     </div>
 
                                     <div>
-                                        <label className="text-xs font-semibold text-slate-400 block mb-1.5">Goal Title</label>
+                                        <label className="text-xs font-semibold text-[#7B1928] block mb-1.5">Goal Title</label>
                                         <input
                                             value={formTitle}
                                             onChange={e => setFormTitle(e.target.value)}
                                             placeholder="e.g. Hit 8 hours of sleep for 14 nights"
-                                            className="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+                                            className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-3 text-sm text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
                                         />
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <span className="text-xs font-semibold text-slate-400 block">Category</span>
+                                        <span className="text-xs font-semibold text-[#7B1928] block">Category</span>
                                         <div className="flex flex-wrap gap-2">
                                             {CATEGORIES.map(cat => (
                                                 <button
@@ -391,10 +425,10 @@ export default function GoalsPage() {
                                                     key={cat.id}
                                                     onClick={() => setFormCat(cat.id)}
                                                     className={cn(
-                                                        "flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer",
+                                                        'flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer border',
                                                         formCat === cat.id
-                                                            ? "bg-emerald-500 text-slate-950"
-                                                            : "bg-slate-900 border border-white/10 text-slate-400 hover:text-white"
+                                                            ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
+                                                            : 'bg-[#FBF5EE] border-[#7B1928]/20 text-[#7B1928] hover:bg-[#E5F9FC]'
                                                     )}
                                                 >
                                                     <cat.icon className="w-3.5 h-3.5" />
@@ -406,31 +440,31 @@ export default function GoalsPage() {
 
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                         <div>
-                                            <label className="text-xs font-semibold text-slate-400 block mb-1.5">Target Value</label>
+                                            <label className="text-xs font-semibold text-[#7B1928] block mb-1.5">Target Value</label>
                                             <input
                                                 type="number"
                                                 min={1}
                                                 value={formTarget}
                                                 onChange={e => setFormTarget(Math.max(1, parseInt(e.target.value, 10) || 1))}
-                                                className="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+                                                className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-3 py-2.5 text-sm text-[#7B1928] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-xs font-semibold text-slate-400 block mb-1.5">Unit</label>
+                                            <label className="text-xs font-semibold text-[#7B1928] block mb-1.5">Unit</label>
                                             <input
                                                 value={formUnit}
                                                 onChange={e => setFormUnit(e.target.value)}
                                                 placeholder="days, sessions, %"
-                                                className="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"
+                                                className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-3 py-2.5 text-sm text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-xs font-semibold text-slate-400 block mb-1.5">Target Date (Optional)</label>
+                                            <label className="text-xs font-semibold text-[#7B1928] block mb-1.5">Target Date (Optional)</label>
                                             <input
                                                 type="date"
                                                 value={formDeadline}
                                                 onChange={e => setFormDeadline(e.target.value)}
-                                                className="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 [color-scheme:dark]"
+                                                className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-3 py-2.5 text-sm text-[#7B1928] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40 [color-scheme:light]"
                                             />
                                         </div>
                                     </div>
@@ -440,7 +474,6 @@ export default function GoalsPage() {
                                             type="button"
                                             variant="outline"
                                             onClick={resetForm}
-                                            className="border-slate-700 text-slate-300"
                                         >
                                             Cancel
                                         </Button>
@@ -448,7 +481,7 @@ export default function GoalsPage() {
                                             type="button"
                                             onClick={() => saveGoal()}
                                             disabled={saving || !formTitle.trim()}
-                                            className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
+                                            className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-bold"
                                         >
                                             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : editingGoalId ? 'Save Changes' : 'Create Goal'}
                                         </Button>
@@ -463,18 +496,18 @@ export default function GoalsPage() {
                 <div className="space-y-4">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                         <div>
-                            <h2 className="text-lg font-bold text-white">Your Goals</h2>
-                            <p className="text-xs text-slate-400">Filter by category or update daily progress.</p>
+                            <h2 className="text-lg font-bold text-[#7B1928]">Your Goals</h2>
+                            <p className="text-xs text-[#8B313C]">Filter by category or update daily progress.</p>
                         </div>
 
                         <div className="flex flex-wrap gap-1.5">
                             <button
                                 onClick={() => setSelectedCategoryFilter('all')}
                                 className={cn(
-                                    "px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer",
+                                    'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer',
                                     selectedCategoryFilter === 'all'
-                                        ? 'bg-white text-slate-950 border-white'
-                                        : 'bg-slate-900 border-white/[0.08] text-slate-400 hover:text-white'
+                                        ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
+                                        : 'bg-[#FBF5EE] border-[#7B1928]/16 text-[#7B1928] hover:bg-[#E5F9FC]'
                                 )}
                             >
                                 All ({goals.length})
@@ -487,10 +520,10 @@ export default function GoalsPage() {
                                         key={cat.id}
                                         onClick={() => setSelectedCategoryFilter(cat.id)}
                                         className={cn(
-                                            "px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer flex items-center space-x-1.5",
+                                            'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer flex items-center space-x-1.5',
                                             selectedCategoryFilter === cat.id
-                                                ? 'bg-white text-slate-950 border-white'
-                                                : 'bg-slate-900 border-white/[0.08] text-slate-400 hover:text-white'
+                                                ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
+                                                : 'bg-[#FBF5EE] border-[#7B1928]/16 text-[#7B1928] hover:bg-[#E5F9FC]'
                                         )}
                                     >
                                         <cat.icon className="w-3.5 h-3.5" />
@@ -503,18 +536,18 @@ export default function GoalsPage() {
 
                     {isLoading ? (
                         <div className="flex justify-center py-16">
-                            <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
+                            <Loader2 className="w-6 h-6 animate-spin text-[#7B1928]" />
                         </div>
                     ) : filteredGoals.length === 0 ? (
-                        <div className="p-8 rounded-3xl bg-slate-900/60 border border-white/[0.08] text-center space-y-4">
-                            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mx-auto">
+                        <div className="p-8 rounded-3xl bg-[#FBF5EE] border border-[#7B1928]/14 text-center space-y-4 shadow-xs">
+                            <div className="w-12 h-12 rounded-2xl bg-[#E5F9FC] border border-[#1B6B78]/25 flex items-center justify-center text-[#1B6B78] mx-auto">
                                 <Target className="w-6 h-6" />
                             </div>
                             <div className="space-y-1 max-w-md mx-auto">
-                                <h3 className="text-base font-bold text-white">
+                                <h3 className="text-base font-bold text-[#7B1928]">
                                     {goals.length === 0 ? 'No goals yet' : 'No goals in this category'}
                                 </h3>
-                                <p className="text-xs text-slate-400">
+                                <p className="text-xs text-[#8B313C]">
                                     {goals.length === 0
                                         ? 'Create a custom goal or pick one of the starter templates below to begin tracking.'
                                         : 'Try selecting All or create a goal in this category.'}
@@ -523,7 +556,7 @@ export default function GoalsPage() {
                             {goals.length === 0 ? (
                                 <Button
                                     onClick={() => setShowForm(true)}
-                                    className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
+                                    className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-bold text-xs"
                                 >
                                     Create Your First Goal
                                 </Button>
@@ -531,7 +564,7 @@ export default function GoalsPage() {
                                 <Button
                                     variant="outline"
                                     onClick={() => setSelectedCategoryFilter('all')}
-                                    className="border-slate-700 text-slate-300 text-xs"
+                                    className="text-xs"
                                 >
                                     Show All Goals
                                 </Button>
@@ -540,29 +573,36 @@ export default function GoalsPage() {
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                             {filteredGoals.map((goal) => {
+                                const title = goal.title || 'Untitled Goal'
+                                const currentVal = goal.current_value ?? 0
+                                const targetVal = Math.max(1, goal.target_value ?? 1)
                                 const cat = getCatMeta(goal.category)
-                                const pct = Math.min(100, Math.round((goal.current_value / Math.max(1, goal.target_value)) * 100))
-                                const isComplete = goal.current_value >= goal.target_value
+                                const pct = Math.min(100, Math.round((currentVal / targetVal) * 100))
+                                const isComplete = currentVal >= targetVal
                                 const unitLabel = goal.unit || 'units'
+                                const formattedDeadline = parseLocalDate(goal.deadline)
+
                                 return (
                                     <GlassCard key={goal.id} gradient={isComplete ? 'emerald' : 'blue'} glow={isComplete}>
                                         <div className="flex items-start justify-between gap-2 mb-3">
                                             <div className="flex items-center space-x-2 min-w-0">
                                                 <cat.icon className={`w-4 h-4 shrink-0 ${cat.color}`} />
-                                                <h3 className="text-sm font-bold text-white truncate">{goal.title}</h3>
+                                                <h3 className="text-sm font-bold text-[#7B1928] truncate">{title}</h3>
                                             </div>
                                             <div className="flex items-center space-x-1 shrink-0">
                                                 <button
+                                                    type="button"
                                                     onClick={() => startEdit(goal)}
-                                                    aria-label={`Edit ${goal.title}`}
-                                                    className="p-1 text-slate-500 hover:text-white transition-colors cursor-pointer"
+                                                    aria-label={`Edit ${title}`}
+                                                    className="p-1 text-[#8B313C] hover:text-[#7B1928] transition-colors cursor-pointer"
                                                 >
                                                     <Pencil className="w-3.5 h-3.5" />
                                                 </button>
                                                 <button
+                                                    type="button"
                                                     onClick={() => deleteGoal(goal.id)}
-                                                    aria-label={`Delete ${goal.title}`}
-                                                    className="p-1 text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
+                                                    aria-label={`Delete ${title}`}
+                                                    className="p-1 text-[#8B313C] hover:text-[#A82117] transition-colors cursor-pointer"
                                                 >
                                                     <X className="w-3.5 h-3.5" />
                                                 </button>
@@ -570,58 +610,65 @@ export default function GoalsPage() {
                                         </div>
 
                                         <div className="flex items-baseline justify-between mb-2">
-                                            <span className="text-2xl font-black text-white">
+                                            <span className="text-2xl font-black text-[#7B1928]">
                                                 <AnimatedCounter value={pct} suffix="%" />
                                             </span>
-                                            <span className="text-xs text-slate-400 font-medium">
-                                                {goal.current_value} / {goal.target_value} {unitLabel}
+                                            <span className="text-xs text-[#8B313C] font-semibold">
+                                                {currentVal} / {targetVal} {unitLabel}
                                             </span>
                                         </div>
 
-                                        <div className="h-2 bg-slate-950 rounded-full overflow-hidden mb-3 border border-white/[0.06]">
+                                        <div className="h-2.5 bg-[#F3DDD4] rounded-full overflow-hidden mb-3 border border-[#7B1928]/15">
                                             <div
-                                                className={cn("h-full rounded-full transition-all duration-300", isComplete ? 'bg-emerald-500' : 'bg-blue-500')}
+                                                className={cn(
+                                                    'h-full rounded-full transition-all duration-300',
+                                                    isComplete ? 'bg-[#1B6B78]' : 'bg-[#7B1928]'
+                                                )}
                                                 style={{ width: `${pct}%` }}
                                             />
                                         </div>
 
-                                        {goal.deadline && (
-                                            <div className="flex items-center space-x-1.5 text-[11px] text-slate-400 mb-3">
+                                        {formattedDeadline && (
+                                            <div className="flex items-center space-x-1.5 text-[11px] text-[#8B313C] mb-3 font-medium">
                                                 <Calendar className="w-3 h-3" />
-                                                <span>Target: {new Date(goal.deadline).toLocaleDateString()}</span>
+                                                <span>Target: {formattedDeadline}</span>
                                             </div>
                                         )}
 
                                         <div className="flex space-x-2">
                                             <button
+                                                type="button"
                                                 onClick={() => updateProgress(goal.id, -1)}
-                                                className="flex-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-xl py-1.5 text-xs font-semibold transition-colors border border-white/[0.06] cursor-pointer"
+                                                className="flex-1 bg-[#F8ECE1] hover:bg-[#F3DDD4] text-[#7B1928] rounded-xl py-1.5 text-xs font-semibold transition-colors border border-[#7B1928]/18 cursor-pointer"
                                             >
                                                 -1
                                             </button>
                                             <button
+                                                type="button"
                                                 onClick={() => updateProgress(goal.id, 1)}
-                                                className="flex-1 bg-blue-600 hover:bg-blue-500 text-white rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                                                className="flex-1 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer"
                                             >
                                                 +1
                                             </button>
                                             <button
+                                                type="button"
                                                 onClick={() => updateProgress(goal.id, 5)}
-                                                className="flex-1 bg-slate-800 hover:bg-slate-700 text-white rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                                                className="flex-1 bg-[#F3DDD4] hover:bg-[#E7BCAD] text-[#7B1928] rounded-xl py-1.5 text-xs font-semibold transition-colors border border-[#7B1928]/15 cursor-pointer"
                                             >
                                                 +5
                                             </button>
                                             {!isComplete ? (
                                                 <button
-                                                    onClick={() => updateProgress(goal.id, goal.target_value - goal.current_value)}
+                                                    type="button"
+                                                    onClick={() => updateProgress(goal.id, targetVal - currentVal)}
                                                     title="Mark complete"
                                                     aria-label="Mark complete"
-                                                    className="px-2.5 bg-emerald-500/15 hover:bg-emerald-500 text-emerald-400 hover:text-slate-950 rounded-xl py-1.5 text-xs font-bold transition-colors border border-emerald-500/30 cursor-pointer"
+                                                    className="px-2.5 bg-[#E5F9FC] hover:bg-[#1B6B78] text-[#1B6B78] hover:text-[#FFFFFF] rounded-xl py-1.5 text-xs font-bold transition-colors border border-[#1B6B78]/30 cursor-pointer"
                                                 >
                                                     <Check className="w-3.5 h-3.5" />
                                                 </button>
                                             ) : (
-                                                <span className="px-2.5 bg-emerald-500/20 text-emerald-400 rounded-xl py-1.5 text-xs font-semibold flex items-center">
+                                                <span className="px-2.5 bg-[#E5F9FC] text-[#1B6B78] rounded-xl py-1.5 text-xs font-semibold flex items-center border border-[#1B6B78]/25">
                                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                                 </span>
                                             )}
@@ -636,8 +683,8 @@ export default function GoalsPage() {
                 {/* 1-Click Starter Templates */}
                 <div className="space-y-4">
                     <div>
-                        <h2 className="text-lg font-bold text-white">Goal Templates</h2>
-                        <p className="text-xs text-slate-400">Add a pre-configured goal to your tracker with one click.</p>
+                        <h2 className="text-lg font-bold text-[#7B1928]">Goal Templates</h2>
+                        <p className="text-xs text-[#8B313C]">Add a pre-configured goal to your tracker with one click.</p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -646,22 +693,23 @@ export default function GoalsPage() {
                             return (
                                 <div
                                     key={idx}
-                                    className="p-5 rounded-2xl bg-slate-900/60 border border-white/[0.08] hover:border-emerald-500/30 transition-colors space-y-4 flex flex-col justify-between"
+                                    className="p-5 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 hover:border-[#7B1928]/30 transition-colors space-y-4 flex flex-col justify-between shadow-xs"
                                 >
                                     <div className="space-y-2">
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-[11px] font-semibold text-slate-400 flex items-center space-x-1.5">
+                                        <div className="flex justify-between items-center gap-2">
+                                            <span className="text-[11px] font-semibold text-[#8B313C] flex items-center space-x-1.5">
                                                 <cat.icon className={`w-3.5 h-3.5 ${cat.color}`} />
                                                 <span>{cat.label}</span>
                                             </span>
-                                            <span className="text-[11px] font-semibold text-slate-400">
+                                            <span className="text-[11px] font-semibold text-[#8B313C] shrink-0">
                                                 {tmpl.target} {tmpl.unit}
                                             </span>
                                         </div>
-                                        <h3 className="text-sm font-bold text-white leading-snug">{tmpl.title}</h3>
+                                        <h3 className="text-sm font-bold text-[#7B1928] leading-snug">{tmpl.title}</h3>
                                     </div>
 
                                     <button
+                                        type="button"
                                         onClick={() => saveGoal({
                                             title: tmpl.title,
                                             category: tmpl.category,
@@ -669,7 +717,7 @@ export default function GoalsPage() {
                                             unit: tmpl.unit
                                         })}
                                         disabled={saving}
-                                        className="w-full py-2 rounded-xl bg-white/[0.04] hover:bg-emerald-500 hover:text-slate-950 border border-white/[0.08] text-slate-200 font-semibold text-xs transition-colors flex items-center justify-center space-x-1 cursor-pointer"
+                                        className="w-full py-2 rounded-xl bg-[#F3DDD4] hover:bg-[#7B1928] text-[#7B1928] hover:text-[#F8ECE1] border border-[#7B1928]/18 font-semibold text-xs transition-colors flex items-center justify-center space-x-1 cursor-pointer"
                                     >
                                         <span>Add Goal</span>
                                         <ChevronRight className="w-3.5 h-3.5" />

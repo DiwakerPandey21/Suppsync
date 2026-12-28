@@ -33,22 +33,22 @@ const GUIDES = [
 
 export default function DocsPage() {
     return (
-        <div className="max-w-4xl mx-auto px-6 py-12 space-y-10 text-slate-300">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10 text-[#7B1928]">
             <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8B313C] hover:text-[#7B1928] transition-colors"
             >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to SuppSync</span>
             </Link>
 
             <div className="space-y-3">
-                <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full">
-                    <FileText className="w-3.5 h-3.5 text-blue-400" />
-                    <span className="text-xs font-semibold text-blue-300">User Guide</span>
+                <div className="inline-flex items-center gap-2 bg-[#E5F9FC] border border-[#1B6B78]/25 px-3 py-1 rounded-full">
+                    <FileText className="w-3.5 h-3.5 text-[#1B6B78]" />
+                    <span className="text-xs font-semibold text-[#1B6B78]">User Guide</span>
                 </div>
-                <h1 className="text-3xl font-bold text-white tracking-tight">Documentation</h1>
-                <p className="text-sm text-slate-400 max-w-2xl">
+                <h1 className="text-2xl sm:text-3xl font-bold text-[#7B1928] tracking-tight">Documentation</h1>
+                <p className="text-sm text-[#8B313C] max-w-2xl">
                     Overview of SuppSync features, daily logging workflows, and data export options.
                 </p>
             </div>
@@ -59,24 +59,24 @@ export default function DocsPage() {
                     return (
                         <div
                             key={guide.title}
-                            className="space-y-3 p-6 bg-slate-900/60 border border-white/[0.08] rounded-2xl"
+                            className="space-y-3 p-6 bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl shadow-xs"
                         >
-                            <div className="flex items-center gap-2.5 text-white">
-                                <Icon className="w-4 h-4 text-blue-400 shrink-0" />
+                            <div className="flex items-center gap-2.5 text-[#7B1928]">
+                                <Icon className="w-4 h-4 text-[#A82117] shrink-0" />
                                 <h2 className="text-sm font-semibold">{guide.title}</h2>
                             </div>
-                            <p className="text-xs text-slate-400 leading-relaxed">{guide.description}</p>
+                            <p className="text-xs text-[#8B313C] leading-relaxed">{guide.description}</p>
                         </div>
                     )
                 })}
             </div>
 
-            <div id="api" className="p-6 bg-slate-900/60 border border-white/[0.08] rounded-2xl space-y-3">
-                <div className="flex items-center gap-2.5 text-white">
-                    <BookOpen className="w-4 h-4 text-emerald-400 shrink-0" />
+            <div id="api" className="p-6 bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl shadow-xs space-y-3">
+                <div className="flex items-center gap-2.5 text-[#7B1928]">
+                    <BookOpen className="w-4 h-4 text-[#1B6B78] shrink-0" />
                     <h2 className="text-sm font-semibold">Data Portability & Exports</h2>
                 </div>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-[#8B313C] leading-relaxed">
                     SuppSync does not expose an external public REST API. Authenticated users can export their supplement logs, schedules, and biomarker records directly as CSV files from the Settings page at any time.
                 </p>
             </div>

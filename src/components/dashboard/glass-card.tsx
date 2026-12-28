@@ -12,22 +12,22 @@ interface GlassCardProps {
 }
 
 const gradients = {
-    blue: 'from-blue-500/10 via-blue-500/[0.03] to-transparent',
-    purple: 'from-violet-500/10 via-violet-500/[0.03] to-transparent',
-    emerald: 'from-emerald-500/10 via-emerald-500/[0.03] to-transparent',
-    amber: 'from-amber-500/10 via-amber-500/[0.03] to-transparent',
-    rose: 'from-rose-500/10 via-rose-500/[0.03] to-transparent',
-    cyan: 'from-cyan-500/10 via-cyan-500/[0.03] to-transparent',
+    blue: 'from-[#E5F9FC]/90 via-[#FBF5EE] to-[#F8ECE1]',
+    purple: 'from-[#F3DDD4]/90 via-[#FBF5EE] to-[#E5F9FC]/60',
+    emerald: 'from-[#E5F9FC] via-[#FBF5EE] to-[#F3DDD4]/50',
+    amber: 'from-[#E7BCAD]/45 via-[#FBF5EE] to-[#F8ECE1]',
+    rose: 'from-[#E7BCAD]/55 via-[#F3DDD4]/75 to-[#FBF5EE]',
+    cyan: 'from-[#E5F9FC] via-[#E5F9FC]/55 to-[#FBF5EE]',
     none: '',
 }
 
 const glowColors = {
-    blue: 'shadow-lg shadow-blue-950/30 border-blue-500/20',
-    purple: 'shadow-lg shadow-violet-950/30 border-violet-500/20',
-    emerald: 'shadow-lg shadow-emerald-950/30 border-emerald-500/20',
-    amber: 'shadow-lg shadow-amber-950/30 border-amber-500/20',
-    rose: 'shadow-lg shadow-rose-950/30 border-rose-500/20',
-    cyan: 'shadow-lg shadow-cyan-950/30 border-cyan-500/20',
+    blue: 'shadow-lg shadow-[#1B6B78]/10 border-[#1B6B78]/25',
+    purple: 'shadow-lg shadow-[#7B1928]/10 border-[#7B1928]/22',
+    emerald: 'shadow-lg shadow-[#1B6B78]/10 border-[#1B6B78]/25',
+    amber: 'shadow-lg shadow-[#C84B28]/12 border-[#9E5847]/30',
+    rose: 'shadow-lg shadow-[#CF2D20]/12 border-[#A82117]/25',
+    cyan: 'shadow-lg shadow-[#1B6B78]/12 border-[#1B6B78]/25',
     none: '',
 }
 
@@ -42,8 +42,9 @@ export function GlassCard({
         <motion.div
             className={`
                 relative overflow-hidden rounded-3xl
-                bg-slate-900/70 backdrop-blur-md border border-white/[0.08]
-                transition-colors duration-200 hover:border-white/[0.14]
+                bg-[#FBF5EE]/95 text-[#7B1928] backdrop-blur-md border border-[#7B1928]/14
+                shadow-[0_6px_24px_rgba(123,25,40,0.06)]
+                transition-colors duration-200 hover:border-[#7B1928]/25
                 ${gradient !== 'none' ? `bg-gradient-to-br ${gradients[gradient]}` : ''}
                 ${glow ? glowColors[gradient] : ''}
                 ${padding ? 'p-6' : ''}

@@ -6,30 +6,30 @@ import { ArrowLeft, Lock, Server, ShieldCheck } from 'lucide-react'
 
 export default function SecurityPage() {
     return (
-        <div className="max-w-2xl mx-auto px-6 py-12 space-y-8 text-slate-300">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-8 text-[#7B1928]">
             <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8B313C] hover:text-[#7B1928] transition-colors"
             >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to SuppSync</span>
             </Link>
 
             <div className="space-y-3">
-                <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full">
-                    <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
-                    <span className="text-xs font-semibold text-blue-300">Security Overview</span>
+                <div className="inline-flex items-center gap-2 bg-[#E5F9FC] border border-[#1B6B78]/25 px-3 py-1 rounded-full">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#1B6B78]" />
+                    <span className="text-xs font-semibold text-[#1B6B78]">Security Overview</span>
                 </div>
-                <h1 className="text-3xl font-bold text-white tracking-tight">Data Security</h1>
-                <p className="text-sm text-slate-400">
+                <h1 className="text-2xl sm:text-3xl font-bold text-[#7B1928] tracking-tight">Data Security</h1>
+                <p className="text-sm text-[#8B313C]">
                     How SuppSync stores, isolates, and protects your account and supplement records.
                 </p>
             </div>
 
-            <div className="space-y-6 text-sm text-slate-400 leading-relaxed">
-                <div className="space-y-2 p-5 bg-slate-900/60 border border-white/[0.08] rounded-2xl">
-                    <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                        <Server className="w-4 h-4 text-blue-400" />
+            <div className="space-y-6 text-sm text-[#8B313C] leading-relaxed">
+                <div className="space-y-2 p-5 bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl shadow-xs">
+                    <h2 className="text-sm font-semibold text-[#7B1928] flex items-center gap-2">
+                        <Server className="w-4 h-4 text-[#A82117]" />
                         <span>Account Isolation & Row Level Security</span>
                     </h2>
                     <p className="text-xs leading-relaxed">
@@ -37,9 +37,9 @@ export default function SecurityPage() {
                     </p>
                 </div>
 
-                <div className="space-y-2 p-5 bg-slate-900/60 border border-white/[0.08] rounded-2xl">
-                    <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                        <Lock className="w-4 h-4 text-emerald-400" />
+                <div className="space-y-2 p-5 bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl shadow-xs">
+                    <h2 className="text-sm font-semibold text-[#7B1928] flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-[#1B6B78]" />
                         <span>Transport & Authentication</span>
                     </h2>
                     <p className="text-xs leading-relaxed">
@@ -47,11 +47,11 @@ export default function SecurityPage() {
                     </p>
                 </div>
 
-                <div className="space-y-2 p-5 bg-slate-900/60 border border-white/[0.08] rounded-2xl">
-                    <h2 className="text-sm font-semibold text-white">Reporting Security Issues</h2>
+                <div className="space-y-2 p-5 bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl shadow-xs">
+                    <h2 className="text-sm font-semibold text-[#7B1928]">Reporting Security Issues</h2>
                     <p className="text-xs leading-relaxed">
                         If you discover a potential security issue, please email{' '}
-                        <a href="mailto:support@suppsync.ai" className="text-slate-200 underline">
+                        <a href="mailto:support@suppsync.ai" className="font-medium text-[#A82117] hover:text-[#7B1928] underline underline-offset-2">
                             support@suppsync.ai
                         </a>{' '}
                         with steps to reproduce so we can investigate promptly.

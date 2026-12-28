@@ -15,11 +15,12 @@ const COMMON_MARKERS = [
     { name: 'CYP1A2', desc: 'Caffeine metabolism speed.' }
 ]
 
-export function GenotypeLogger({ userId, onUpdate }: { userId: string, onUpdate: () => void }) {
+export function GenotypeLogger({ userId, onUpdate }: { userId: string; onUpdate: () => void }) {
     const supabase = createClient()
     const [isOpen, setIsOpen] = useState(false)
     const [isSubmitting, setIsSubmitting] = useState(false)
-    
+    const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
     // Form state
     const [selectedMarker, setSelectedMarker] = useState(COMMON_MARKERS[0].name)
     const [customMarker, setCustomMarker] = useState('')
@@ -27,22 +28,28 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string, onUpdate:
     const [notes, setNotes] = useState('')
 
     const handleSave = async () => {
-        setIsSubmitting(true)
-        const finalMarker = selectedMarker === 'custom' ? customMarker : selectedMarker
+        setErrorMsg(null)
+        const finalMarker = selectedMarker === 'custom' ? customMarker.trim() : selectedMarker
 
-        if (!finalMarker.trim()) {
-            setIsSubmitting(false)
+        if (!finalMarker) {
+            setErrorMsg('Please enter a genetic marker name.')
             return
         }
 
-        const { error } = await supabase.from('genotypes').insert({
-            user_id: userId,
-            marker_name: finalMarker,
-            status,
-            notes
-        })
+        setIsSubmitting(true)
+        try {
+            const { error } = await supabase.from('genotypes').insert({
+                user_id: userId,
+                marker_name: finalMarker,
+                status,
+                notes: notes.trim() || null
+            })
 
-        if (!error) {
+            if (error) {
+                setErrorMsg(error.message || 'Could not save DNA marker.')
+                return
+            }
+
             setIsOpen(false)
             onUpdate()
             // Reset
@@ -50,15 +57,21 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string, onUpdate:
             setCustomMarker('')
             setStatus('Heterozygous')
             setNotes('')
+        } catch (err) {
+            setErrorMsg(err instanceof Error ? err.message : 'Failed to save DNA marker.')
+        } finally {
+            setIsSubmitting(false)
         }
-        setIsSubmitting(false)
     }
 
     return (
         <>
-            <Button 
-                onClick={() => setIsOpen(true)}
-                className="bg-indigo-600/20 text-indigo-400 hover:bg-indigo-600/30 border border-indigo-500/30 h-9"
+            <Button
+                onClick={() => {
+                    setErrorMsg(null)
+                    setIsOpen(true)
+                }}
+                className="bg-[#E5F9FC] text-[#7B1928] hover:bg-[#7B1928] hover:text-[#F8ECE1] border border-[#7B1928]/25 h-9 font-semibold"
                 size="sm"
             >
                 <Plus className="w-4 h-4 mr-1.5" />
@@ -67,22 +80,27 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string, onUpdate:
 
             <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center p-4 bg-slate-950/80 backdrop-blur-sm">
+                    <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center p-4 bg-[#3D0B13]/45 backdrop-blur-xs">
                         <motion.div
                             initial={{ opacity: 0, y: 100, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 100, scale: 0.95 }}
-                            className="w-full max-w-md bg-slate-900 border border-slate-700/50 rounded-3xl p-6 shadow-2xl relative overflow-hidden"
+                            className="w-full max-w-md bg-[#FBF5EE] border border-[#7B1928]/20 text-[#7B1928] rounded-3xl p-6 shadow-2xl shadow-[#3D0B13]/20 relative overflow-hidden max-h-[90vh] overflow-y-auto"
                         >
                             {/* Header */}
                             <div className="flex justify-between items-center mb-6">
                                 <div className="flex items-center space-x-3">
-                                    <div className="p-2 bg-indigo-500/20 rounded-xl">
-                                        <Dna className="w-5 h-5 text-indigo-400" />
+                                    <div className="p-2 bg-[#E5F9FC] border border-[#1B6B78]/20 rounded-xl">
+                                        <Dna className="w-5 h-5 text-[#1B6B78]" />
                                     </div>
-                                    <h2 className="text-xl font-black text-white">Log DNA Profile</h2>
+                                    <h2 className="text-xl font-black text-[#7B1928]">Log DNA Profile</h2>
                                 </div>
-                                <button onClick={() => setIsOpen(false)} className="p-2 text-slate-400 hover:text-white transition-colors">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsOpen(false)}
+                                    aria-label="Close DNA profile modal"
+                                    className="p-2 text-[#8B313C] hover:text-[#7B1928] transition-colors cursor-pointer"
+                                >
                                     <X className="w-5 h-5" />
                                 </button>
                             </div>
@@ -90,28 +108,34 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string, onUpdate:
                             <div className="space-y-4">
                                 {/* Search/Select Marker */}
                                 <div>
-                                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 block">Genetic Marker</label>
-                                    <select 
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:ring-2 focus:ring-indigo-500/50"
+                                    <label className="text-[11px] font-bold text-[#8B313C] uppercase tracking-wider mb-2 block">
+                                        Genetic Marker
+                                    </label>
+                                    <select
+                                        className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-3 text-sm text-[#7B1928] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40 [color-scheme:light]"
                                         value={selectedMarker}
                                         onChange={e => setSelectedMarker(e.target.value)}
                                     >
                                         {COMMON_MARKERS.map(m => (
-                                            <option key={m.name} value={m.name}>{m.name}</option>
+                                            <option key={m.name} value={m.name} className="bg-[#FFFFFF] text-[#7B1928]">
+                                                {m.name}
+                                            </option>
                                         ))}
-                                        <option value="custom">-- Add Custom Marker --</option>
+                                        <option value="custom" className="bg-[#FFFFFF] text-[#7B1928]">
+                                            -- Add Custom Marker --
+                                        </option>
                                     </select>
-                                    
+
                                     {selectedMarker !== 'custom' && (
-                                        <p className="text-xs text-indigo-400/70 mt-2 px-1">
+                                        <p className="text-xs text-[#1B6B78] mt-2 px-1 font-medium">
                                             {COMMON_MARKERS.find(m => m.name === selectedMarker)?.desc}
                                         </p>
                                     )}
 
                                     {selectedMarker === 'custom' && (
-                                        <input 
+                                        <input
                                             placeholder="Enter marker name (e.g. BDNF Val66Met)"
-                                            className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white mt-2 focus:ring-2 focus:ring-indigo-500/50"
+                                            className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-3 text-sm text-[#7B1928] placeholder:text-[#8B313C] mt-2 focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
                                             value={customMarker}
                                             onChange={e => setCustomMarker(e.target.value)}
                                         />
@@ -120,39 +144,55 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string, onUpdate:
 
                                 {/* Status */}
                                 <div>
-                                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 block">Mutation Status</label>
+                                    <label className="text-[11px] font-bold text-[#8B313C] uppercase tracking-wider mb-2 block">
+                                        Mutation Status
+                                    </label>
                                     <div className="grid grid-cols-3 gap-2">
                                         {['Normal', 'Heterozygous', 'Homozygous'].map(s => (
                                             <button
+                                                type="button"
                                                 key={s}
                                                 onClick={() => setStatus(s)}
-                                                className={`py-2 px-1 text-xs rounded-lg font-bold transition-colors border ${status === s ? 'bg-indigo-600 text-white border-indigo-500' : 'bg-slate-950 text-slate-400 border-slate-800 hover:bg-slate-800'}`}
+                                                className={`py-2 px-1 text-xs rounded-lg font-bold transition-colors border cursor-pointer ${
+                                                    status === s
+                                                        ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
+                                                        : 'bg-[#F8ECE1] text-[#7B1928] border-[#7B1928]/20 hover:bg-[#E5F9FC]'
+                                                }`}
                                             >
                                                 {s}
                                             </button>
                                         ))}
                                     </div>
-                                    <p className="text-[10px] text-slate-500 mt-2 text-center">
-                                        {status === 'Normal' && "No mutation (Wild type)."}
-                                        {status === 'Heterozygous' && "1 mutated allele. Usually a ~30-40% reduction in enzyme function."}
-                                        {status === 'Homozygous' && "2 mutated alleles. Most significant impact (~70%+ reduction)."}
+                                    <p className="text-[11px] text-[#8B313C] mt-2 text-center">
+                                        {status === 'Normal' && 'No mutation (Wild type).'}
+                                        {status === 'Heterozygous' && '1 mutated allele. Usually a ~30-40% reduction in enzyme function.'}
+                                        {status === 'Homozygous' && '2 mutated alleles. Most significant impact (~70%+ reduction).'}
                                     </p>
                                 </div>
 
                                 {/* Notes */}
                                 <div>
-                                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2 block">Notes (Optional)</label>
-                                    <textarea 
+                                    <label className="text-[11px] font-bold text-[#8B313C] uppercase tracking-wider mb-2 block">
+                                        Notes (Optional)
+                                    </label>
+                                    <textarea
                                         placeholder="E.g., Doctor advised avoiding synthetic folic acid."
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:ring-2 focus:ring-indigo-500/50 resize-none h-20"
+                                        className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-3 text-sm text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40 resize-none h-20"
                                         value={notes}
                                         onChange={e => setNotes(e.target.value)}
                                     />
                                 </div>
+
+                                {errorMsg && (
+                                    <div className="p-3 bg-[#CF2D20]/10 border border-[#CF2D20]/30 rounded-xl text-[#A82117] text-xs font-semibold">
+                                        {errorMsg}
+                                    </div>
+                                )}
                             </div>
 
-                            <Button 
-                                className="w-full mt-6 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl h-12 shadow-[0_0_20px_rgba(79,70,229,0.3)]"
+                            <Button
+                                type="button"
+                                className="w-full mt-6 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-bold rounded-xl h-12"
                                 onClick={handleSave}
                                 disabled={isSubmitting || (selectedMarker === 'custom' && !customMarker.trim())}
                             >

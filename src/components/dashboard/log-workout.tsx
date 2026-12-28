@@ -8,10 +8,10 @@ import { Input } from '@/components/ui/input'
 import { motion } from 'framer-motion'
 
 const WORKOUT_TYPES = [
-    { id: 'strength', label: 'Strength', color: 'bg-rose-500/20 border-rose-500/30 text-rose-300' },
-    { id: 'cardio', label: 'Cardio', color: 'bg-blue-500/20 border-blue-500/30 text-blue-300' },
-    { id: 'flexibility', label: 'Mobility', color: 'bg-violet-500/20 border-violet-500/30 text-violet-300' },
-    { id: 'sports', label: 'Sports', color: 'bg-emerald-500/20 border-emerald-500/30 text-emerald-300' },
+    { id: 'strength', label: 'Strength', color: 'bg-[#CF2D20] border-[#CF2D20] text-white' },
+    { id: 'cardio', label: 'Cardio', color: 'bg-[#1B6B78] border-[#1B6B78] text-white' },
+    { id: 'flexibility', label: 'Mobility', color: 'bg-[#7B1928] border-[#7B1928] text-[#F8ECE1]' },
+    { id: 'sports', label: 'Sports', color: 'bg-[#E6623D] border-[#C84B28] text-[#3D0B13]' },
 ]
 
 export function LogWorkout() {
@@ -56,29 +56,29 @@ export function LogWorkout() {
             {!isOpen ? (
                 <button
                     onClick={() => setIsOpen(true)}
-                    className="w-full flex items-center justify-center space-x-2 p-3 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-rose-400 hover:bg-rose-500/20 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-center space-x-2 p-3 bg-[#E7BCAD]/35 border border-[#7B1928]/25 rounded-2xl text-[#7B1928] hover:bg-[#E7BCAD]/60 transition-colors cursor-pointer"
                 >
-                    <Dumbbell className="w-4 h-4" />
+                    <Dumbbell className="w-4 h-4 text-[#A82117]" />
                     <span className="text-sm font-semibold">Log Workout</span>
                 </button>
             ) : (
                 <motion.div
-                    className="bg-slate-900/70 border border-white/[0.08] rounded-2xl p-4"
+                    className="bg-[#FBF5EE] border border-[#7B1928]/14 shadow-[0_6px_24px_rgba(123,25,40,0.06)] rounded-2xl p-4"
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                 >
                     {saved ? (
-                        <div className="flex items-center justify-center space-x-2 py-4 text-emerald-400">
+                        <div className="flex items-center justify-center space-x-2 py-4 text-[#1B6B78]">
                             <Check className="w-5 h-5" />
                             <span className="text-sm font-semibold">Workout logged</span>
                         </div>
                     ) : (
                         <>
                             <div className="flex items-center justify-between mb-3">
-                                <h3 className="text-sm font-bold text-white flex items-center">
-                                    <Dumbbell className="w-4 h-4 text-rose-400 mr-2" /> Log Workout
+                                <h3 className="text-sm font-bold text-[#7B1928] flex items-center">
+                                    <Dumbbell className="w-4 h-4 text-[#A82117] mr-2" /> Log Workout
                                 </h3>
-                                <button onClick={() => setIsOpen(false)} className="text-xs text-slate-400 hover:text-white cursor-pointer">Cancel</button>
+                                <button onClick={() => setIsOpen(false)} className="text-xs font-medium text-[#8B313C] hover:text-[#7B1928] cursor-pointer">Cancel</button>
                             </div>
 
                             <div className="flex flex-wrap gap-2 mb-3">
@@ -87,7 +87,7 @@ export function LogWorkout() {
                                         key={wt.id}
                                         onClick={() => setType(wt.id)}
                                         className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
-                                            type === wt.id ? wt.color : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
+                                            type === wt.id ? wt.color : 'bg-[#F8ECE1] border-[#7B1928]/25 text-[#7B1928] hover:bg-[#F3DDD4]'
                                         }`}
                                     >
                                         {wt.label}
@@ -100,21 +100,21 @@ export function LogWorkout() {
                                     value={name}
                                     onChange={e => setName(e.target.value)}
                                     placeholder="Workout name"
-                                    className="bg-slate-800 border-slate-700 text-white text-xs h-9"
+                                    className="text-xs h-9"
                                 />
                                 <Input
                                     value={duration}
                                     onChange={e => setDuration(e.target.value)}
                                     placeholder="Duration (min)"
                                     type="number"
-                                    className="bg-slate-800 border-slate-700 text-white text-xs h-9"
+                                    className="text-xs h-9"
                                 />
                             </div>
 
                             <Button
                                 onClick={save}
                                 disabled={!type || isSaving}
-                                className="w-full bg-rose-600 hover:bg-rose-500 text-white h-9 text-xs font-semibold"
+                                className="w-full bg-[#CF2D20] hover:bg-[#A82117] text-white h-9 text-xs font-semibold"
                             >
                                 {isSaving ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Plus className="w-3 h-3 mr-1" />}
                                 Save Workout

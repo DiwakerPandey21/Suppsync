@@ -48,7 +48,7 @@ export function AuthenticatedShell({ children }: { children: React.ReactNode }) 
     }
 
     return (
-        <div className="min-h-screen bg-transparent text-foreground flex flex-col justify-between relative">
+        <div className="min-h-screen bg-transparent text-foreground flex flex-col justify-between relative overflow-x-clip">
             {!isPublicDiscovery && <OnboardingFlow />}
             <div className="w-full flex-grow relative">
                 {children}

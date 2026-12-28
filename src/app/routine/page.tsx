@@ -10,7 +10,7 @@ import { ConfettiBurst } from '@/components/dashboard/confetti-burst'
 
 interface SupplementJoin {
     id: string
-    name: string
+    name: string | null
     form: string | null
 }
 
@@ -18,8 +18,8 @@ interface ScheduleRow {
     id: string
     time_of_day: string | null
     reminder_time: string | null
-    dosage_amount: number
-    dosage_unit: string
+    dosage_amount: number | null
+    dosage_unit: string | null
     supplement_id: string
     supplements: SupplementJoin | SupplementJoin[] | null
 }
@@ -76,24 +76,24 @@ function getTimeContext(timeOfDay: string, reminderTime: string | null) {
     const normalized = (timeOfDay || '').toLowerCase()
     if (reminderTime && /^\d{1,2}:\d{2}/.test(reminderTime)) {
         const hour = parseInt(reminderTime.split(':')[0], 10)
-        if (hour < 12) return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-amber-400" /> }
-        if (hour < 17) return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-blue-400" /> }
-        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-indigo-400" /> }
+        if (hour < 12) return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#C84B28]" /> }
+        if (hour < 17) return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#1B6B78]" /> }
+        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#7B1928]" /> }
     }
     if (normalized.includes('workout')) {
-        return { text: `${formatTimeOfDayLabel(normalized)} Routine`, icon: <Dumbbell className="w-6 h-6 text-emerald-400" /> }
+        return { text: `${formatTimeOfDayLabel(normalized)} Routine`, icon: <Dumbbell className="w-6 h-6 text-[#1B6B78]" /> }
     }
     if (normalized === 'evening' || normalized === 'night') {
-        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-indigo-400" /> }
+        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#7B1928]" /> }
     }
     if (normalized === 'afternoon') {
-        return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-blue-400" /> }
+        return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#1B6B78]" /> }
     }
-    return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-amber-400" /> }
+    return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#C84B28]" /> }
 }
 
 export default function RoutinePlayer() {
-    const supabase = createClient()
+    const [supabase] = useState(() => createClient())
     const router = useRouter()
     const [doses, setDoses] = useState<ScheduledDose[]>([])
     const [currentIndex, setCurrentIndex] = useState(0)
@@ -131,14 +131,15 @@ export default function RoutinePlayer() {
                         const timeOfDay = row.time_of_day || 'anytime'
                         const reminderTime = row.reminder_time || null
                         const groupKey = reminderTime ? `time:${reminderTime}` : `slot:${timeOfDay.toLowerCase()}`
+                        const numericDosage = Number(row.dosage_amount ?? 0)
 
                         const item: DoseItem = {
                             scheduleId: row.id,
-                            supplementId: supp.id,
-                            name: supp.name,
+                            supplementId: supp.id || row.supplement_id,
+                            name: supp.name || 'Supplement',
                             form: supp.form || 'Serving',
-                            dosageAmount: row.dosage_amount,
-                            dosageUnit: row.dosage_unit,
+                            dosageAmount: Number.isFinite(numericDosage) ? numericDosage : 0,
+                            dosageUnit: row.dosage_unit || '',
                         }
 
                         const existing = groupedMap.get(groupKey)
@@ -204,28 +205,34 @@ export default function RoutinePlayer() {
 
     if (isLoading) {
         return (
-            <div className="h-screen flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+            <div className="min-h-screen flex-1 flex items-center justify-center">
+                <Loader2 className="w-8 h-8 animate-spin text-[#7B1928]" />
             </div>
         )
     }
 
     if (doses.length === 0) {
         return (
-            <div className="h-screen flex flex-col items-center justify-center p-6 text-center space-y-4">
-                <Pill className="w-14 h-14 text-slate-600 mx-auto" />
-                <h1 className="text-2xl font-black text-white">No stack scheduled</h1>
-                <p className="text-sm text-slate-400">Add supplements and schedules in your library to start a guided routine.</p>
+            <div className="min-h-screen flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4">
+                <div className="w-16 h-16 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/16 flex items-center justify-center">
+                    <Pill className="w-8 h-8 text-[#7B1928]" />
+                </div>
+                <h1 className="text-2xl font-black text-[#7B1928]">No stack scheduled</h1>
+                <p className="text-sm text-[#8B313C] max-w-xs">
+                    Add supplements and schedules in your library to start a guided routine.
+                </p>
                 <div className="flex space-x-3 pt-4">
                     <button
+                        type="button"
                         onClick={() => router.push('/library')}
-                        className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-sm font-semibold text-white transition-colors cursor-pointer"
+                        className="px-5 py-2.5 bg-[#7B1928] hover:bg-[#54101B] rounded-xl text-sm font-semibold text-[#F8ECE1] transition-colors cursor-pointer"
                     >
                         Go to Library
                     </button>
                     <button
+                        type="button"
                         onClick={() => router.push('/dashboard')}
-                        className="px-5 py-2.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 rounded-xl text-sm font-semibold text-slate-300 transition-colors cursor-pointer"
+                        className="px-5 py-2.5 bg-[#FBF5EE] border border-[#7B1928]/20 hover:bg-[#E5F9FC] rounded-xl text-sm font-semibold text-[#7B1928] transition-colors cursor-pointer"
                     >
                         Back
                     </button>
@@ -236,18 +243,19 @@ export default function RoutinePlayer() {
 
     if (isFinished) {
         return (
-            <div className="h-screen flex flex-col items-center justify-center p-6 text-center">
+            <div className="min-h-screen flex-1 flex flex-col items-center justify-center p-6 text-center">
                 <ConfettiBurst trigger={showConfetti} />
                 <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                    <div className="w-20 h-20 rounded-full bg-emerald-500/20 flex items-center justify-center mx-auto mb-6">
-                        <Check className="w-10 h-10 text-emerald-400" />
+                    <div className="w-20 h-20 rounded-full bg-[#E5F9FC] border border-[#1B6B78]/25 flex items-center justify-center mx-auto mb-6">
+                        <Check className="w-10 h-10 text-[#1B6B78]" />
                     </div>
                 </motion.div>
-                <h1 className="text-3xl font-black text-white mb-2">Routine Complete</h1>
-                <p className="text-slate-400 mb-10 text-sm">You&apos;ve finished all scheduled steps for today.</p>
+                <h1 className="text-3xl font-black text-[#7B1928] mb-2">Routine Complete</h1>
+                <p className="text-[#8B313C] mb-10 text-sm">You&apos;ve finished all scheduled steps for today.</p>
                 <button
+                    type="button"
                     onClick={() => router.push('/dashboard')}
-                    className="w-full max-w-xs py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 font-semibold text-white transition-colors cursor-pointer"
+                    className="w-full max-w-xs py-3.5 rounded-2xl bg-[#7B1928] hover:bg-[#54101B] font-semibold text-[#F8ECE1] transition-colors cursor-pointer"
                 >
                     Back to Dashboard
                 </button>
@@ -260,22 +268,23 @@ export default function RoutinePlayer() {
     const timeFormatted = formatTimeSlot(currentDose.timeOfDay, currentDose.reminderTime)
 
     return (
-        <div className="h-screen flex flex-col">
-            <div className="px-6 pt-10 pb-6 flex justify-between items-center">
+        <div className="min-h-screen flex-1 flex flex-col">
+            <div className="px-6 pt-8 pb-4 flex justify-between items-center">
                 <button
+                    type="button"
                     onClick={() => router.push('/dashboard')}
                     aria-label="Exit routine player"
-                    className="text-slate-400 hover:text-white p-2 cursor-pointer"
+                    className="text-[#8B313C] hover:text-[#7B1928] p-2 rounded-xl hover:bg-[#FBF5EE] transition-colors cursor-pointer"
                 >
                     <X className="w-6 h-6" />
                 </button>
-                <span className="text-xs font-bold text-slate-400 tracking-wider uppercase">
+                <span className="text-xs font-bold text-[#8B313C] tracking-wider uppercase">
                     Step {currentIndex + 1} of {doses.length}
                 </span>
                 <div className="w-10" />
             </div>
 
-            <div className="flex-1 flex flex-col justify-center px-6 pb-16">
+            <div className="flex-1 flex flex-col justify-center px-6 pb-10 gap-6">
                 <AnimatePresence mode="wait">
                     <motion.div
                         key={currentDose.key}
@@ -285,27 +294,34 @@ export default function RoutinePlayer() {
                         transition={{ duration: 0.2 }}
                         className="w-full"
                     >
-                        <div className="text-center mb-8">
+                        <div className="text-center mb-6">
                             <div className="flex justify-center mb-3">{context.icon}</div>
-                            <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest">{context.text}</h2>
-                            <h1 className="text-4xl font-black text-white mt-2">{timeFormatted}</h1>
+                            <h2 className="text-xs font-bold text-[#8B313C] uppercase tracking-widest">{context.text}</h2>
+                            <h1 className="text-4xl font-black text-[#7B1928] mt-2">{timeFormatted}</h1>
                         </div>
 
-                        <GlassCard gradient="blue" className="mb-10">
-                            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Scheduled Supplements</h3>
+                        <GlassCard gradient="blue" className="mb-4">
+                            <h3 className="text-xs font-bold uppercase tracking-wider text-[#8B313C] mb-4">
+                                Scheduled Supplements
+                            </h3>
                             <div className="space-y-3">
                                 {currentDose.items.map((item) => (
-                                    <div key={item.scheduleId} className="flex items-center justify-between bg-slate-950/60 p-3.5 rounded-xl border border-white/[0.06]">
+                                    <div
+                                        key={item.scheduleId}
+                                        className="flex items-center justify-between bg-[#F8ECE1] p-3.5 rounded-xl border border-[#7B1928]/14"
+                                    >
                                         <div className="flex items-center space-x-3 min-w-0">
-                                            <div className="bg-blue-500/15 p-2 rounded-lg shrink-0">
-                                                <Pill className="w-4 h-4 text-blue-400" />
+                                            <div className="bg-[#E5F9FC] border border-[#1B6B78]/20 p-2 rounded-lg shrink-0">
+                                                <Pill className="w-4 h-4 text-[#1B6B78]" />
                                             </div>
                                             <div className="min-w-0">
-                                                <span className="font-semibold text-white text-sm block truncate">{item.name}</span>
-                                                <span className="text-[11px] text-slate-400 block">{item.form}</span>
+                                                <span className="font-semibold text-[#7B1928] text-sm block truncate">
+                                                    {item.name}
+                                                </span>
+                                                <span className="text-[11px] text-[#8B313C] block">{item.form}</span>
                                             </div>
                                         </div>
-                                        <span className="text-sm font-bold text-blue-400 shrink-0 ml-2">
+                                        <span className="text-sm font-bold text-[#1B6B78] shrink-0 ml-2">
                                             {item.dosageAmount} {item.dosageUnit}
                                         </span>
                                     </div>
@@ -315,17 +331,19 @@ export default function RoutinePlayer() {
                     </motion.div>
                 </AnimatePresence>
 
-                <div className="grid grid-cols-2 gap-4 mt-auto">
+                <div className="grid grid-cols-2 gap-4 mt-auto pt-2">
                     <button
+                        type="button"
                         onClick={() => logDose('missed')}
-                        className="py-4 rounded-2xl bg-slate-900 border border-slate-800 text-slate-300 font-semibold hover:bg-rose-500/10 hover:text-rose-400 hover:border-rose-500/30 transition-colors flex flex-col items-center cursor-pointer"
+                        className="py-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/20 text-[#7B1928] font-semibold hover:bg-[#CF2D20]/10 hover:text-[#A82117] hover:border-[#CF2D20]/35 transition-colors flex flex-col items-center cursor-pointer"
                     >
                         <X className="w-5 h-5 mb-1" />
                         Skip
                     </button>
                     <button
+                        type="button"
                         onClick={() => logDose('taken')}
-                        className="py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors flex flex-col items-center cursor-pointer"
+                        className="py-4 rounded-2xl bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold transition-colors flex flex-col items-center cursor-pointer"
                     >
                         <Check className="w-5 h-5 mb-1" />
                         Take All

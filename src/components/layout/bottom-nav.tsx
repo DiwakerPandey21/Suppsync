@@ -22,7 +22,7 @@ export function BottomNav() {
             aria-label="Primary navigation"
             className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md pointer-events-auto"
         >
-            <div className="rounded-2xl border border-white/10 bg-[#0f172a]/90 backdrop-blur-xl shadow-[0_16px_40px_rgba(0,0,0,0.65)] px-1.5 py-1.5">
+            <div className="rounded-2xl border border-[#7B1928]/18 bg-[#FBF5EE]/95 backdrop-blur-xl shadow-[0_12px_36px_rgba(123,25,40,0.14)] px-1.5 py-1.5">
                 <div className="grid grid-cols-6 items-center gap-0.5">
                     {TABS.map((tab) => {
                         const isActive =
@@ -35,15 +35,15 @@ export function BottomNav() {
                                 className={cn(
                                     'flex flex-col items-center justify-center rounded-xl py-1.5 px-1 transition-colors duration-150 min-w-0',
                                     isActive
-                                        ? 'bg-blue-500/15 text-blue-400'
-                                        : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+                                        ? 'bg-[#7B1928] text-[#F8ECE1] shadow-xs'
+                                        : 'text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC]'
                                 )}
                             >
                                 <Icon className="w-4 h-4 shrink-0" />
                                 <span
                                     className={cn(
                                         'text-[10px] font-medium leading-tight mt-1 truncate max-w-full',
-                                        isActive ? 'text-blue-300' : 'text-slate-400'
+                                        isActive ? 'text-[#F8ECE1]' : 'text-[#8B313C]'
                                     )}
                                 >
                                     {tab.name}

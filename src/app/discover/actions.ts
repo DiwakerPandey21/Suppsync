@@ -3,10 +3,20 @@
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 
+const VEXA_SUPPLEMENT_COLORS = [
+    '#7B1928', // Wine
+    '#CF2D20', // Ember
+    '#A82117', // DeepEmber
+    '#E6623D', // Coral
+    '#1B6B78', // GlacierTeal
+    '#9E5847', // BlushDeep
+]
+
 const defaultProtocols = [
     {
         title: 'Huberman Sleep Cocktail',
-        description: 'Designed by Dr. Andrew Huberman to optimize the transition to sleep and sleep architecture. Take 30-60 minutes before bed.',
+        description:
+            'Designed by Dr. Andrew Huberman to optimize the transition to sleep and sleep architecture. Take 30-60 minutes before bed.',
         author: 'Dr. Andrew Huberman',
         tags: ['sleep', 'recovery', 'huberman'],
         supplements: [
@@ -15,39 +25,40 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'Mineral',
                 form: 'pill',
-                color_hex: '#3b82f6',
+                color_hex: '#1B6B78',
                 dosage_amount: 145,
                 dosage_unit: 'mg',
                 frequency: 'daily',
-                time_of_day: 'evening'
+                time_of_day: 'evening',
             },
             {
                 name: 'Apigenin',
                 brand: 'Generic',
                 category: 'Extract',
                 form: 'pill',
-                color_hex: '#10b981',
+                color_hex: '#7B1928',
                 dosage_amount: 50,
                 dosage_unit: 'mg',
                 frequency: 'daily',
-                time_of_day: 'evening'
+                time_of_day: 'evening',
             },
             {
                 name: 'L-Theanine',
                 brand: 'Generic',
                 category: 'Amino Acid',
                 form: 'pill',
-                color_hex: '#8b5cf6',
+                color_hex: '#9E5847',
                 dosage_amount: 200,
                 dosage_unit: 'mg',
                 frequency: 'daily',
-                time_of_day: 'evening'
-            }
-        ]
+                time_of_day: 'evening',
+            },
+        ],
     },
     {
         title: 'Attia Longevity & Heart Stack',
-        description: 'A foundational subset of Peter Attia\'s protocol focusing on cardiovascular health and lipid management.',
+        description:
+            "A foundational subset of Peter Attia's protocol focusing on cardiovascular health and lipid management.",
         author: 'Dr. Peter Attia',
         tags: ['longevity', 'heart', 'attia'],
         supplements: [
@@ -56,39 +67,40 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'Fatty Acid',
                 form: 'pill',
-                color_hex: '#eab308',
+                color_hex: '#E6623D',
                 dosage_amount: 2,
                 dosage_unit: 'g',
                 frequency: 'daily',
-                time_of_day: 'morning'
+                time_of_day: 'morning',
             },
             {
                 name: 'Vitamin D3',
                 brand: 'Generic',
                 category: 'Vitamin',
                 form: 'pill',
-                color_hex: '#f59e0b',
+                color_hex: '#CF2D20',
                 dosage_amount: 5000,
                 dosage_unit: 'IU',
                 frequency: 'daily',
-                time_of_day: 'morning'
+                time_of_day: 'morning',
             },
             {
                 name: 'Magnesium Glycinate',
                 brand: 'Generic',
                 category: 'Mineral',
                 form: 'pill',
-                color_hex: '#ef4444',
+                color_hex: '#A82117',
                 dosage_amount: 400,
                 dosage_unit: 'mg',
                 frequency: 'daily',
-                time_of_day: 'evening'
-            }
-        ]
+                time_of_day: 'evening',
+            },
+        ],
     },
     {
         title: 'Blueprint Morning Routine',
-        description: 'Bryan Johnson\'s core morning longevity mix designed to optimize aging markers.',
+        description:
+            "Bryan Johnson's core morning longevity mix designed to optimize aging markers.",
         author: 'Bryan Johnson',
         tags: ['blueprint', 'longevity', 'energy'],
         supplements: [
@@ -97,59 +109,58 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'Herb',
                 form: 'pill',
-                color_hex: '#64748b',
+                color_hex: '#9E5847',
                 dosage_amount: 600,
                 dosage_unit: 'mg',
                 frequency: 'daily',
-                time_of_day: 'morning'
+                time_of_day: 'morning',
             },
             {
                 name: 'NR (Nicotinamide Riboside)',
                 brand: 'Generic',
                 category: 'NAD+ precursor',
                 form: 'pill',
-                color_hex: '#06b6d4',
+                color_hex: '#1B6B78',
                 dosage_amount: 300,
                 dosage_unit: 'mg',
                 frequency: 'daily',
-                time_of_day: 'morning'
+                time_of_day: 'morning',
             },
             {
                 name: 'Creatine Monohydrate',
                 brand: 'Generic',
                 category: 'Amino Acid',
                 form: 'powder',
-                color_hex: '#a855f7',
+                color_hex: '#7B1928',
                 dosage_amount: 5,
                 dosage_unit: 'g',
                 frequency: 'daily',
-                time_of_day: 'morning'
-            }
-        ]
-    }
+                time_of_day: 'morning',
+            },
+        ],
+    },
 ]
 
 export async function seedProtocols() {
     const supabase = await createClient()
 
-    // check if any exist
     const { count } = await supabase.from('protocols').select('*', { count: 'exact', head: true })
 
     if (count === 0) {
-        // seed
         await supabase.from('protocols').insert(defaultProtocols)
     }
 }
 
 export async function adoptProtocol(protocolId: string) {
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const {
+        data: { user },
+    } = await supabase.auth.getUser()
 
     if (!user) {
-        return { error: 'Not authorized' }
+        return { error: 'Please sign in to adopt a protocol.' }
     }
 
-    // 1. Fetch protocol
     const { data: protocol, error: fetchError } = await supabase
         .from('protocols')
         .select('*')
@@ -157,33 +168,42 @@ export async function adoptProtocol(protocolId: string) {
         .single()
 
     if (fetchError || !protocol) {
-        return { error: 'Protocol not found' }
+        return { error: 'Protocol not found.' }
     }
 
-    // 2. Loop through supplements and insert them
-    const adoptedSupplements = protocol.supplements as Array<{
-        name: string
-        brand?: string
-        category?: string
-        form?: string
-        color_hex?: string
-        dosage_amount?: number
-        dosage_unit?: string
-        frequency?: string
-        time_of_day?: string
-    }>
+    const rawSupplements: unknown[] = Array.isArray(protocol.supplements) ? protocol.supplements : []
+    const adoptedSupplements = rawSupplements.filter(
+        (item: unknown): item is {
+            name: string
+            brand?: string
+            category?: string
+            form?: string
+            color_hex?: string
+            dosage_amount?: number
+            dosage_unit?: string
+            frequency?: string
+            time_of_day?: string
+        } => Boolean(item && typeof item === 'object' && typeof (item as { name?: unknown }).name === 'string' && (item as { name: string }).name.trim())
+    )
 
-    for (const supp of adoptedSupplements) {
-        // Insert supplement
+    if (adoptedSupplements.length === 0) {
+        return { error: 'This protocol does not contain any valid supplements to adopt.' }
+    }
+
+    let insertedCount = 0
+    for (let idx = 0; idx < adoptedSupplements.length; idx++) {
+        const supp = adoptedSupplements[idx]
+        const fallbackColor = VEXA_SUPPLEMENT_COLORS[idx % VEXA_SUPPLEMENT_COLORS.length]
+
         const { data: newSupp, error: suppError } = await supabase
             .from('supplements')
             .insert({
                 user_id: user.id,
-                name: supp.name,
-                brand: supp.brand,
-                category: supp.category,
-                form: supp.form,
-                color_hex: supp.color_hex
+                name: supp.name.trim(),
+                brand: supp.brand || 'Generic',
+                category: supp.category || 'General',
+                form: supp.form || 'pill',
+                color_hex: supp.color_hex || fallbackColor,
             })
             .select()
             .single()
@@ -193,20 +213,24 @@ export async function adoptProtocol(protocolId: string) {
             continue
         }
 
-        // Insert schedule
-        await supabase
-            .from('schedules')
-            .insert({
-                user_id: user.id,
-                supplement_id: newSupp.id,
-                dosage_amount: supp.dosage_amount,
-                dosage_unit: supp.dosage_unit,
-                frequency: supp.frequency,
-                time_of_day: supp.time_of_day,
-                is_active: true
-            })
+        const { error: schedError } = await supabase.from('schedules').insert({
+            user_id: user.id,
+            supplement_id: newSupp.id,
+            dosage_amount: typeof supp.dosage_amount === 'number' && Number.isFinite(supp.dosage_amount) ? supp.dosage_amount : 1,
+            dosage_unit: supp.dosage_unit || 'serving',
+            frequency: supp.frequency || 'daily',
+            time_of_day: supp.time_of_day || 'morning',
+            is_active: true,
+        })
 
-        // Note: we could also insert empty inventory here if we wanted, but we'll leave it empty to prompt user to add stock.
+        if (schedError) {
+            console.error('Failed to insert schedule', schedError)
+        }
+        insertedCount++
+    }
+
+    if (insertedCount === 0) {
+        return { error: 'Could not adopt protocol supplements. Please try again.' }
     }
 
     revalidatePath('/dashboard')

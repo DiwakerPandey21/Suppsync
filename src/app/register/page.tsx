@@ -8,17 +8,17 @@ import { LogoFull } from '@/components/ui/logo'
 
 export default function RegisterPage() {
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center px-6 py-12 bg-[#070b14]">
+        <div className="flex min-h-screen flex-col items-center justify-center px-4 sm:px-6 py-12 bg-background text-foreground">
             <div className="w-full max-w-md space-y-6">
                 <GlassCard
                     gradient="blue"
                     padding={false}
-                    className="border-white/[0.08] p-8 shadow-2xl"
+                    className="border-[#7B1928]/16 p-6 sm:p-8 shadow-xl shadow-[#7B1928]/10"
                 >
                     <div className="flex flex-col items-center text-center mb-8">
                         <LogoFull textClassName="text-3xl font-bold mt-1 tracking-tight" />
-                        <h2 className="text-lg font-semibold text-white mt-4">Create your account</h2>
-                        <p className="text-sm text-slate-400 mt-2 leading-relaxed max-w-xs">
+                        <h2 className="text-lg font-semibold text-[#7B1928] mt-4">Create your account</h2>
+                        <p className="text-sm text-[#8B313C] mt-2 leading-relaxed max-w-xs">
                             Sign up with Google to save your supplement stack, daily routines, and goals.
                         </p>
                     </div>
@@ -27,7 +27,7 @@ export default function RegisterPage() {
                         <Button
                             type="submit"
                             variant="outline"
-                            className="w-full h-12 rounded-xl border-white/15 bg-slate-900/80 hover:bg-slate-800 text-slate-100 hover:text-white text-sm font-semibold flex items-center justify-center gap-3 cursor-pointer transition-colors"
+                            className="w-full h-12 rounded-xl border-[rgba(123,25,40,0.55)] bg-[#FFFFFF] hover:bg-[#E5F9FC] text-[#7B1928] hover:text-[#7B1928] text-sm font-semibold flex items-center justify-center gap-3 cursor-pointer transition-colors"
                         >
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
@@ -56,20 +56,20 @@ export default function RegisterPage() {
                         </Button>
                     </form>
 
-                    <div className="mt-6 text-center text-xs text-slate-400">
+                    <div className="mt-6 text-center text-xs text-[#8B313C]">
                         Already have an account?{' '}
-                        <Link href="/login" className="font-medium text-blue-400 hover:text-blue-300 underline underline-offset-4">
+                        <Link href="/login" className="font-semibold text-[#A82117] hover:text-[#7B1928] underline underline-offset-4">
                             Sign in
                         </Link>
                     </div>
                 </GlassCard>
 
-                <div className="flex items-center justify-center gap-4 text-xs text-slate-500">
-                    <Link href="/privacy" className="hover:text-slate-300 transition-colors">Privacy</Link>
+                <div className="flex items-center justify-center gap-4 text-xs text-[#8B313C]">
+                    <Link href="/privacy" className="hover:text-[#7B1928] transition-colors">Privacy</Link>
                     <span>·</span>
-                    <Link href="/terms" className="hover:text-slate-300 transition-colors">Terms</Link>
+                    <Link href="/terms" className="hover:text-[#7B1928] transition-colors">Terms</Link>
                     <span>·</span>
-                    <Link href="/disclaimer" className="hover:text-slate-300 transition-colors">Disclaimer</Link>
+                    <Link href="/disclaimer" className="hover:text-[#7B1928] transition-colors">Disclaimer</Link>
                 </div>
             </div>
         </div>

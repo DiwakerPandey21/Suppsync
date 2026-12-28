@@ -70,18 +70,18 @@ Return ONLY a JSON array of 3 strings, each under 70 chars.`
         <div className="w-full">
             <button
                 onClick={generate}
-                className="w-full flex items-center justify-between p-4 bg-amber-500/5 border border-amber-500/20 rounded-2xl hover:bg-amber-500/10 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between p-4 bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl hover:bg-[#E7BCAD]/35 transition-colors cursor-pointer shadow-[0_6px_20px_rgba(123,25,40,0.05)]"
             >
                 <div className="flex items-center space-x-2">
-                    <Lightbulb className="w-4 h-4 text-amber-400" />
-                    <span className="text-sm font-semibold text-white">Daily Stack Tips</span>
+                    <Lightbulb className="w-4 h-4 text-[#A82117]" />
+                    <span className="text-sm font-semibold text-[#7B1928]">Daily Stack Tips</span>
                 </div>
                 {isLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-amber-400" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[#A82117]" />
                 ) : isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-slate-400" />
+                    <ChevronUp className="w-4 h-4 text-[#8B313C]" />
                 ) : (
-                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                    <ChevronDown className="w-4 h-4 text-[#8B313C]" />
                 )}
             </button>
 
@@ -96,8 +96,8 @@ Return ONLY a JSON array of 3 strings, each under 70 chars.`
                         {recs.map((rec, i) => (
                             <GlassCard key={i} gradient="amber" padding={false} className="p-4">
                                 <div className="flex items-start space-x-2">
-                                    <span className="text-amber-400 font-bold text-xs">{i + 1}.</span>
-                                    <p className="text-xs text-slate-300 leading-relaxed">{rec}</p>
+                                    <span className="text-[#A82117] font-bold text-xs">{i + 1}.</span>
+                                    <p className="text-xs text-[#7B1928] leading-relaxed">{rec}</p>
                                 </div>
                             </GlassCard>
                         ))}
