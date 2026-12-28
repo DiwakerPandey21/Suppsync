@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Pill, Target, Activity, Users, User } from 'lucide-react'
+import { Home, Pill, Target, Activity, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const TABS = [
@@ -11,7 +11,6 @@ const TABS = [
     { name: 'Goals', href: '/goals', icon: Target },
     { name: 'Labs', href: '/labs', icon: Activity },
     { name: 'Social', href: '/social', icon: Users },
-    { name: 'Profile', href: '/profile', icon: User },
 ]
 
 export function BottomNav() {
@@ -20,10 +19,10 @@ export function BottomNav() {
     return (
         <nav
             aria-label="Primary navigation"
-            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md pointer-events-auto"
+            className="fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md pointer-events-auto lg:hidden"
         >
             <div className="rounded-2xl border border-[#7B1928]/18 bg-[#FBF5EE]/95 backdrop-blur-xl shadow-[0_12px_36px_rgba(123,25,40,0.14)] px-1.5 py-1.5">
-                <div className="grid grid-cols-6 items-center gap-0.5">
+                <div className="grid grid-cols-5 items-center gap-0.5">
                     {TABS.map((tab) => {
                         const isActive =
                             pathname === tab.href || pathname.startsWith(`${tab.href}/`)
@@ -32,6 +31,7 @@ export function BottomNav() {
                             <Link
                                 key={tab.href}
                                 href={tab.href}
+                                aria-current={isActive ? 'page' : undefined}
                                 className={cn(
                                     'flex flex-col items-center justify-center rounded-xl py-1.5 px-1 transition-colors duration-150 min-w-0',
                                     isActive

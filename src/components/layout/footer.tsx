@@ -32,11 +32,13 @@ const LEGAL_LINKS = [
 
 export function Footer() {
     const [copied, setCopied] = useState(false)
+    const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || ''
 
     const handleCopyEmail = async () => {
+        if (!supportEmail) return
         try {
             if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-                await navigator.clipboard.writeText('support@suppsync.ai')
+                await navigator.clipboard.writeText(supportEmail)
                 setCopied(true)
                 setTimeout(() => setCopied(false), 2000)
             }
@@ -46,43 +48,45 @@ export function Footer() {
     }
 
     return (
-        <footer className="w-full mt-16 border-t border-[#7B1928]/14 bg-[#F3DDD4]/65 pt-12 pb-28 text-[#8B313C]">
+        <footer className="w-full mt-16 border-t border-[#7B1928]/14 bg-[#F3DDD4]/65 pt-12 pb-12 text-[#8B313C]">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
                     <div className="md:col-span-2 space-y-3">
-                        <Link href="/dashboard" className="inline-flex items-center text-lg font-bold tracking-tight">
+                        <Link href="/" className="inline-flex items-center text-lg font-bold tracking-tight">
                             <span className="text-[#7B1928]">Supp</span>
                             <span className="text-[#A82117]">Sync</span>
                         </Link>
                         <p className="text-xs text-[#8B313C] leading-relaxed max-w-sm">
                             Daily supplement, dosing schedule, and biomarker tracking built for consistent training and nutrition routines.
                         </p>
-                        <div className="flex flex-wrap items-center gap-3 pt-1">
-                            <button
-                                type="button"
-                                onClick={handleCopyEmail}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(123,25,40,0.55)] bg-[#FBF5EE] px-3 py-1.5 text-xs font-medium text-[#7B1928] hover:bg-[#E5F9FC] transition-colors cursor-pointer"
-                            >
-                                {copied ? (
-                                    <>
-                                        <Check className="w-3.5 h-3.5 text-[#1B6B78]" />
-                                        <span>Copied support@suppsync.ai</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Copy className="w-3.5 h-3.5 text-[#8B313C]" />
-                                        <span>support@suppsync.ai</span>
-                                    </>
-                                )}
-                            </button>
-                            <a
-                                href="mailto:support@suppsync.ai"
-                                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7B1928] hover:text-[#A82117] transition-colors"
-                            >
-                                <Mail className="w-3.5 h-3.5" />
-                                <span>Email support</span>
-                            </a>
-                        </div>
+                        {supportEmail && (
+                            <div className="flex flex-wrap items-center gap-3 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={handleCopyEmail}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(123,25,40,0.55)] bg-[#FBF5EE] px-3 py-1.5 text-xs font-medium text-[#7B1928] hover:bg-[#E5F9FC] transition-colors cursor-pointer"
+                                >
+                                    {copied ? (
+                                        <>
+                                            <Check className="w-3.5 h-3.5 text-[#1B6B78]" />
+                                            <span>Copied {supportEmail}</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Copy className="w-3.5 h-3.5 text-[#8B313C]" />
+                                            <span>{supportEmail}</span>
+                                        </>
+                                    )}
+                                </button>
+                                <a
+                                    href={`mailto:${supportEmail}`}
+                                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7B1928] hover:text-[#A82117] transition-colors"
+                                >
+                                    <Mail className="w-3.5 h-3.5" />
+                                    <span>Email support</span>
+                                </a>
+                            </div>
+                        )}
                     </div>
 
                     <div className="space-y-2.5">
