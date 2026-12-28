@@ -1,7 +1,7 @@
 'use client'
 
 import { createClient } from '@/utils/supabase/client'
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import {
     Users,
     Search,
@@ -14,9 +14,15 @@ import {
     Award,
     KeyRound,
     Check,
+    UserPlus,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { PageContainer } from '@/components/ui/page-container'
+import { PageHeader } from '@/components/ui/page-header'
+import { SectionCard } from '@/components/ui/section-card'
+import { StatTile } from '@/components/ui/stat-tile'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Leaderboard } from '@/components/social/leaderboard'
 import { CommunityChallenges } from '@/components/social/community-challenges'
 import { SquadsTab } from '@/components/social/squads-tab'
@@ -69,6 +75,7 @@ export default function SocialPage() {
     const [supabase] = useState(() => createClient())
     const [activities, setActivities] = useState<Activity[]>([])
     const [searchQuery, setSearchQuery] = useState('')
+    const [hasSearched, setHasSearched] = useState(false)
     const [searchResults, setSearchResults] = useState<SearchResult[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [isSearching, setIsSearching] = useState(false)
@@ -96,6 +103,8 @@ export default function SocialPage() {
 
     const [squadsRefreshKey, setSquadsRefreshKey] = useState(0)
     const [challengesRefreshKey, setChallengesRefreshKey] = useState(0)
+
+    const memberSearchInputRef = useRef<HTMLInputElement>(null)
 
     const loadUserProfile = useCallback(async () => {
         try {
@@ -230,8 +239,15 @@ export default function SocialPage() {
     }, [loadFeed, loadUserProfile])
 
     const searchUsers = async () => {
-        if (!searchQuery.trim()) return
+        const trimmed = searchQuery.trim()
+        if (!trimmed) {
+            setHasSearched(false)
+            setSearchResults([])
+            memberSearchInputRef.current?.focus()
+            return
+        }
         setIsSearching(true)
+        setHasSearched(true)
         try {
             const {
                 data: { user },
@@ -242,7 +258,7 @@ export default function SocialPage() {
                 .from('profiles')
                 .select('id, display_name, bio')
                 .eq('is_public', true)
-                .ilike('display_name', `%${searchQuery}%`)
+                .ilike('display_name', `%${trimmed}%`)
                 .neq('id', user.id)
                 .limit(10)
 
@@ -267,6 +283,13 @@ export default function SocialPage() {
         } finally {
             setIsSearching(false)
         }
+    }
+
+    const clearMemberSearch = () => {
+        setSearchQuery('')
+        setHasSearched(false)
+        setSearchResults([])
+        memberSearchInputRef.current?.focus()
     }
 
     const toggleFollow = async (targetId: string) => {
@@ -392,6 +415,7 @@ export default function SocialPage() {
             setNewChallengeDesc('')
             setModalSuccessMsg('Challenge created.')
             setChallengesRefreshKey((prev) => prev + 1)
+            await loadUserProfile()
             setTimeout(() => {
                 setModalView('none')
                 setModalSuccessMsg('')
@@ -432,60 +456,97 @@ export default function SocialPage() {
     }, [followedPartners])
 
     return (
-        <div className="flex min-h-screen flex-col pt-8 pb-32 max-w-6xl mx-auto w-full relative">
+        <PageContainer className="px-0 sm:px-0 lg:px-0 space-y-6 pb-24 relative">
             {inviteNotice && (
-                <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 bg-[#7B1928] border border-[#3D0B13]/20 px-4 py-2 rounded-xl text-xs text-[#F8ECE1] flex items-center space-x-2 shadow-xl">
+                <div className="fixed bottom-28 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 bg-[#7B1928] border border-[#3D0B13]/20 px-4 py-2 rounded-xl text-xs text-[#F8ECE1] flex items-center space-x-2 shadow-xl">
                     <Check className="w-4 h-4 text-[#E5F9FC] shrink-0" />
                     <span>{inviteNotice}</span>
                 </div>
             )}
 
-            {/* Header */}
-            <div className="rounded-2xl border border-[#7B1928]/15 bg-[#FBF5EE] p-6 mb-8 shadow-[0_6px_24px_rgba(123,25,40,0.06)]">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                    <div>
-                        <h1 className="text-2xl font-bold text-[#7B1928] tracking-tight">Community</h1>
-                        <p className="text-xs text-[#8B313C] mt-1">
-                            Stay accountable with friends, squads, and consistency challenges.
-                        </p>
+            <PageHeader
+                title="Community"
+                subtitle="Stay accountable with friends, squads, and consistency challenges."
+                actions={
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setModalError('')
+                                setModalSuccessMsg('')
+                                setModalView('challenge-create')
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>New Challenge</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setModalError('')
+                                setModalSuccessMsg('')
+                                setModalView('squad-create')
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                            <Users className="w-3.5 h-3.5 text-[#1B6B78]" />
+                            <span>New Squad</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setModalError('')
+                                setModalSuccessMsg('')
+                                setModalView('squad-join')
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                            <KeyRound className="w-3.5 h-3.5 text-[#7B1928]" />
+                            <span>Join Squad</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleInviteFriend}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                            <Share2 className="w-3.5 h-3.5 text-[#1B6B78]" />
+                            <span>Invite</span>
+                        </button>
                     </div>
+                }
+            />
 
-                    <div className="flex flex-wrap gap-3 items-center">
-                        <div className="bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl p-3 flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-full bg-[#E7BCAD]/55 flex items-center justify-center border border-[#7B1928]/20">
-                                <Flame className="w-4 h-4 text-[#A82117]" />
-                            </div>
-                            <div>
-                                <p className="text-[11px] text-[#8B313C]">Streak</p>
-                                <p className="text-sm font-bold text-[#7B1928]">{myStreak} Days</p>
-                            </div>
-                        </div>
-
-                        <div className="bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl p-3 flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-full bg-[#F3DDD4] flex items-center justify-center border border-[#7B1928]/20">
-                                <Award className="w-4 h-4 text-[#7B1928]" />
-                            </div>
-                            <div>
-                                <p className="text-[11px] text-[#8B313C]">Level {userProfile?.level || 1}</p>
-                                <p className="text-sm font-bold text-[#7B1928]">{userProfile?.xp || 0} XP</p>
-                            </div>
-                        </div>
-
-                        <div className="bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl p-3 flex items-center space-x-3">
-                            <div className="w-9 h-9 rounded-full bg-[#E5F9FC] flex items-center justify-center border border-[#1B6B78]/25">
-                                <Trophy className="w-4 h-4 text-[#1B6B78]" />
-                            </div>
-                            <div>
-                                <p className="text-[11px] text-[#8B313C]">Challenges</p>
-                                <p className="text-sm font-bold text-[#7B1928]">{activeChallengesCount} Joined</p>
-                            </div>
-                        </div>
-                    </div>
+            {/* Summary Stats & Partner Streaks */}
+            <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <StatTile
+                        label="Streak"
+                        value={`${myStreak} ${myStreak === 1 ? 'Day' : 'Days'}`}
+                        sublabel="Active logging streak"
+                        icon={<Flame className="w-4 h-4" />}
+                        tone="ember"
+                    />
+                    <StatTile
+                        label={`Level ${userProfile?.level || 1}`}
+                        value={`${userProfile?.xp || 0} XP`}
+                        sublabel="Consistency experience"
+                        icon={<Award className="w-4 h-4" />}
+                    />
+                    <StatTile
+                        label="Active Challenges"
+                        value={`${activeChallengesCount} Joined`}
+                        sublabel="Ongoing challenge entries"
+                        icon={<Trophy className="w-4 h-4" />}
+                        tone="teal"
+                    />
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 mt-5 pt-4 border-t border-[#7B1928]/12">
-                    <div className="flex items-center space-x-4 min-w-0">
-                        <span className="text-xs font-medium text-[#8B313C] shrink-0">Partner Streaks</span>
+                <SectionCard padding="sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <span className="text-xs font-semibold text-[#7B1928] shrink-0">
+                            Partner Streaks ({followedPartners.length})
+                        </span>
 
                         {followedPartners.length > 0 ? (
                             <div className="flex items-center space-x-3 overflow-x-auto py-0.5">
@@ -508,186 +569,241 @@ export default function SocialPage() {
                                 </span>
                             </div>
                         ) : (
-                            <span className="text-xs text-[#8B313C]">No partners followed yet</span>
+                            <span className="text-xs text-[#8B313C]">
+                                0 partners followed yet &mdash; search members below to connect
+                            </span>
                         )}
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setModalError('')
-                                setModalSuccessMsg('')
-                                setModalView('challenge-create')
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>New Challenge</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setModalError('')
-                                setModalSuccessMsg('')
-                                setModalView('squad-create')
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8ECE1] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                            <Users className="w-3.5 h-3.5 text-[#1B6B78]" />
-                            <span>New Squad</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setModalError('')
-                                setModalSuccessMsg('')
-                                setModalView('squad-join')
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8ECE1] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                            <KeyRound className="w-3.5 h-3.5 text-[#7B1928]" />
-                            <span>Join Squad</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleInviteFriend}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F8ECE1] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
-                        >
-                            <Share2 className="w-3.5 h-3.5 text-[#1B6B78]" />
-                            <span>Invite</span>
-                        </button>
-                    </div>
-                </div>
+                </SectionCard>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 items-start">
                 {/* Left Column */}
                 <div className="lg:col-span-3 space-y-6 md:order-1 min-w-0">
-                    <div className="bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl p-5 shadow-[0_4px_16px_rgba(123,25,40,0.05)]">
+                    <SectionCard>
                         <Leaderboard />
-                    </div>
+                    </SectionCard>
 
-                    <div className="bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl p-5 space-y-4 shadow-[0_4px_16px_rgba(123,25,40,0.05)]">
-                        <div className="flex items-center space-x-2 pb-2 border-b border-[#7B1928]/12">
-                            <Search className="w-4 h-4 text-[#8B313C]" />
-                            <h3 className="text-sm font-semibold text-[#7B1928]">Find Members</h3>
-                        </div>
-
-                        <div className="flex space-x-2">
-                            <Input
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Search usernames..."
-                                className="text-xs rounded-xl h-9"
-                                onKeyDown={(e) => e.key === 'Enter' && searchUsers()}
-                            />
-                            <button
-                                onClick={searchUsers}
-                                disabled={isSearching}
-                                className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] p-2 rounded-xl h-9 w-9 flex items-center justify-center shrink-0 cursor-pointer"
-                                aria-label="Search members"
-                            >
-                                {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-                            </button>
-                        </div>
-
-                        <div className="space-y-2.5 max-h-[250px] overflow-y-auto pr-1">
-                            {(searchResults || []).map((user) => (
-                                <div
-                                    key={user.id}
-                                    className="flex items-center justify-between p-3 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl gap-2"
+                    <SectionCard
+                        title="Find Members"
+                        icon={<Search className="w-4 h-4 text-[#8B313C]" />}
+                        action={
+                            hasSearched ? (
+                                <span className="text-xs font-medium text-[#8B313C]">
+                                    {searchResults.length}
+                                </span>
+                            ) : undefined
+                        }
+                    >
+                        <div className="space-y-4">
+                            <div className="flex space-x-2">
+                                <Input
+                                    ref={memberSearchInputRef}
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search usernames..."
+                                    aria-label="Search usernames"
+                                    className="text-xs rounded-xl h-9"
+                                    onKeyDown={(e) => e.key === 'Enter' && searchUsers()}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={searchUsers}
+                                    disabled={isSearching}
+                                    className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] p-2 rounded-xl h-9 w-9 flex items-center justify-center shrink-0 cursor-pointer"
+                                    aria-label="Search members"
                                 >
-                                    <div className="flex items-center space-x-2.5 min-w-0">
-                                        <div className="w-8 h-8 rounded-full bg-[#7B1928] flex items-center justify-center text-xs font-bold text-[#F8ECE1] shrink-0">
-                                            {(user.display_name || '?').charAt(0).toUpperCase()}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="text-xs font-semibold text-[#7B1928] truncate">
-                                                {user.display_name || 'Member'}
-                                            </p>
-                                            {user.bio && (
-                                                <p className="text-[11px] text-[#8B313C] truncate max-w-[100px]">
-                                                    {user.bio}
-                                                </p>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <button
-                                        className={cn(
-                                            'h-7 px-3 rounded-lg text-[11px] font-semibold cursor-pointer shrink-0',
-                                            user.is_following
-                                                ? 'border border-[#1B6B78]/30 text-[#1B6B78] bg-[#E5F9FC]'
-                                                : 'bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1]'
-                                        )}
-                                        onClick={() => toggleFollow(user.id)}
-                                    >
-                                        {user.is_following ? 'Following' : 'Follow'}
-                                    </button>
+                                    {isSearching ? (
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                        <Search className="w-4 h-4" />
+                                    )}
+                                </button>
+                            </div>
+
+                            {isSearching ? (
+                                <div className="flex justify-center py-6">
+                                    <Loader2 className="w-5 h-5 animate-spin text-[#7B1928]" />
                                 </div>
-                            ))}
-                            {searchQuery && searchResults.length === 0 && !isSearching && (
-                                <p className="text-xs text-[#8B313C] text-center py-4">
-                                    No members matched your search.
-                                </p>
+                            ) : searchResults.length === 0 ? (
+                                <EmptyState
+                                    icon={<UserPlus className="w-5 h-5" />}
+                                    title={hasSearched ? 'No matching members' : 'Discover training partners'}
+                                    description={
+                                        hasSearched
+                                            ? 'No public profiles matched your search query.'
+                                            : 'Search by display name to follow public members and compare streaks.'
+                                    }
+                                    className="px-4 py-6 shadow-none bg-[#F8ECE1]/70"
+                                    action={
+                                        hasSearched ? (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={clearMemberSearch}
+                                                className="text-xs"
+                                            >
+                                                Clear Search
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                onClick={() => memberSearchInputRef.current?.focus()}
+                                                className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs"
+                                            >
+                                                Search Members
+                                            </Button>
+                                        )
+                                    }
+                                />
+                            ) : (
+                                <div className="space-y-2.5 max-h-[250px] overflow-y-auto pr-1">
+                                    {searchResults.map((user) => (
+                                        <div
+                                            key={user.id}
+                                            className="flex items-center justify-between p-3 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl gap-2"
+                                        >
+                                            <div className="flex items-center space-x-2.5 min-w-0">
+                                                <div className="w-8 h-8 rounded-full bg-[#7B1928] flex items-center justify-center text-xs font-bold text-[#F8ECE1] shrink-0">
+                                                    {(user.display_name || '?').charAt(0).toUpperCase()}
+                                                </div>
+                                                <div className="min-w-0">
+                                                    <p className="text-xs font-semibold text-[#7B1928] truncate">
+                                                        {user.display_name || 'Member'}
+                                                    </p>
+                                                    {user.bio && (
+                                                        <p className="text-[11px] text-[#8B313C] truncate max-w-[100px]">
+                                                            {user.bio}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                className={cn(
+                                                    'h-7 px-3 rounded-lg text-[11px] font-semibold cursor-pointer shrink-0',
+                                                    user.is_following
+                                                        ? 'border border-[#1B6B78]/30 text-[#1B6B78] bg-[#E5F9FC]'
+                                                        : 'bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1]'
+                                                )}
+                                                onClick={() => toggleFollow(user.id)}
+                                            >
+                                                {user.is_following ? 'Following' : 'Follow'}
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
                             )}
                         </div>
-                    </div>
+                    </SectionCard>
                 </div>
 
                 {/* Center Column */}
-                <div className="lg:col-span-6 space-y-6 md:order-2 min-w-0">
-                    <div className="flex space-x-1.5 overflow-x-auto pb-1">
-                        {(['All', 'Milestones', 'Protocol Adopts', 'Badge Unlocks'] as const).map((filter) => (
-                            <button
-                                key={filter}
-                                onClick={() => setFeedFilter(filter)}
-                                className={cn(
-                                    'px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer',
-                                    feedFilter === filter
-                                        ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
-                                        : 'bg-[#FBF5EE] border-[#7B1928]/15 text-[#7B1928] hover:bg-[#E5F9FC]'
+                <div className="lg:col-span-6 md:order-2 min-w-0">
+                    <SectionCard
+                        title="Activity Feed"
+                        action={
+                            <span className="text-xs font-medium text-[#8B313C]">
+                                {filteredActivities.length}{' '}
+                                {filteredActivities.length === 1 ? 'update' : 'updates'}
+                            </span>
+                        }
+                    >
+                        <div className="space-y-5">
+                            <div className="flex space-x-1.5 overflow-x-auto pb-1">
+                                {(['All', 'Milestones', 'Protocol Adopts', 'Badge Unlocks'] as const).map(
+                                    (filter) => (
+                                        <button
+                                            type="button"
+                                            key={filter}
+                                            onClick={() => setFeedFilter(filter)}
+                                            className={cn(
+                                                'px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer',
+                                                feedFilter === filter
+                                                    ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
+                                                    : 'bg-[#F8ECE1] border-[#7B1928]/15 text-[#7B1928] hover:bg-[#E5F9FC]'
+                                            )}
+                                        >
+                                            {filter}
+                                        </button>
+                                    )
                                 )}
-                            >
-                                {filter}
-                            </button>
-                        ))}
-                    </div>
+                            </div>
 
-                    <div className="space-y-4">
-                        {isLoading ? (
-                            <div className="flex justify-center py-16">
-                                <Loader2 className="w-6 h-6 animate-spin text-[#7B1928]" />
-                            </div>
-                        ) : filteredActivities.length === 0 ? (
-                            <div className="text-center py-16 border border-[#7B1928]/15 bg-[#FBF5EE] rounded-2xl p-6">
-                                <Users className="w-10 h-10 text-[#8B313C] mx-auto mb-3" />
-                                <h4 className="text-sm font-semibold text-[#7B1928]">No activity yet</h4>
-                                <p className="text-xs text-[#8B313C] mt-1.5 max-w-sm mx-auto">
-                                    Follow other members to see their streaks and milestones, or join a squad.
-                                </p>
-                            </div>
-                        ) : (
-                            filteredActivities.map((act) => (
-                                <InteractiveFeedItem
-                                    key={act.id}
-                                    activity={act}
-                                    currentUserId={userId || ''}
+                            {isLoading ? (
+                                <div className="flex justify-center py-16">
+                                    <Loader2 className="w-6 h-6 animate-spin text-[#7B1928]" />
+                                </div>
+                            ) : filteredActivities.length === 0 ? (
+                                <EmptyState
+                                    icon={<Users className="w-5 h-5" />}
+                                    title={
+                                        feedFilter === 'All'
+                                            ? 'No activity yet'
+                                            : `No ${feedFilter.toLowerCase()} yet`
+                                    }
+                                    description={
+                                        feedFilter === 'All'
+                                            ? 'Follow other members to see their streaks and milestones, or start a community challenge.'
+                                            : 'Switch back to All to see other recent community updates.'
+                                    }
+                                    action={
+                                        feedFilter === 'All' ? (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                onClick={() => {
+                                                    setModalError('')
+                                                    setModalSuccessMsg('')
+                                                    setModalView('challenge-create')
+                                                }}
+                                                className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs"
+                                            >
+                                                <Plus className="w-3.5 h-3.5 mr-1" />
+                                                New Challenge
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => setFeedFilter('All')}
+                                                className="text-xs"
+                                            >
+                                                Show All Activity
+                                            </Button>
+                                        )
+                                    }
                                 />
-                            ))
-                        )}
-                    </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    {filteredActivities.map((act) => (
+                                        <InteractiveFeedItem
+                                            key={act.id}
+                                            activity={act}
+                                            currentUserId={userId || ''}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </SectionCard>
                 </div>
 
                 {/* Right Column */}
                 <div className="md:col-span-2 lg:col-span-3 space-y-6 md:order-3 min-w-0">
-                    <div className="bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl p-5 shadow-[0_4px_16px_rgba(123,25,40,0.05)]">
+                    <SectionCard>
                         <SquadsTab key={squadsRefreshKey} />
-                    </div>
+                    </SectionCard>
 
-                    <div className="bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl p-5 shadow-[0_4px_16px_rgba(123,25,40,0.05)]">
-                        <CommunityChallenges key={challengesRefreshKey} onChallengeChange={loadUserProfile} />
-                    </div>
+                    <SectionCard>
+                        <CommunityChallenges
+                            key={challengesRefreshKey}
+                            onChallengeChange={loadUserProfile}
+                        />
+                    </SectionCard>
                 </div>
             </div>
 
@@ -706,6 +822,7 @@ export default function SocialPage() {
                                 {modalView === 'challenge-create' && 'Create Challenge'}
                             </h3>
                             <button
+                                type="button"
                                 onClick={() => setModalView('none')}
                                 className="text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
                                 aria-label="Close modal"
@@ -739,11 +856,16 @@ export default function SocialPage() {
                                     </p>
                                 )}
                                 <Button
+                                    type="button"
                                     onClick={handleCreateSquad}
                                     disabled={modalSaving || !newSquadName.trim()}
                                     className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs h-10 rounded-xl cursor-pointer"
                                 >
-                                    {modalSaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Create Squad'}
+                                    {modalSaving ? (
+                                        <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                                    ) : (
+                                        'Create Squad'
+                                    )}
                                 </Button>
                             </div>
                         )}
@@ -768,11 +890,16 @@ export default function SocialPage() {
                                     </p>
                                 )}
                                 <Button
+                                    type="button"
                                     onClick={handleJoinSquad}
                                     disabled={modalSaving || joinCode.length < 6}
                                     className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs h-10 rounded-xl cursor-pointer"
                                 >
-                                    {modalSaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Join Squad'}
+                                    {modalSaving ? (
+                                        <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                                    ) : (
+                                        'Join Squad'
+                                    )}
                                 </Button>
                             </div>
                         )}
@@ -815,6 +942,7 @@ export default function SocialPage() {
                                     </p>
                                 )}
                                 <Button
+                                    type="button"
                                     onClick={handleCreateChallenge}
                                     disabled={modalSaving || !newChallengeTitle.trim()}
                                     className="w-full bg-[#CF2D20] hover:bg-[#A82117] text-white font-semibold text-xs h-10 rounded-xl cursor-pointer"
@@ -830,6 +958,6 @@ export default function SocialPage() {
                     </div>
                 </>
             )}
-        </div>
+        </PageContainer>
     )
 }

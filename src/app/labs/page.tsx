@@ -1,14 +1,13 @@
 'use client'
 
 import { createClient } from '@/utils/supabase/client'
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { Suspense, useEffect, useState, useMemo, useCallback, useRef } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
     Activity,
     Droplet,
     Dna,
     Trash2,
-    ArrowUpRight,
-    ArrowDownRight,
     CheckCircle2,
     AlertTriangle,
     FileText,
@@ -16,20 +15,23 @@ import {
     Loader2,
     FlaskConical,
     X,
+    ShieldAlert,
 } from 'lucide-react'
 import { LogBiomarkerDialog } from '@/components/labs/log-biomarker-dialog'
-import { BiomarkerChart } from '@/components/labs/biomarker-chart'
 import { GenotypeLogger } from '@/components/labs/genotype-logger'
+import {
+    BiomarkerCard,
+    type BiomarkerEvaluation,
+    type BiomarkerRecord,
+    type BiomarkerReferenceInfo,
+} from '@/components/labs/biomarker-card'
+import { PageContainer } from '@/components/ui/page-container'
+import { PageHeader } from '@/components/ui/page-header'
+import { SectionCard } from '@/components/ui/section-card'
+import { StatTile } from '@/components/ui/stat-tile'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-
-type Biomarker = {
-    id: string
-    name: string
-    value: number
-    unit: string
-    record_date: string
-    notes: string | null
-}
 
 type Genotype = {
     id: string
@@ -53,6 +55,40 @@ type UploadedLabPreview = {
 const SUPPORTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
+function ActionQueryWatcher({
+    actionName,
+    onTrigger,
+}: {
+    actionName: string
+    onTrigger: () => void
+}) {
+    const searchParams = useSearchParams()
+    const triggeredRef = useRef<string | null>(null)
+
+    useEffect(() => {
+        const action = searchParams.get('action')
+        if (action === actionName && triggeredRef.current !== action) {
+            triggeredRef.current = action
+            onTrigger()
+        } else if (!action) {
+            triggeredRef.current = null
+        }
+    }, [searchParams, actionName, onTrigger])
+
+    return null
+}
+
+function isValidCalendarDate(dateStr: string): boolean {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim())
+    if (!match) return false
+    const y = Number(match[1])
+    const m = Number(match[2])
+    const d = Number(match[3])
+    if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false
+    const dt = new Date(y, m - 1, d)
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d
+}
+
 function formatSafeDate(
     dateStr: string | null | undefined,
     options?: Intl.DateTimeFormatOptions
@@ -66,13 +102,7 @@ function formatSafeDate(
     return parsed.toLocaleDateString(undefined, options)
 }
 
-function getReferenceRange(name: string): {
-    min?: number
-    max?: number
-    range: string
-    unit: string
-    desc: string
-} {
+function getReferenceRange(name: string): BiomarkerReferenceInfo {
     const marker = name.toLowerCase()
     if (marker.includes('vitamin d')) {
         return {
@@ -144,10 +174,7 @@ function getReferenceRange(name: string): {
     }
 }
 
-function evaluateMarkerStatus(name: string, value: number): {
-    label: string
-    tone: 'positive' | 'warning' | 'neutral'
-} {
+function evaluateMarkerStatus(name: string, value: number): BiomarkerEvaluation {
     const ref = getReferenceRange(name)
     if (ref.min === undefined || ref.max === undefined || !Number.isFinite(value)) {
         return { label: 'Logged', tone: 'neutral' }
@@ -159,7 +186,8 @@ function evaluateMarkerStatus(name: string, value: number): {
 
 export default function LabsPage() {
     const [supabase] = useState(() => createClient())
-    const [biomarkers, setBiomarkers] = useState<Biomarker[]>([])
+    const router = useRouter()
+    const [biomarkers, setBiomarkers] = useState<BiomarkerRecord[]>([])
     const [genotypes, setGenotypes] = useState<Genotype[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [userId, setUserId] = useState<string | null>(null)
@@ -167,12 +195,31 @@ export default function LabsPage() {
     const [timeRanges, setTimeRanges] = useState<Record<string, 'W' | 'M' | 'Q' | 'Y' | 'ALL'>>({})
     const [actionError, setActionError] = useState<string | null>(null)
 
+    const logBiomarkerTriggerRef = useRef<HTMLDivElement>(null)
+    const [pendingLogLabAction, setPendingLogLabAction] = useState(false)
+
     // Lab report image upload state
     const [dragActive, setDragActive] = useState(false)
     const [uploadingFile, setUploadingFile] = useState(false)
     const [uploadError, setUploadError] = useState<string | null>(null)
     const [uploadedData, setUploadedData] = useState<UploadedLabPreview | null>(null)
     const [showUploadPreview, setShowUploadPreview] = useState(false)
+    const [previewError, setPreviewError] = useState<string | null>(null)
+    const [isImportingPreview, setIsImportingPreview] = useState(false)
+
+    const handleLogLabQueryTrigger = useCallback(() => {
+        setPendingLogLabAction(true)
+    }, [])
+
+    useEffect(() => {
+        if (!pendingLogLabAction) return
+        const btn = logBiomarkerTriggerRef.current?.querySelector<HTMLButtonElement>('button')
+        if (btn) {
+            btn.click()
+            setPendingLogLabAction(false)
+            router.replace('/labs', { scroll: false })
+        }
+    }, [pendingLogLabAction, isLoading, router])
 
     const fetchData = useCallback(async () => {
         try {
@@ -198,7 +245,7 @@ export default function LabsPage() {
             if (bioRes.error) {
                 setActionError(bioRes.error.message || 'Unable to load biomarkers.')
             } else if (bioRes.data) {
-                setBiomarkers(bioRes.data as Biomarker[])
+                setBiomarkers(bioRes.data as BiomarkerRecord[])
             }
 
             if (genoRes.error) {
@@ -240,7 +287,7 @@ export default function LabsPage() {
     }
 
     const groupedBiomarkers = useMemo(() => {
-        return biomarkers.reduce<Record<string, Biomarker[]>>((acc, current) => {
+        return biomarkers.reduce<Record<string, BiomarkerRecord[]>>((acc, current) => {
             const key = current?.name || 'Unnamed Marker'
             if (!acc[key]) {
                 acc[key] = []
@@ -294,6 +341,7 @@ export default function LabsPage() {
 
     const processFile = async (file: File) => {
         setUploadError(null)
+        setPreviewError(null)
         if (!SUPPORTED_IMAGE_TYPES.includes(file.type)) {
             setUploadError(
                 'Unsupported file format. Please upload a PNG, JPEG, or WebP screenshot/photo of your lab report, or log results manually.'
@@ -346,7 +394,9 @@ export default function LabsPage() {
             try {
                 parsed = JSON.parse(rawText)
             } catch {
-                throw new Error('Could not parse structured lab results from this image. Try a clearer photo or manual entry.')
+                throw new Error(
+                    'Could not parse structured lab results from this image. Try a clearer photo or manual entry.'
+                )
             }
 
             if (!Array.isArray(parsed)) {
@@ -366,14 +416,22 @@ export default function LabsPage() {
                     value: Number(item.value),
                     unit: item.unit.trim(),
                     date:
-                        typeof item.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date)
-                            ? item.date
+                        typeof item.date === 'string' && isValidCalendarDate(item.date)
+                            ? item.date.trim()
                             : today,
                 }))
-                .filter((item) => item.name.length > 0 && item.unit.length > 0 && Number.isFinite(item.value))
+                .filter(
+                    (item) =>
+                        item.name.length > 0 &&
+                        item.unit.length > 0 &&
+                        Number.isFinite(item.value) &&
+                        item.value >= 0
+                )
 
             if (validated.length === 0) {
-                setUploadError('No legible lab markers were found in this image. Please enter your results manually.')
+                setUploadError(
+                    'No legible lab markers were found in this image. Please enter your results manually.'
+                )
                 return
             }
 
@@ -402,63 +460,133 @@ export default function LabsPage() {
         }
     }
 
+    const updatePreviewMarker = (
+        index: number,
+        patch: Partial<{ name: string; value: number; unit: string; date: string }>
+    ) => {
+        setUploadedData((prev) => {
+            if (!prev) return prev
+            const next = prev.biomarkers.map((item, idx) =>
+                idx === index ? { ...item, ...patch } : item
+            )
+            return { ...prev, biomarkers: next }
+        })
+        setPreviewError(null)
+    }
+
+    const removePreviewMarker = (index: number) => {
+        setUploadedData((prev) => {
+            if (!prev) return prev
+            const next = prev.biomarkers.filter((_, idx) => idx !== index)
+            if (next.length === 0) {
+                setShowUploadPreview(false)
+                return null
+            }
+            return { ...prev, biomarkers: next }
+        })
+    }
+
     const saveExtractedBiomarkers = async () => {
         if (!userId || !uploadedData) return
         setActionError(null)
+        setPreviewError(null)
 
-        const insertPayload = uploadedData.biomarkers.map((b) => ({
-            user_id: userId,
-            name: b.name,
-            value: b.value,
-            unit: b.unit,
-            record_date: b.date,
-            notes: `Imported from ${uploadedData.fileName}`,
-        }))
-
-        const { error } = await supabase.from('biomarkers').insert(insertPayload)
-        if (error) {
-            setActionError(error.message || 'Failed to import extracted markers.')
-            return
+        for (const b of uploadedData.biomarkers) {
+            if (!b.name.trim() || !b.unit.trim()) {
+                setPreviewError('Every marker must have a non-empty name and unit.')
+                return
+            }
+            if (!Number.isFinite(b.value) || b.value < 0) {
+                setPreviewError(`Invalid numeric value for "${b.name}".`)
+                return
+            }
+            if (!isValidCalendarDate(b.date)) {
+                setPreviewError(`Invalid date "${b.date}" for "${b.name}". Use YYYY-MM-DD.`)
+                return
+            }
         }
 
-        setShowUploadPreview(false)
-        setUploadedData(null)
-        await fetchData()
+        setIsImportingPreview(true)
+        try {
+            const insertPayload = uploadedData.biomarkers.map((b) => ({
+                user_id: userId,
+                name: b.name.trim(),
+                value: b.value,
+                unit: b.unit.trim(),
+                record_date: b.date.trim(),
+                notes: `Imported from ${uploadedData.fileName}`,
+            }))
+
+            const { error } = await supabase.from('biomarkers').insert(insertPayload)
+            if (error) {
+                setActionError(error.message || 'Failed to import extracted markers.')
+                return
+            }
+
+            setShowUploadPreview(false)
+            setUploadedData(null)
+            await fetchData()
+        } finally {
+            setIsImportingPreview(false)
+        }
+    }
+
+    const openLogBiomarkerModal = () => {
+        logBiomarkerTriggerRef.current?.querySelector<HTMLButtonElement>('button')?.click()
     }
 
     return (
-        <div className="flex min-h-screen flex-col pt-8 pb-32 max-w-6xl mx-auto w-full space-y-8">
-            {/* Header & Tabs */}
-            <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#7B1928]/14 pb-4">
-                <div>
-                    <div className="flex items-center space-x-2">
-                        <FlaskConical className="w-5 h-5 text-[#1B6B78]" />
-                        <h1 className="text-2xl font-bold text-[#7B1928] tracking-tight">Labs &amp; Genetics</h1>
-                    </div>
-                    <p className="text-[#8B313C] text-xs mt-0.5">
-                        Track bloodwork markers, reference ranges, and genetic variants.
-                    </p>
-                </div>
+        <PageContainer className="px-0 sm:px-0 lg:px-0 space-y-6 pb-24">
+            <Suspense fallback={null}>
+                <ActionQueryWatcher actionName="log-lab" onTrigger={handleLogLabQueryTrigger} />
+            </Suspense>
 
-                <div className="flex items-center gap-3 flex-wrap">
-                    <div className="flex bg-[#FBF5EE] border border-[#7B1928]/16 p-1 rounded-xl text-xs font-semibold">
-                        {(['overview', 'biomarkers', 'genetics'] as const).map((tab) => (
-                            <button
-                                key={tab}
-                                onClick={() => setActiveTab(tab)}
-                                className={cn(
-                                    'px-3.5 py-1.5 rounded-lg capitalize transition-colors cursor-pointer',
-                                    activeTab === tab
-                                        ? 'bg-[#7B1928] text-[#F8ECE1]'
-                                        : 'text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC]/70'
-                                )}
-                            >
-                                {tab}
-                            </button>
-                        ))}
+            <PageHeader
+                title={
+                    <span className="inline-flex items-center gap-2.5">
+                        <FlaskConical className="w-6 h-6 text-[#1B6B78]" />
+                        <span>Labs &amp; Genetics</span>
+                    </span>
+                }
+                subtitle="Track bloodwork markers, reference ranges, and genetic variants."
+                actions={
+                    <div className="flex items-center gap-3 flex-wrap">
+                        <div className="flex bg-[#FBF5EE] border border-[#7B1928]/16 p-1 rounded-xl text-xs font-semibold">
+                            {(['overview', 'biomarkers', 'genetics'] as const).map((tab) => (
+                                <button
+                                    key={tab}
+                                    type="button"
+                                    onClick={() => setActiveTab(tab)}
+                                    className={cn(
+                                        'px-3.5 py-1.5 rounded-lg capitalize transition-colors cursor-pointer',
+                                        activeTab === tab
+                                            ? 'bg-[#7B1928] text-[#F8ECE1]'
+                                            : 'text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC]/70'
+                                    )}
+                                >
+                                    {tab}
+                                </button>
+                            ))}
+                        </div>
+                        <div ref={logBiomarkerTriggerRef}>
+                            <LogBiomarkerDialog onSuccess={fetchData} />
+                        </div>
                     </div>
-                    <LogBiomarkerDialog onSuccess={fetchData} />
-                </div>
+                }
+            />
+
+            {/* Informational-Only Medical Disclaimer Banner */}
+            <div
+                role="note"
+                className="p-4 rounded-2xl bg-[#E5F9FC] border border-[#1B6B78]/25 flex items-start gap-3 text-xs text-[#7B1928]"
+            >
+                <ShieldAlert className="w-4 h-4 text-[#1B6B78] shrink-0 mt-0.5" />
+                <p className="leading-relaxed">
+                    <strong className="font-bold">Informational tracking only:</strong> Reference ranges,
+                    trend indicators, and AI-extracted lab values are for personal recordkeeping and are not
+                    medical advice, diagnosis, or treatment. Always review lab results with a qualified
+                    healthcare professional.
+                </p>
             </div>
 
             {actionError && (
@@ -484,70 +612,66 @@ export default function LabsPage() {
                     {activeTab === 'overview' && (
                         <div className="space-y-6">
                             {/* Summary Metrics */}
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                                <div className="p-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs">
-                                    <span className="text-xs font-medium text-[#8B313C] block">Tracked Markers</span>
-                                    <span className="text-2xl font-bold text-[#7B1928] mt-1 block">
-                                        {summaryStats.distinctCount}
-                                    </span>
-                                    <span className="text-[11px] text-[#8B313C] block">
-                                        {summaryStats.totalEntries} total entries
-                                    </span>
-                                </div>
-
-                                <div className="p-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs">
-                                    <span className="text-xs font-medium text-[#8B313C] block">Within Reference</span>
-                                    <span className="text-2xl font-bold text-[#1B6B78] mt-1 block">
-                                        {summaryStats.inRangeCount}
-                                    </span>
-                                    <span className="text-[11px] text-[#8B313C] block">Known reference bounds</span>
-                                </div>
-
-                                <div className="p-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs">
-                                    <span className="text-xs font-medium text-[#8B313C] block">Needs Attention</span>
-                                    <span className="text-2xl font-bold text-[#A82117] mt-1 block">
-                                        {summaryStats.outOfRangeCount}
-                                    </span>
-                                    <span className="text-[11px] text-[#8B313C] block">Outside reference range</span>
-                                </div>
-
-                                <div className="p-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs">
-                                    <span className="text-xs font-medium text-[#8B313C] block">Last Lab Draw</span>
-                                    <span className="text-lg font-bold text-[#7B1928] mt-1 block">
-                                        {summaryStats.lastDraw}
-                                    </span>
-                                    <span className="text-[11px] text-[#8B313C] block">
-                                        {summaryStats.genotypeCount} DNA markers
-                                    </span>
-                                </div>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                                <StatTile
+                                    label="Tracked Markers"
+                                    value={summaryStats.distinctCount}
+                                    sublabel={`${summaryStats.totalEntries} total entries`}
+                                    icon={<FlaskConical className="w-4 h-4" />}
+                                />
+                                <StatTile
+                                    label="Within Reference"
+                                    value={summaryStats.inRangeCount}
+                                    sublabel="Known reference bounds"
+                                    icon={<CheckCircle2 className="w-4 h-4" />}
+                                    tone="teal"
+                                />
+                                <StatTile
+                                    label="Needs Attention"
+                                    value={summaryStats.outOfRangeCount}
+                                    sublabel="Outside reference range"
+                                    icon={<AlertTriangle className="w-4 h-4" />}
+                                    tone={summaryStats.outOfRangeCount > 0 ? 'ember' : 'default'}
+                                />
+                                <StatTile
+                                    label="Last Lab Draw"
+                                    value={summaryStats.lastDraw}
+                                    sublabel={`${summaryStats.genotypeCount} DNA markers`}
+                                    icon={<Activity className="w-4 h-4" />}
+                                />
                             </div>
 
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                                 {/* Left: Latest Marker Readings */}
-                                <div className="lg:col-span-2 space-y-4">
-                                    <div className="p-6 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-4">
-                                        <div className="flex items-center justify-between">
-                                            <h2 className="text-sm font-semibold text-[#7B1928]">
-                                                Latest Marker Summary
-                                            </h2>
+                                <div className="lg:col-span-2">
+                                    <SectionCard
+                                        title="Latest Marker Summary"
+                                        action={
                                             <button
+                                                type="button"
                                                 onClick={() => setActiveTab('biomarkers')}
                                                 className="text-xs font-semibold text-[#1B6B78] hover:text-[#7B1928] transition-colors cursor-pointer"
                                             >
                                                 View all charts
                                             </button>
-                                        </div>
-
+                                        }
+                                    >
                                         {latestByMarker.length === 0 ? (
-                                            <div className="py-10 text-center space-y-3 border border-dashed border-[#7B1928]/20 rounded-xl p-6 bg-[#F8ECE1]/60">
-                                                <Droplet className="w-8 h-8 text-[#1B6B78] mx-auto" />
-                                                <h3 className="text-sm font-semibold text-[#7B1928]">
-                                                    No Lab Results Logged Yet
-                                                </h3>
-                                                <p className="text-xs text-[#8B313C] max-w-md mx-auto">
-                                                    Log bloodwork readings manually or upload a photo of your lab report to start tracking biomarkers over time.
-                                                </p>
-                                            </div>
+                                            <EmptyState
+                                                icon={<Droplet className="w-5 h-5 text-[#1B6B78]" />}
+                                                title="No Lab Results Logged Yet"
+                                                description="Log bloodwork readings manually or upload a photo of your lab report to start tracking biomarkers over time."
+                                                action={
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        onClick={openLogBiomarkerModal}
+                                                        className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1]"
+                                                    >
+                                                        Log Result
+                                                    </Button>
+                                                }
+                                            />
                                         ) : (
                                             <div className="space-y-3">
                                                 {latestByMarker.map(({ name, latest, evaluation }) => {
@@ -571,7 +695,8 @@ export default function LabsPage() {
                                                                     </span>
                                                                 </div>
                                                                 <p className="text-xs text-[#8B313C]">
-                                                                    Reference: {ref.range} {ref.unit} • Logged {formatSafeDate(latest.record_date)}
+                                                                    Reference: {ref.range} {ref.unit} &bull; Logged{' '}
+                                                                    {formatSafeDate(latest.record_date)}
                                                                 </p>
                                                             </div>
 
@@ -600,94 +725,92 @@ export default function LabsPage() {
                                                 })}
                                             </div>
                                         )}
-                                    </div>
+                                    </SectionCard>
                                 </div>
 
                                 {/* Right: Upload Lab Report Image */}
-                                <div className="space-y-4">
-                                    <div className="p-6 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-4">
-                                        <div>
-                                            <h2 className="text-sm font-semibold text-[#7B1928]">Import Lab Report Image</h2>
-                                            <p className="text-xs text-[#8B313C] mt-1">
-                                                Upload a clear PNG, JPEG, or WebP photo/screenshot to extract values for review.
-                                            </p>
-                                        </div>
+                                <div>
+                                    <SectionCard
+                                        title="Import Lab Report Image"
+                                        subtitle="Upload a clear PNG, JPEG, or WebP photo/screenshot to extract values for review."
+                                    >
+                                        <div className="space-y-4">
+                                            <div
+                                                onDragEnter={handleDrag}
+                                                onDragOver={handleDrag}
+                                                onDragLeave={handleDrag}
+                                                onDrop={handleDrop}
+                                                className={cn(
+                                                    'relative border border-dashed rounded-2xl p-6 text-center transition-colors flex flex-col items-center justify-center min-h-[160px] bg-[#F8ECE1]/70',
+                                                    dragActive
+                                                        ? 'border-[#1B6B78] bg-[#E5F9FC]/70'
+                                                        : 'border-[#7B1928]/30 hover:border-[#7B1928]/55'
+                                                )}
+                                            >
+                                                <input
+                                                    type="file"
+                                                    id="file-upload"
+                                                    className="hidden"
+                                                    onChange={handleFileChange}
+                                                    accept="image/png,image/jpeg,image/webp"
+                                                />
 
-                                        <div
-                                            onDragEnter={handleDrag}
-                                            onDragOver={handleDrag}
-                                            onDragLeave={handleDrag}
-                                            onDrop={handleDrop}
-                                            className={cn(
-                                                'relative border border-dashed rounded-2xl p-6 text-center transition-colors flex flex-col items-center justify-center min-h-[160px] bg-[#F8ECE1]/70',
-                                                dragActive
-                                                    ? 'border-[#1B6B78] bg-[#E5F9FC]/70'
-                                                    : 'border-[#7B1928]/30 hover:border-[#7B1928]/55'
-                                            )}
-                                        >
-                                            <input
-                                                type="file"
-                                                id="file-upload"
-                                                className="hidden"
-                                                onChange={handleFileChange}
-                                                accept="image/png,image/jpeg,image/webp"
-                                            />
-
-                                            {uploadingFile ? (
-                                                <div className="space-y-2">
-                                                    <Loader2 className="w-7 h-7 text-[#7B1928] animate-spin mx-auto" />
-                                                    <p className="text-xs font-medium text-[#7B1928]">
-                                                        Reading lab image...
-                                                    </p>
-                                                </div>
-                                            ) : (
-                                                <label htmlFor="file-upload" className="cursor-pointer space-y-2">
-                                                    <UploadCloud className="w-8 h-8 text-[#7B1928] mx-auto" />
-                                                    <div>
-                                                        <span className="text-xs font-semibold text-[#7B1928] block">
-                                                            Drop PNG, JPEG, or WebP image
-                                                        </span>
-                                                        <span className="text-[11px] text-[#8B313C] block mt-1">
-                                                            or click to browse files
-                                                        </span>
+                                                {uploadingFile ? (
+                                                    <div className="space-y-2">
+                                                        <Loader2 className="w-7 h-7 text-[#7B1928] animate-spin mx-auto" />
+                                                        <p className="text-xs font-medium text-[#7B1928]">
+                                                            Reading lab image...
+                                                        </p>
                                                     </div>
-                                                </label>
+                                                ) : (
+                                                    <label htmlFor="file-upload" className="cursor-pointer space-y-2">
+                                                        <UploadCloud className="w-8 h-8 text-[#7B1928] mx-auto" />
+                                                        <div>
+                                                            <span className="text-xs font-semibold text-[#7B1928] block">
+                                                                Drop PNG, JPEG, or WebP image
+                                                            </span>
+                                                            <span className="text-[11px] text-[#8B313C] block mt-1">
+                                                                or click to browse files (max 5 MB)
+                                                            </span>
+                                                        </div>
+                                                    </label>
+                                                )}
+                                            </div>
+
+                                            {uploadError && (
+                                                <div className="p-3 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-medium text-[#A82117]">
+                                                    {uploadError}
+                                                </div>
                                             )}
                                         </div>
-
-                                        {uploadError && (
-                                            <div className="p-3 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-medium text-[#A82117]">
-                                                {uploadError}
-                                            </div>
-                                        )}
-                                    </div>
+                                    </SectionCard>
                                 </div>
                             </div>
                         </div>
                     )}
 
                     {activeTab === 'biomarkers' && (
-                        <div className="space-y-6">
-                            <div className="w-full flex justify-between items-end pb-4 border-b border-[#7B1928]/14">
-                                <div>
-                                    <h2 className="text-lg font-bold text-[#7B1928]">Biomarker History</h2>
-                                    <p className="text-[#8B313C] text-xs mt-0.5">
-                                        Track specific panel metrics over time
-                                    </p>
-                                </div>
-                            </div>
-
+                        <SectionCard
+                            title="Biomarker History"
+                            subtitle="Track specific panel metrics, reference bounds, and trends over time."
+                            icon={<Activity className="w-4 h-4 text-[#1B6B78]" />}
+                        >
                             {Object.keys(groupedBiomarkers).length === 0 ? (
-                                <div className="w-full bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl p-8 flex flex-col items-center justify-center text-center shadow-xs">
-                                    <div className="w-14 h-14 bg-[#E5F9FC] rounded-full flex items-center justify-center mb-4 border border-[#1B6B78]/25">
-                                        <Droplet className="w-7 h-7 text-[#1B6B78]" />
-                                    </div>
-                                    <h3 className="text-base font-bold text-[#7B1928] mb-2">No Lab Records Yet</h3>
-                                    <p className="text-[#8B313C] text-xs mb-6 max-w-xs leading-relaxed">
-                                        Log blood panel biomarkers (such as Vitamin D, Ferritin, or Lipids) to monitor trends over time.
-                                    </p>
-                                    <LogBiomarkerDialog onSuccess={fetchData} />
-                                </div>
+                                <EmptyState
+                                    icon={<Droplet className="w-5 h-5 text-[#1B6B78]" />}
+                                    title="No Lab Records Yet"
+                                    description="Log blood panel biomarkers (such as Vitamin D, Ferritin, or Lipids) to monitor trends over time."
+                                    action={
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={openLogBiomarkerModal}
+                                            className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1]"
+                                        >
+                                            Log Result
+                                        </Button>
+                                    }
+                                />
                             ) : (
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     {Object.entries(groupedBiomarkers).map(([name, history]) => {
@@ -695,151 +818,49 @@ export default function LabsPage() {
                                         const latestVal = Number(latest?.value ?? 0)
                                         const safeLatestVal = Number.isFinite(latestVal) ? latestVal : 0
                                         const rangeInfo = getReferenceRange(name)
+                                        const evaluation = evaluateMarkerStatus(name, safeLatestVal)
                                         const currentRange = timeRanges[name] || 'ALL'
 
-                                        const differenceMetrics = (() => {
-                                            if (history.length < 2) return null
-                                            const prev = Number(history[1]?.value)
-                                            if (!Number.isFinite(prev) || prev === 0) return null
-                                            const diff = safeLatestVal - prev
-                                            const percent = Math.round((diff / prev) * 100)
-                                            return { diff, percent }
-                                        })()
-
                                         return (
-                                            <div
+                                            <BiomarkerCard
                                                 key={name}
-                                                className="bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl p-6 flex flex-col justify-between min-h-[320px] min-w-0 shadow-xs"
-                                            >
-                                                <div>
-                                                    <div className="flex justify-between items-start mb-4 gap-3">
-                                                        <div className="flex items-center space-x-3 min-w-0">
-                                                            <div className="w-10 h-10 bg-[#E5F9FC] rounded-xl flex items-center justify-center border border-[#1B6B78]/20 shrink-0">
-                                                                <Activity className="w-5 h-5 text-[#1B6B78]" />
-                                                            </div>
-                                                            <div className="min-w-0">
-                                                                <h3 className="font-bold text-[#7B1928] text-sm truncate">{name}</h3>
-                                                                <span className="text-[11px] text-[#8B313C] block mt-0.5">
-                                                                    Last logged: {formatSafeDate(latest?.record_date)}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="flex flex-col items-end shrink-0">
-                                                            <div className="flex items-baseline space-x-1 bg-[#E5F9FC] border border-[#1B6B78]/25 px-3 py-1 rounded-xl">
-                                                                <span className="text-lg font-bold text-[#7B1928] leading-none">
-                                                                    {safeLatestVal}
-                                                                </span>
-                                                                <span className="text-[11px] font-semibold text-[#1B6B78]">
-                                                                    {latest?.unit || rangeInfo.unit}
-                                                                </span>
-                                                            </div>
-
-                                                            {differenceMetrics && (
-                                                                <span
-                                                                    className={cn(
-                                                                        'text-[11px] font-semibold mt-1.5 flex items-center space-x-0.5',
-                                                                        differenceMetrics.diff >= 0 ? 'text-[#1B6B78]' : 'text-[#A82117]'
-                                                                    )}
-                                                                >
-                                                                    {differenceMetrics.diff >= 0 ? (
-                                                                        <ArrowUpRight className="w-3 h-3" />
-                                                                    ) : (
-                                                                        <ArrowDownRight className="w-3 h-3" />
-                                                                    )}
-                                                                    <span>{Math.abs(differenceMetrics.percent)}% vs prev</span>
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="grid grid-cols-2 gap-4 py-2.5 border-y border-[#7B1928]/12 text-xs mb-3">
-                                                        <div>
-                                                            <span className="text-[11px] text-[#8B313C] block">Reference Range</span>
-                                                            <span className="text-[#7B1928] font-semibold font-mono">
-                                                                {rangeInfo.range} {rangeInfo.unit}
-                                                            </span>
-                                                        </div>
-                                                        <div>
-                                                            <span className="text-[11px] text-[#8B313C] block">Previous Value</span>
-                                                            <span className="text-[#7B1928] font-mono">
-                                                                {history[1] ? `${history[1].value} ${history[1].unit}` : 'None'}
-                                                            </span>
-                                                        </div>
-                                                    </div>
-
-                                                    <p className="text-xs text-[#8B313C] leading-normal mb-4">{rangeInfo.desc}</p>
-                                                </div>
-
-                                                <div className="space-y-3">
-                                                    <div className="flex justify-between items-center text-xs text-[#8B313C]">
-                                                        <span className="font-medium">History</span>
-                                                        <div className="flex bg-[#F8ECE1] border border-[#7B1928]/16 p-0.5 rounded-lg">
-                                                            {(['W', 'M', 'Q', 'Y', 'ALL'] as const).map((scale) => (
-                                                                <button
-                                                                    key={scale}
-                                                                    onClick={() =>
-                                                                        setTimeRanges((prev) => ({ ...prev, [name]: scale }))
-                                                                    }
-                                                                    className={cn(
-                                                                        'px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer transition-colors',
-                                                                        currentRange === scale
-                                                                            ? 'bg-[#7B1928] text-[#F8ECE1]'
-                                                                            : 'text-[#8B313C] hover:text-[#7B1928]'
-                                                                    )}
-                                                                >
-                                                                    {scale}
-                                                                </button>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="w-full h-32 min-w-0">
-                                                        <BiomarkerChart data={history} timeRange={currentRange} />
-                                                    </div>
-                                                </div>
-                                            </div>
+                                                name={name}
+                                                history={history}
+                                                rangeInfo={rangeInfo}
+                                                evaluation={evaluation}
+                                                formattedLatestDate={formatSafeDate(latest?.record_date)}
+                                                timeRange={currentRange}
+                                                onTimeRangeChange={(scale) =>
+                                                    setTimeRanges((prev) => ({ ...prev, [name]: scale }))
+                                                }
+                                            />
                                         )
                                     })}
                                 </div>
                             )}
-                        </div>
+                        </SectionCard>
                     )}
 
                     {activeTab === 'genetics' && (
-                        <div className="space-y-6">
-                            <div className="w-full flex flex-wrap gap-3 justify-between items-end pb-4 border-b border-[#7B1928]/14">
-                                <div>
-                                    <h2 className="text-lg font-bold text-[#7B1928]">Genetics</h2>
-                                    <p className="text-[#8B313C] text-xs mt-0.5">
-                                        Keep track of genetic markers relevant to nutrition and supplementation.
-                                    </p>
-                                </div>
-                                {userId && <GenotypeLogger userId={userId} onUpdate={fetchData} />}
-                            </div>
-
+                        <SectionCard
+                            title="Genetics"
+                            subtitle="Keep track of genetic markers relevant to nutrition and supplementation."
+                            icon={<Dna className="w-4 h-4 text-[#1B6B78]" />}
+                            action={userId ? <GenotypeLogger userId={userId} onUpdate={fetchData} /> : undefined}
+                        >
                             {genotypes.length === 0 ? (
-                                <div className="w-full bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl p-8 flex flex-col md:flex-row items-center gap-6 shadow-xs">
-                                    <div className="w-16 h-16 bg-[#E5F9FC] rounded-2xl flex items-center justify-center border border-[#1B6B78]/25 shrink-0">
-                                        <Dna className="w-8 h-8 text-[#1B6B78]" />
-                                    </div>
-
-                                    <div className="space-y-2 max-w-lg">
-                                        <h3 className="text-base font-bold text-[#7B1928]">No DNA Markers Logged</h3>
-                                        <p className="text-xs text-[#8B313C] leading-relaxed">
-                                            Record variants such as MTHFR, COMT, or APOE4 alongside your bloodwork for context when reviewing your supplement stack.
-                                        </p>
-                                        <div className="pt-2">
-                                            {userId && <GenotypeLogger userId={userId} onUpdate={fetchData} />}
-                                        </div>
-                                    </div>
-                                </div>
+                                <EmptyState
+                                    icon={<Dna className="w-5 h-5 text-[#1B6B78]" />}
+                                    title="No DNA Markers Logged"
+                                    description="Record variants such as MTHFR, COMT, or APOE4 alongside your bloodwork for context when reviewing your supplement stack."
+                                    action={userId ? <GenotypeLogger userId={userId} onUpdate={fetchData} /> : undefined}
+                                />
                             ) : (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                     {genotypes.map((g) => (
                                         <div
                                             key={g.id}
-                                            className="bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl p-5 relative group hover:border-[#7B1928]/30 transition-colors flex flex-col justify-between shadow-xs"
+                                            className="bg-[#F8ECE1] border border-[#7B1928]/14 rounded-2xl p-5 relative group hover:border-[#7B1928]/30 transition-colors flex flex-col justify-between"
                                         >
                                             <button
                                                 type="button"
@@ -860,9 +881,7 @@ export default function LabsPage() {
                                                     {g.status}
                                                 </div>
 
-                                                {g.notes && (
-                                                    <p className="text-xs text-[#8B313C]">{g.notes}</p>
-                                                )}
+                                                {g.notes && <p className="text-xs text-[#8B313C]">{g.notes}</p>}
                                             </div>
 
                                             <div className="mt-5 border-t border-[#7B1928]/12 pt-3 text-xs text-[#8B313C]">
@@ -881,19 +900,24 @@ export default function LabsPage() {
                                     ))}
                                 </div>
                             )}
-                        </div>
+                        </SectionCard>
                     )}
                 </>
             )}
 
-            {/* Extracted Biomarker Preview Dialog */}
+            {/* Extracted Biomarker Preview Dialog (Preserved Review Step with Validation) */}
             {showUploadPreview && uploadedData && (
                 <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center p-4 bg-[#3D0B13]/45 backdrop-blur-xs">
-                    <div className="w-full max-w-md bg-[#FBF5EE] border border-[#7B1928]/20 rounded-2xl p-6 shadow-2xl shadow-[#3D0B13]/20 text-[#7B1928]">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Review extracted lab markers"
+                        className="w-full max-w-lg bg-[#FBF5EE] border border-[#7B1928]/20 rounded-2xl p-6 shadow-2xl shadow-[#3D0B13]/20 text-[#7B1928]"
+                    >
                         <div className="flex justify-between items-center border-b border-[#7B1928]/14 pb-3 mb-4">
                             <div className="flex items-center space-x-2">
                                 <FileText className="w-5 h-5 text-[#1B6B78]" />
-                                <h3 className="font-bold text-[#7B1928] text-sm">Extracted Lab Markers</h3>
+                                <h3 className="font-bold text-[#7B1928] text-sm">Review Extracted Lab Markers</h3>
                             </div>
                             <button
                                 type="button"
@@ -905,26 +929,78 @@ export default function LabsPage() {
                             </button>
                         </div>
 
-                        <p className="text-xs text-[#8B313C] mb-4">
-                            Review the values extracted from <strong className="text-[#7B1928]">{uploadedData.fileName}</strong> before importing:
+                        <p className="text-xs text-[#8B313C] mb-3">
+                            Verify and edit the values extracted from{' '}
+                            <strong className="text-[#7B1928]">{uploadedData.fileName}</strong> before importing:
                         </p>
 
-                        <div className="space-y-2 mb-6 max-h-60 overflow-y-auto">
+                        <div className="space-y-2.5 mb-4 max-h-64 overflow-y-auto pr-1">
                             {uploadedData.biomarkers.map((b, idx) => (
                                 <div
                                     key={idx}
-                                    className="p-3 bg-[#F8ECE1] border border-[#7B1928]/12 rounded-xl flex justify-between items-center text-xs"
+                                    className="p-3 bg-[#F8ECE1] border border-[#7B1928]/14 rounded-xl space-y-2 text-xs"
                                 >
-                                    <div>
-                                        <span className="font-semibold text-[#7B1928] block">{b.name}</span>
-                                        <span className="text-[11px] text-[#8B313C]">{b.date}</span>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <input
+                                            type="text"
+                                            aria-label={`Marker ${idx + 1} name`}
+                                            value={b.name}
+                                            onChange={(e) =>
+                                                updatePreviewMarker(idx, { name: e.target.value })
+                                            }
+                                            className="flex-1 bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1 text-xs font-semibold text-[#7B1928] focus:outline-none focus:border-[#CF2D20]"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => removePreviewMarker(idx)}
+                                            aria-label={`Remove ${b.name}`}
+                                            className="p-1 text-[#8B313C] hover:text-[#A82117] cursor-pointer"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
                                     </div>
-                                    <span className="font-bold text-[#1B6B78] font-mono">
-                                        {b.value} {b.unit}
-                                    </span>
+                                    <div className="grid grid-cols-3 gap-2">
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            aria-label={`Marker ${idx + 1} value`}
+                                            value={Number.isFinite(b.value) ? b.value : ''}
+                                            onChange={(e) =>
+                                                updatePreviewMarker(idx, {
+                                                    value: parseFloat(e.target.value),
+                                                })
+                                            }
+                                            className="bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-[#1B6B78] focus:outline-none focus:border-[#CF2D20]"
+                                        />
+                                        <input
+                                            type="text"
+                                            aria-label={`Marker ${idx + 1} unit`}
+                                            value={b.unit}
+                                            onChange={(e) =>
+                                                updatePreviewMarker(idx, { unit: e.target.value })
+                                            }
+                                            className="bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1 text-xs text-[#7B1928] focus:outline-none focus:border-[#CF2D20]"
+                                        />
+                                        <input
+                                            type="date"
+                                            aria-label={`Marker ${idx + 1} date`}
+                                            value={b.date}
+                                            onChange={(e) =>
+                                                updatePreviewMarker(idx, { date: e.target.value })
+                                            }
+                                            className="bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2 py-1 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none focus:border-[#CF2D20]"
+                                        />
+                                    </div>
                                 </div>
                             ))}
                         </div>
+
+                        {previewError && (
+                            <div className="mb-4 p-2.5 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-semibold text-[#A82117]">
+                                {previewError}
+                            </div>
+                        )}
 
                         <div className="flex space-x-3">
                             <button
@@ -937,14 +1013,15 @@ export default function LabsPage() {
                             <button
                                 type="button"
                                 onClick={saveExtractedBiomarkers}
-                                className="flex-1 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] h-10 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                                disabled={isImportingPreview}
+                                className="flex-1 bg-[#7B1928] hover:bg-[#54101B] disabled:opacity-50 text-[#F8ECE1] h-10 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                             >
-                                Import Markers
+                                {isImportingPreview ? 'Importing...' : 'Import Markers'}
                             </button>
                         </div>
                     </div>
                 </div>
             )}
-        </div>
+        </PageContainer>
     )
 }

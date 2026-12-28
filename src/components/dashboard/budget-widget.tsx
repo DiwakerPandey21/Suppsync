@@ -1,6 +1,9 @@
 'use client'
 
+import Link from 'next/link'
 import { DollarSign, TrendingDown } from 'lucide-react'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Button } from '@/components/ui/button'
 
 export type BudgetItem = {
     name: string
@@ -14,16 +17,31 @@ interface BudgetWidgetProps {
 }
 
 export function BudgetWidget({ items }: BudgetWidgetProps) {
-    if (!items || items.length === 0) return null
+    const safeItems = Array.isArray(items)
+        ? items.filter(
+              (item) =>
+                  item &&
+                  Number.isFinite(item.costPerServing) &&
+                  item.costPerServing >= 0 &&
+                  Number.isFinite(item.servingsRemaining)
+          )
+        : []
 
-    const safeItems = items.filter(
-        (item) =>
-            item &&
-            Number.isFinite(item.costPerServing) &&
-            item.costPerServing >= 0 &&
-            Number.isFinite(item.servingsRemaining)
-    )
-    if (safeItems.length === 0) return null
+    if (safeItems.length === 0) {
+        return (
+            <EmptyState
+                className="rounded-3xl py-8 px-5"
+                icon={<DollarSign className="w-5 h-5 text-[#7B1928]" />}
+                title="Stack Budget Estimator"
+                description="Add bottle price and capacity in Library -> Inventory to estimate monthly and daily stack costs."
+                action={
+                    <Button asChild variant="outline" size="sm">
+                        <Link href="/library">Open Library Inventory</Link>
+                    </Button>
+                }
+            />
+        )
+    }
 
     const totalDailyCost = safeItems.reduce((sum, item) => sum + item.costPerServing, 0)
     const monthlyCost = totalDailyCost * 30

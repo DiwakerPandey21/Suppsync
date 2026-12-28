@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import { Users, Plus, KeyRound, Loader2, Trophy, X, ClipboardCheck, ClipboardCopy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 import { cn } from '@/lib/utils'
 
 type Squad = {
@@ -209,11 +210,14 @@ export function SquadsTab() {
             <div className="flex items-center justify-between pb-2 border-b border-[#7B1928]/12">
                 <div className="flex items-center space-x-2">
                     <Users className="w-4 h-4 text-[#1B6B78]" />
-                    <h3 className="text-sm font-semibold text-[#7B1928]">Squads</h3>
+                    <h3 className="text-sm font-semibold text-[#7B1928]">
+                        Squads ({squads.length})
+                    </h3>
                 </div>
                 {view === 'list' && (
                     <div className="flex space-x-2.5">
                         <button
+                            type="button"
                             onClick={() => {
                                 setView('create')
                                 setErrorMsg('')
@@ -224,6 +228,7 @@ export function SquadsTab() {
                             <span>Create</span>
                         </button>
                         <button
+                            type="button"
                             onClick={() => {
                                 setView('join')
                                 setErrorMsg('')
@@ -241,6 +246,7 @@ export function SquadsTab() {
                 <div className="space-y-4">
                     <div className="flex justify-between items-center">
                         <button
+                            type="button"
                             onClick={() => setView('list')}
                             className="text-xs font-medium text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
                         >
@@ -257,6 +263,7 @@ export function SquadsTab() {
                                 )}
                             </div>
                             <button
+                                type="button"
                                 onClick={() => copyInviteCode(activeSquad.invite_code || '')}
                                 className="bg-[#FBF5EE] border border-[#7B1928]/20 p-2 rounded-xl text-center flex flex-col items-center justify-center min-w-[70px] cursor-pointer shrink-0"
                             >
@@ -323,6 +330,7 @@ export function SquadsTab() {
                     <div className="flex justify-between items-center">
                         <h4 className="text-xs font-semibold text-[#7B1928]">Create Squad</h4>
                         <button
+                            type="button"
                             onClick={() => setView('list')}
                             className="text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
                             aria-label="Close"
@@ -348,6 +356,7 @@ export function SquadsTab() {
                         </p>
                     )}
                     <Button
+                        type="button"
                         onClick={createSquad}
                         disabled={isSaving || !newSquadName.trim()}
                         className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs h-9 rounded-xl cursor-pointer"
@@ -362,6 +371,7 @@ export function SquadsTab() {
                     <div className="flex justify-between items-center">
                         <h4 className="text-xs font-semibold text-[#7B1928]">Join Squad</h4>
                         <button
+                            type="button"
                             onClick={() => setView('list')}
                             className="text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
                             aria-label="Close"
@@ -378,6 +388,7 @@ export function SquadsTab() {
                     />
                     {errorMsg && <p className="text-xs text-[#A82117] text-center font-medium">{errorMsg}</p>}
                     <Button
+                        type="button"
                         onClick={joinSquad}
                         disabled={isSaving || joinCode.length < 6}
                         className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs h-9 rounded-xl cursor-pointer"
@@ -394,10 +405,26 @@ export function SquadsTab() {
                             <Loader2 className="w-5 h-5 animate-spin text-[#7B1928]" />
                         </div>
                     ) : squads.length === 0 ? (
-                        <div className="text-center py-8 border border-[#7B1928]/12 bg-[#F8ECE1] rounded-2xl">
-                            <Users className="w-8 h-8 text-[#8B313C] mx-auto mb-2" />
-                            <p className="text-xs text-[#8B313C]">You haven&apos;t joined any squads yet.</p>
-                        </div>
+                        <EmptyState
+                            icon={<Users className="w-5 h-5" />}
+                            title="No squads yet"
+                            description="Create a squad to compare streaks and weekly XP with training partners."
+                            className="px-4 py-6 shadow-none bg-[#F8ECE1]/70"
+                            action={
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={() => {
+                                        setView('create')
+                                        setErrorMsg('')
+                                    }}
+                                    className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs"
+                                >
+                                    <Plus className="w-3.5 h-3.5 mr-1" />
+                                    Create Squad
+                                </Button>
+                            }
+                        />
                     ) : (
                         squads.map((squad) => (
                             <div

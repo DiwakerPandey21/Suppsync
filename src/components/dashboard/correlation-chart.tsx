@@ -12,6 +12,7 @@ import {
     Bar
 } from 'recharts'
 import { Activity } from 'lucide-react'
+import { EmptyState } from '@/components/ui/empty-state'
 
 export type CorrelationData = {
     date: string
@@ -29,7 +30,24 @@ const emptySubscribe = () => () => {}
 export function CorrelationChart({ data }: CorrelationChartProps) {
     const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
-    if (!Array.isArray(data) || data.length === 0) return null
+    const safeData = Array.isArray(data) ? data : []
+    const adherenceDaysCount = safeData.filter(
+        (d) => d && typeof d.adherence === 'number' && Number.isFinite(d.adherence) && d.adherence > 0
+    ).length
+    const checkInDaysCount = safeData.filter(
+        (d) => d && typeof d.energy === 'number' && Number.isFinite(d.energy) && d.energy > 0
+    ).length
+
+    if (safeData.length === 0 || adherenceDaysCount < 2 || checkInDaysCount < 2) {
+        return (
+            <EmptyState
+                className="rounded-3xl py-8 px-5"
+                icon={<Activity className="w-5 h-5 text-[#7B1928]" />}
+                title="Adherence vs. Wellness Trends"
+                description="Log at least 2 days of doses and Daily Check-Ins (Energy, Focus, Sleep) to plot adherence vs. wellness trends."
+            />
+        )
+    }
 
     if (!isClient) {
         return (
@@ -66,7 +84,7 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
 
                 <div className="w-full h-48 min-w-0">
                     <ResponsiveContainer width="100%" height={192} minWidth={0}>
-                        <ComposedChart data={data} margin={{ top: 10, right: 0, left: -25, bottom: 0 }}>
+                        <ComposedChart data={safeData} margin={{ top: 10, right: 0, left: -25, bottom: 0 }}>
                             <CartesianGrid strokeDasharray="3 3" stroke="rgba(123, 25, 40, 0.14)" vertical={false} />
                             <XAxis
                                 dataKey="displayDate"

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import { Trophy, Users, Clock, Plus, X, Loader2, Check, History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
 import { cn } from '@/lib/utils'
 import { getLocalDateString } from '@/lib/stats-helpers'
 
@@ -262,10 +263,26 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
                     <Loader2 className="w-6 h-6 animate-spin text-[#7B1928]" />
                 </div>
             ) : challenges.length === 0 ? (
-                <div className="text-center py-8 border border-[#7B1928]/12 bg-[#F8ECE1] rounded-2xl">
-                    <Trophy className="w-8 h-8 text-[#8B313C] mx-auto mb-2" />
-                    <p className="text-xs text-[#8B313C]">No active challenges right now.</p>
-                </div>
+                <EmptyState
+                    icon={<Trophy className="w-5 h-5" />}
+                    title="No active challenges"
+                    description="Start a consistency challenge to stay accountable with friends and squads."
+                    className="px-4 py-6 shadow-none bg-[#F8ECE1]/70"
+                    action={
+                        <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => {
+                                setShowCreate(true)
+                                setErrorMsg('')
+                            }}
+                            className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs"
+                        >
+                            <Plus className="w-3.5 h-3.5 mr-1" />
+                            Create Challenge
+                        </Button>
+                    }
+                />
             ) : (
                 <div className="grid grid-cols-1 gap-3">
                     {challenges.map((c) => {

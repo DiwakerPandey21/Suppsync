@@ -13,7 +13,6 @@ import {
     Smartphone,
     Download,
     Upload,
-    ShieldCheck,
     Lock,
     Shield,
     FlaskConical,
@@ -37,9 +36,16 @@ import {
     Zap,
     Footprints,
     Droplets,
+    Wrench,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import { PageContainer } from '@/components/ui/page-container'
+import { PageHeader } from '@/components/ui/page-header'
+import { SectionCard } from '@/components/ui/section-card'
+import { StatTile } from '@/components/ui/stat-tile'
+import { EmptyState } from '@/components/ui/empty-state'
+import { Button } from '@/components/ui/button'
 import { ensureUserProfile, resolveProfileIdentity } from '@/lib/profile-helpers'
 import { syncUserStatsToProfileAndLeaderboard } from '@/lib/stats-helpers'
 
@@ -58,7 +64,7 @@ import {
 
 const ACCENT_COLORS = [
     { name: 'Wine', class: 'text-[#7B1928]', color: '#7B1928' },
-    { name: 'Ember', class: 'text-[#CF2D20]', color: '#CF2D20' },
+    { name: 'Ember', class: 'text-[#A82117]', color: '#CF2D20' },
     { name: 'DeepEmber', class: 'text-[#A82117]', color: '#A82117' },
     { name: 'GlacierTeal', class: 'text-[#1B6B78]', color: '#1B6B78' },
     { name: 'BlushDeep', class: 'text-[#9E5847]', color: '#9E5847' },
@@ -156,7 +162,9 @@ export default function SettingsPage() {
     const [publicProfile, setPublicProfile] = useState(false)
 
     // Labs Preferences
-    const [referenceRangeStyle, setReferenceRangeStyle] = useState<'Standard Clinical' | 'Optimal Range'>('Optimal Range')
+    const [referenceRangeStyle, setReferenceRangeStyle] = useState<'Standard Clinical' | 'Optimal Range'>(
+        'Optimal Range'
+    )
 
     // Export & Feedback
     const [isExporting, setIsExporting] = useState<string | null>(null)
@@ -165,7 +173,6 @@ export default function SettingsPage() {
     const [dangerZoneAction, setDangerZoneAction] = useState<'reset' | 'clear_cache' | null>(null)
 
     const searchInputRef = useRef<HTMLInputElement>(null)
-    const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({})
 
     // Wearables state
     const [activeDevices, setActiveDevices] = useState<WearableDevice[]>(() => getDeviceCatalog())
@@ -229,36 +236,7 @@ export default function SettingsPage() {
                 setFontScale(parsedFont)
             }
         }
-
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-                e.preventDefault()
-                searchInputRef.current?.focus()
-            }
-        }
-        window.addEventListener('keydown', handleKeyDown)
-        return () => window.removeEventListener('keydown', handleKeyDown)
     }, [supabase, checkPushSubscription])
-
-    useEffect(() => {
-        if (!isMounted) return
-        const handleScroll = () => {
-            const scrollPos = window.scrollY + 160
-            for (const key of Object.keys(sectionRefs.current)) {
-                const el = sectionRefs.current[key]
-                if (el) {
-                    const top = el.offsetTop
-                    const height = el.offsetHeight
-                    if (scrollPos >= top && scrollPos < top + height) {
-                        setActiveSection(key)
-                        break
-                    }
-                }
-            }
-        }
-        window.addEventListener('scroll', handleScroll)
-        return () => window.removeEventListener('scroll', handleScroll)
-    }, [isMounted])
 
     const persistLocalAppearance = useCallback((nextAccent: string, nextFont: number) => {
         setSaveStatus('saving')
@@ -404,7 +382,10 @@ export default function SettingsPage() {
                 csvContent =
                     'Date,Energy,Focus,Sleep\n' +
                     rows
-                        .map((s) => `${s.record_date},${s.energy_score ?? ''},${s.focus_score ?? ''},${s.sleep_score ?? ''}`)
+                        .map(
+                            (s) =>
+                                `${s.record_date},${s.energy_score ?? ''},${s.focus_score ?? ''},${s.sleep_score ?? ''}`
+                        )
                         .join('\n')
             }
 
@@ -516,11 +497,6 @@ export default function SettingsPage() {
             }
         }
         reader.readAsText(file)
-    }
-
-    const scrollToSection = (id: string) => {
-        setActiveSection(id)
-        sectionRefs.current[id]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
 
     const handleConnectDevice = async (device: WearableDevice) => {
@@ -695,1002 +671,1180 @@ export default function SettingsPage() {
 
     const CATEGORIES = useMemo(
         () => [
-            { id: 'account', label: 'Account Profile', icon: User, desc: 'Display profile and password' },
-            { id: 'security', label: 'Security & Session', icon: Lock, desc: 'Session status and sign out' },
-            { id: 'wearables', label: 'Connected Devices', icon: Smartphone, desc: 'Web Bluetooth and wearable catalog' },
-            { id: 'health-goals', label: 'Health & Goals', icon: Target, desc: 'Daily targets and units' },
-            { id: 'ai-settings', label: 'Assistant Settings', icon: Brain, desc: 'Coaching tone and depth' },
-            { id: 'notifications', label: 'Notifications', icon: Bell, desc: 'Push reminders and quiet hours' },
-            { id: 'privacy', label: 'Privacy', icon: Shield, desc: 'Profile visibility and data consent' },
-            { id: 'labs', label: 'Labs Preferences', icon: FlaskConical, desc: 'Reference range style' },
-            { id: 'export', label: 'Export & Backup', icon: Download, desc: 'CSV exports and JSON backups' },
-            { id: 'personalization', label: 'Appearance', icon: Palette, desc: 'Accent colors and font scale' },
-            { id: 'about', label: 'About SuppSync', icon: Info, desc: 'Legal policies and disclaimers' },
+            {
+                id: 'account',
+                label: 'Account Profile',
+                icon: User,
+                desc: 'Display profile, username, email, and password',
+                keywords: 'name username bio email password profile',
+            },
+            {
+                id: 'security',
+                label: 'Security & Session',
+                icon: Lock,
+                desc: 'Session status and sign out',
+                keywords: 'session auth logout sign out',
+            },
+            {
+                id: 'wearables',
+                label: 'Connected Devices',
+                icon: Smartphone,
+                desc: 'Web Bluetooth and wearable catalog',
+                keywords: 'bluetooth ble wearable watch ring sync',
+            },
+            {
+                id: 'health-goals',
+                label: 'Health & Goals',
+                icon: Target,
+                desc: 'Daily targets and measurement units',
+                keywords: 'sleep water metric imperial units targets',
+            },
+            {
+                id: 'ai-settings',
+                label: 'Assistant Settings',
+                icon: Brain,
+                desc: 'Coaching tone, detail level, and timing hints',
+                keywords: 'ai coach personality depth recommendations',
+            },
+            {
+                id: 'notifications',
+                label: 'Notifications',
+                icon: Bell,
+                desc: 'Push reminders and quiet hours',
+                keywords: 'push alerts dose reminders quiet hours',
+            },
+            {
+                id: 'privacy',
+                label: 'Privacy',
+                icon: Shield,
+                desc: 'Public profile visibility',
+                keywords: 'public profile url visibility',
+            },
+            {
+                id: 'labs',
+                label: 'Labs Preferences',
+                icon: FlaskConical,
+                desc: 'Reference range display style',
+                keywords: 'clinical optimal reference ranges biomarkers',
+            },
+            {
+                id: 'export',
+                label: 'Export & Backup',
+                icon: Download,
+                desc: 'CSV exports and JSON preferences backup',
+                keywords: 'csv json export download restore backup',
+            },
+            {
+                id: 'personalization',
+                label: 'Appearance',
+                icon: Palette,
+                desc: 'Accent palette and font scale',
+                keywords: 'accent color font scale size theme',
+            },
+            {
+                id: 'troubleshooting',
+                label: 'Troubleshooting',
+                icon: Wrench,
+                desc: 'Reset local preferences and clear browser cache',
+                keywords: 'reset local preferences clear cache storage troubleshooting',
+            },
+            {
+                id: 'about',
+                label: 'About SuppSync',
+                icon: Info,
+                desc: 'Legal policies and medical disclaimers',
+                keywords: 'privacy terms disclaimer legal about',
+            },
         ],
         []
     )
 
-    const filteredCategories = useMemo(() => {
-        if (!searchQuery) return CATEGORIES
+    const matchingCategories = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase()
+        if (!q) return CATEGORIES
         return CATEGORIES.filter(
             (c) =>
-                c.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                c.desc.toLowerCase().includes(searchQuery.toLowerCase())
+                c.label.toLowerCase().includes(q) ||
+                c.desc.toLowerCase().includes(q) ||
+                c.keywords.toLowerCase().includes(q)
         )
     }, [CATEGORIES, searchQuery])
 
-    const isMatched = (text: string) => {
-        if (!searchQuery) return false
-        return text.toLowerCase().includes(searchQuery.toLowerCase())
-    }
+    const sectionsToRender = useMemo(() => {
+        if (searchQuery.trim() !== '') {
+            return matchingCategories.map((c) => c.id)
+        }
+        return [activeSection]
+    }, [searchQuery, matchingCategories, activeSection])
 
     if (!isMounted) return null
 
     const accentClass = ACCENT_COLORS.find((c) => c.name === accentColor) || ACCENT_COLORS[0]
     const connectedDevices = activeDevices.filter((d) => d.connectionStatus === 'Connected')
 
+    const renderSection = (sectionId: string) => {
+        switch (sectionId) {
+            case 'account':
+                return (
+                    <SectionCard
+                        key="account"
+                        title="Account Profile"
+                        subtitle="Manage your display profile, username, and password."
+                        icon={<User className="w-4 h-4 text-[#7B1928]" />}
+                    >
+                        <div className="space-y-5">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-1.5">
+                                    <label className="text-xs text-[#8B313C] font-medium block">
+                                        Display Name
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={displayName}
+                                        onChange={(e) => setDisplayName(e.target.value)}
+                                        className="w-full bg-white border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30"
+                                        placeholder="Display name"
+                                    />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-xs text-[#8B313C] font-medium block">
+                                        Username
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={userName}
+                                        onChange={(e) => setUserName(e.target.value)}
+                                        className="w-full bg-white border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30"
+                                        placeholder="username"
+                                    />
+                                </div>
+
+                                <div className="space-y-1.5 md:col-span-2">
+                                    <label className="text-xs text-[#8B313C] font-medium block">Bio</label>
+                                    <textarea
+                                        value={userBio}
+                                        onChange={(e) => setUserBio(e.target.value)}
+                                        className="w-full bg-white border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] rounded-xl p-3 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30 min-h-[70px]"
+                                        placeholder="Training focus or goals..."
+                                    />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-xs text-[#8B313C] font-medium block">
+                                        Email Address
+                                    </label>
+                                    <input
+                                        type="email"
+                                        value={email}
+                                        disabled
+                                        className="w-full bg-[#F3DDD4]/70 border border-[rgba(123,25,40,0.35)] text-[#8B313C] rounded-xl px-3.5 py-2 text-xs cursor-not-allowed"
+                                    />
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-xs text-[#8B313C] font-medium block">
+                                        New Password (optional)
+                                    </label>
+                                    <div className="relative">
+                                        <input
+                                            type={showPassword ? 'text' : 'password'}
+                                            value={newPassword}
+                                            onChange={(e) => setNewPassword(e.target.value)}
+                                            className="w-full bg-white border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] rounded-xl pl-3.5 pr-10 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30"
+                                            placeholder="Minimum 6 characters"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
+                                            aria-label="Toggle password visibility"
+                                        >
+                                            {showPassword ? (
+                                                <EyeOff className="w-4 h-4" />
+                                            ) : (
+                                                <Eye className="w-4 h-4" />
+                                            )}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex justify-between items-center pt-3 border-t border-[#7B1928]/12 gap-3 flex-wrap">
+                                <span className="text-xs text-[#8B313C]">Member since {memberSince}</span>
+                                <button
+                                    type="button"
+                                    onClick={saveProfileData}
+                                    className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs font-semibold px-4 py-2 rounded-xl flex items-center space-x-1.5 cursor-pointer"
+                                >
+                                    <Save className="w-3.5 h-3.5" />
+                                    <span>Save Changes</span>
+                                </button>
+                            </div>
+                        </div>
+                    </SectionCard>
+                )
+
+            case 'security':
+                return (
+                    <SectionCard
+                        key="security"
+                        title="Security & Session"
+                        subtitle="Manage your current browser authentication session."
+                        icon={<Lock className="w-4 h-4 text-[#7B1928]" />}
+                    >
+                        <div className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <span className="text-xs font-semibold text-[#7B1928] block">
+                                    Current Browser Session
+                                </span>
+                                <span className="text-xs text-[#8B313C] block mt-0.5 truncate">
+                                    {email ? `Authenticated as ${email}` : 'Not currently signed in'}
+                                </span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleSignOut}
+                                disabled={isSigningOut}
+                                className="px-4 py-2 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] rounded-xl text-xs font-semibold flex items-center space-x-1.5 cursor-pointer shrink-0 w-fit"
+                            >
+                                <LogOut className="w-3.5 h-3.5" />
+                                <span>Sign Out</span>
+                            </button>
+                        </div>
+                    </SectionCard>
+                )
+
+            case 'wearables':
+                return (
+                    <SectionCard
+                        key="wearables"
+                        title="Connected Devices & Wearables"
+                        subtitle="Connect Web Bluetooth sensors or preview supported device integrations."
+                        icon={<Smartphone className="w-4 h-4 text-[#1B6B78]" />}
+                        action={
+                            <div className="flex bg-[#F8ECE1] p-1 border border-[#7B1928]/15 rounded-xl text-xs font-medium overflow-x-auto">
+                                {(['active', 'marketplace', 'metrics', 'logs'] as const).map((tab) => (
+                                    <button
+                                        type="button"
+                                        key={tab}
+                                        onClick={() => setWearablesTab(tab)}
+                                        className={cn(
+                                            'px-3 py-1 rounded-lg capitalize cursor-pointer whitespace-nowrap',
+                                            wearablesTab === tab
+                                                ? 'bg-[#7B1928] text-[#F8ECE1]'
+                                                : 'text-[#8B313C] hover:text-[#7B1928]'
+                                        )}
+                                    >
+                                        {tab === 'active'
+                                            ? `Connected (${connectedDevices.length})`
+                                            : tab === 'marketplace'
+                                            ? 'Catalog'
+                                            : tab === 'metrics'
+                                            ? 'Metrics'
+                                            : 'Logs'}
+                                    </button>
+                                ))}
+                            </div>
+                        }
+                    >
+                        {wearablesTab === 'active' && (
+                            <div>
+                                {connectedDevices.length === 0 ? (
+                                    <EmptyState
+                                        icon={<Smartphone className="w-5 h-5" />}
+                                        title="No devices connected"
+                                        description="Browse the device catalog to connect a Web Bluetooth sensor or simulator."
+                                        className="bg-[#F8ECE1]/70 shadow-none"
+                                        action={
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                onClick={() => setWearablesTab('marketplace')}
+                                                className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs"
+                                            >
+                                                Browse Catalog
+                                            </Button>
+                                        }
+                                    />
+                                ) : (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {connectedDevices.map((device) => (
+                                            <div
+                                                key={device.id}
+                                                className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl space-y-3"
+                                            >
+                                                <div className="flex justify-between items-start gap-2">
+                                                    <div>
+                                                        <span className="text-xs font-bold text-[#7B1928] block">
+                                                            {device.name}
+                                                        </span>
+                                                        <span className="text-[11px] text-[#8B313C]">
+                                                            {device.manufacturer}
+                                                        </span>
+                                                    </div>
+                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#1B6B78]/25 text-[#1B6B78] bg-[#E5F9FC]">
+                                                        Connected
+                                                    </span>
+                                                </div>
+                                                <div className="text-[11px] text-[#8B313C] flex justify-between">
+                                                    <span>Last sync: {device.lastSyncTime || 'Just now'}</span>
+                                                    <span>
+                                                        Battery:{' '}
+                                                        {device.batteryLevel ? `${device.batteryLevel}%` : '—'}
+                                                    </span>
+                                                </div>
+                                                <div className="flex space-x-2 text-xs pt-2 border-t border-[#7B1928]/12">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleDeviceSync(device)}
+                                                        className="flex-1 h-8 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold rounded-lg flex items-center justify-center space-x-1 cursor-pointer"
+                                                    >
+                                                        <RefreshCcw className="w-3 h-3" />
+                                                        <span>Sync</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleDeviceDisconnect(device)}
+                                                        className="flex-1 h-8 border border-[#7B1928]/25 hover:bg-[#F3DDD4] text-[#7B1928] font-medium rounded-lg cursor-pointer"
+                                                    >
+                                                        Disconnect
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {wearablesTab === 'marketplace' && (
+                            <div className="space-y-4">
+                                <input
+                                    type="text"
+                                    placeholder="Filter devices..."
+                                    value={marketplaceSearch}
+                                    onChange={(e) => setMarketplaceSearch(e.target.value)}
+                                    className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30"
+                                />
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                    {filteredCatalog.map((device) => (
+                                        <div
+                                            key={device.id}
+                                            className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl flex flex-col justify-between space-y-3"
+                                        >
+                                            <div>
+                                                <div className="flex justify-between items-center gap-2">
+                                                    <h3 className="text-xs font-bold text-[#7B1928]">
+                                                        {device.name}
+                                                    </h3>
+                                                    <span className="text-[10px] text-[#8B313C] font-medium">
+                                                        {device.connectionType}
+                                                    </span>
+                                                </div>
+                                                <p className="text-[11px] text-[#8B313C] mt-0.5">
+                                                    {device.manufacturer}
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleConnectDevice(device)}
+                                                className="w-full h-8 rounded-lg bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs font-semibold cursor-pointer"
+                                            >
+                                                {device.connectionStatus === 'Connected'
+                                                    ? 'Reconnect'
+                                                    : 'Connect'}
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {wearablesTab === 'metrics' && (
+                            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                                {compiledMetrics.map((m) => {
+                                    const MetricIcon = m.icon
+                                    return (
+                                        <StatTile
+                                            key={m.key}
+                                            label={m.label}
+                                            value={m.value !== '—' ? `${m.value} ${m.unit}` : '—'}
+                                            sublabel={m.source}
+                                            icon={<MetricIcon className="w-4 h-4" />}
+                                            tone={m.value !== '—' ? 'teal' : 'default'}
+                                            className="bg-[#F8ECE1]"
+                                        />
+                                    )
+                                })}
+                            </div>
+                        )}
+
+                        {wearablesTab === 'logs' && (
+                            <div className="space-y-2">
+                                {syncLogs.length === 0 ? (
+                                    <EmptyState
+                                        icon={<Activity className="w-5 h-5" />}
+                                        title="No device sync events yet"
+                                        description="Connect or sync a wearable device to view recent connection logs."
+                                        className="bg-[#F8ECE1]/70 shadow-none py-6"
+                                    />
+                                ) : (
+                                    syncLogs.map((log) => (
+                                        <div
+                                            key={log.id}
+                                            className="p-3 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl flex justify-between text-xs gap-2"
+                                        >
+                                            <div>
+                                                <span className="font-semibold text-[#7B1928]">
+                                                    {log.deviceName}
+                                                </span>
+                                                <span className="text-[#8B313C] ml-2">{log.description}</span>
+                                            </div>
+                                            <span className="text-[#8B313C] shrink-0">{log.timestamp}</span>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        )}
+                    </SectionCard>
+                )
+
+            case 'health-goals':
+                return (
+                    <SectionCard
+                        key="health-goals"
+                        title="Health & Biological Goals"
+                        subtitle="Target sleep, hydration, and display units."
+                        icon={<Target className="w-4 h-4 text-[#7B1928]" />}
+                    >
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-1.5">
+                                <label className="text-xs text-[#8B313C] font-medium block">Primary Focus</label>
+                                <select
+                                    value={preferredGoal}
+                                    onChange={(e) => setPreferredGoal(e.target.value)}
+                                    className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none"
+                                >
+                                    {[
+                                        'Strength & Recovery',
+                                        'Sleep & Stress',
+                                        'Cognitive Focus',
+                                        'General Wellness',
+                                    ].map((g) => (
+                                        <option key={g} value={g}>
+                                            {g}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <label className="text-xs text-[#8B313C] font-medium block">Units</label>
+                                <div className="grid grid-cols-2 gap-2 bg-[#F8ECE1] p-1 border border-[#7B1928]/15 rounded-xl text-xs font-medium">
+                                    <button
+                                        type="button"
+                                        onClick={() => setSystemUnits('Metric')}
+                                        className={cn(
+                                            'py-1.5 rounded-lg cursor-pointer',
+                                            systemUnits === 'Metric'
+                                                ? 'bg-[#7B1928] text-[#F8ECE1]'
+                                                : 'text-[#8B313C] hover:text-[#7B1928]'
+                                        )}
+                                    >
+                                        Metric (kg, ml)
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSystemUnits('Imperial')}
+                                        className={cn(
+                                            'py-1.5 rounded-lg cursor-pointer',
+                                            systemUnits === 'Imperial'
+                                                ? 'bg-[#7B1928] text-[#F8ECE1]'
+                                                : 'text-[#8B313C] hover:text-[#7B1928]'
+                                        )}
+                                    >
+                                        Imperial (lbs, oz)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <div className="flex justify-between text-xs text-[#8B313C]">
+                                    <span>Target Sleep</span>
+                                    <span className="font-semibold text-[#7B1928]">{targetSleepHours} hrs</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min="6.0"
+                                    max="10.0"
+                                    step="0.5"
+                                    value={targetSleepHours}
+                                    onChange={(e) => setTargetSleepHours(Number(e.target.value))}
+                                    className="w-full accent-[#7B1928] cursor-pointer"
+                                />
+                            </div>
+
+                            <div className="space-y-2">
+                                <div className="flex justify-between text-xs text-[#8B313C]">
+                                    <span>Target Water Intake</span>
+                                    <span className="font-semibold text-[#7B1928]">{targetWaterLiters} L</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min="1.5"
+                                    max="5.0"
+                                    step="0.5"
+                                    value={targetWaterLiters}
+                                    onChange={(e) => setTargetWaterLiters(Number(e.target.value))}
+                                    className="w-full accent-[#7B1928] cursor-pointer"
+                                />
+                            </div>
+                        </div>
+                    </SectionCard>
+                )
+
+            case 'ai-settings':
+                return (
+                    <SectionCard
+                        key="ai-settings"
+                        title="Assistant Preferences"
+                        subtitle="Response tone and detail level."
+                        icon={<Brain className="w-4 h-4 text-[#1B6B78]" />}
+                    >
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-1.5">
+                                <label className="text-xs text-[#8B313C] font-medium block">Response Style</label>
+                                <select
+                                    value={aiPersonality}
+                                    onChange={(e) => setAiPersonality(e.target.value)}
+                                    className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none"
+                                >
+                                    {['Direct & Concise', 'Supportive Coach', 'Analytical'].map((p) => (
+                                        <option key={p} value={p}>
+                                            {p}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <label className="text-xs text-[#8B313C] font-medium block">Detail Level</label>
+                                <select
+                                    value={aiDepth}
+                                    onChange={(e) => setAiDepth(e.target.value)}
+                                    className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none"
+                                >
+                                    {['Beginner', 'Intermediate', 'Detailed'].map((d) => (
+                                        <option key={d} value={d}>
+                                            {d}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="flex items-center justify-between md:col-span-2 border-t border-[#7B1928]/12 pt-4 gap-3">
+                                <div>
+                                    <span className="text-xs font-semibold text-[#7B1928] block">
+                                        Timing Suggestions
+                                    </span>
+                                    <span className="text-xs text-[#8B313C] block">
+                                        Suggest supplement timing adjustments based on logged routines
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setPredictiveRecommendations(!predictiveRecommendations)}
+                                    className={cn(
+                                        'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#7B1928]/25',
+                                        predictiveRecommendations ? 'bg-[#7B1928]' : 'bg-[#E7BCAD]'
+                                    )}
+                                    aria-label="Toggle timing suggestions"
+                                >
+                                    <div
+                                        className={cn(
+                                            'w-4 h-4 rounded-full bg-white transition-transform',
+                                            predictiveRecommendations ? 'translate-x-6' : 'translate-x-0'
+                                        )}
+                                    />
+                                </button>
+                            </div>
+                        </div>
+                    </SectionCard>
+                )
+
+            case 'notifications':
+                return (
+                    <SectionCard
+                        key="notifications"
+                        title="Notifications"
+                        subtitle="Push reminders and quiet hours."
+                        icon={<Bell className="w-4 h-4 text-[#7B1928]" />}
+                    >
+                        <div className="space-y-4">
+                            {isPushSupported && (
+                                <div className="flex items-center justify-between gap-3">
+                                    <div>
+                                        <span className="text-xs font-semibold text-[#7B1928] block">
+                                            Push Notifications
+                                        </span>
+                                        <span className="text-xs text-[#8B313C] block">
+                                            Receive scheduled supplement reminders in your browser
+                                        </span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={togglePush}
+                                        className={cn(
+                                            'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#7B1928]/25',
+                                            isPushEnabled ? 'bg-[#7B1928]' : 'bg-[#E7BCAD]'
+                                        )}
+                                        aria-label="Toggle push notifications"
+                                    >
+                                        <div
+                                            className={cn(
+                                                'w-4 h-4 rounded-full bg-white transition-transform',
+                                                isPushEnabled ? 'translate-x-6' : 'translate-x-0'
+                                            )}
+                                        />
+                                    </button>
+                                </div>
+                            )}
+
+                            <div className="flex items-center justify-between border-t border-[#7B1928]/12 pt-4 gap-3">
+                                <div>
+                                    <span className="text-xs font-semibold text-[#7B1928] block">
+                                        Dose Reminders
+                                    </span>
+                                    <span className="text-xs text-[#8B313C] block">
+                                        Remind when morning or evening doses are due
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setSupplementReminders(!supplementReminders)}
+                                    className={cn(
+                                        'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#7B1928]/25',
+                                        supplementReminders ? 'bg-[#7B1928]' : 'bg-[#E7BCAD]'
+                                    )}
+                                    aria-label="Toggle dose reminders"
+                                >
+                                    <div
+                                        className={cn(
+                                            'w-4 h-4 rounded-full bg-white transition-transform',
+                                            supplementReminders ? 'translate-x-6' : 'translate-x-0'
+                                        )}
+                                    />
+                                </button>
+                            </div>
+
+                            <div className="flex items-center justify-between border-t border-[#7B1928]/12 pt-4 gap-3">
+                                <div>
+                                    <span className="text-xs font-semibold text-[#7B1928] block">
+                                        Quiet Hours
+                                    </span>
+                                    <span className="text-xs text-[#8B313C] block">
+                                        Mute non-urgent notifications from 10:00 PM to 7:00 AM
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setQuietHoursEnabled(!quietHoursEnabled)}
+                                    className={cn(
+                                        'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#7B1928]/25',
+                                        quietHoursEnabled ? 'bg-[#7B1928]' : 'bg-[#E7BCAD]'
+                                    )}
+                                    aria-label="Toggle quiet hours"
+                                >
+                                    <div
+                                        className={cn(
+                                            'w-4 h-4 rounded-full bg-white transition-transform',
+                                            quietHoursEnabled ? 'translate-x-6' : 'translate-x-0'
+                                        )}
+                                    />
+                                </button>
+                            </div>
+                        </div>
+                    </SectionCard>
+                )
+
+            case 'privacy':
+                return (
+                    <SectionCard
+                        key="privacy"
+                        title="Privacy"
+                        subtitle="Public profile visibility."
+                        icon={<Shield className="w-4 h-4 text-[#1B6B78]" />}
+                    >
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <span className="text-xs font-semibold text-[#7B1928] block">
+                                    Public Profile Visibility
+                                </span>
+                                <span className="text-xs text-[#8B313C] block break-all">
+                                    Allow others to view your public profile at /u/{userName || 'username'}
+                                </span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setPublicProfile(!publicProfile)}
+                                className={cn(
+                                    'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#7B1928]/25',
+                                    publicProfile ? 'bg-[#7B1928]' : 'bg-[#E7BCAD]'
+                                )}
+                                aria-label="Toggle public profile"
+                            >
+                                <div
+                                    className={cn(
+                                        'w-4 h-4 rounded-full bg-white transition-transform',
+                                        publicProfile ? 'translate-x-6' : 'translate-x-0'
+                                    )}
+                                />
+                            </button>
+                        </div>
+                    </SectionCard>
+                )
+
+            case 'labs':
+                return (
+                    <SectionCard
+                        key="labs"
+                        title="Labs Preferences"
+                        subtitle="Reference range display mode."
+                        icon={<FlaskConical className="w-4 h-4 text-[#1B6B78]" />}
+                    >
+                        <div className="space-y-1.5 max-w-sm">
+                            <label className="text-xs text-[#8B313C] font-medium block">
+                                Reference Range Style
+                            </label>
+                            <select
+                                value={referenceRangeStyle}
+                                onChange={(e) =>
+                                    setReferenceRangeStyle(
+                                        e.target.value as 'Standard Clinical' | 'Optimal Range'
+                                    )
+                                }
+                                className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none"
+                            >
+                                <option value="Optimal Range">Optimal Target Ranges</option>
+                                <option value="Standard Clinical">Standard Lab Ranges</option>
+                            </select>
+                        </div>
+                    </SectionCard>
+                )
+
+            case 'export':
+                return (
+                    <SectionCard
+                        key="export"
+                        title="Data Export & Backup"
+                        subtitle="Download CSV records or JSON preferences."
+                        icon={<Download className="w-4 h-4 text-[#1B6B78]" />}
+                    >
+                        <div className="space-y-5">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                <button
+                                    type="button"
+                                    onClick={() => handleCsvExport('logs')}
+                                    disabled={isExporting !== null}
+                                    className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl text-left space-y-1 cursor-pointer"
+                                >
+                                    <span className="font-semibold text-[#7B1928] block">Dosage Logs</span>
+                                    <span className="text-[#8B313C] block">Download CSV</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleCsvExport('biomarkers')}
+                                    disabled={isExporting !== null}
+                                    className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl text-left space-y-1 cursor-pointer"
+                                >
+                                    <span className="font-semibold text-[#7B1928] block">Biomarkers</span>
+                                    <span className="text-[#8B313C] block">Download CSV</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleCsvExport('scores')}
+                                    disabled={isExporting !== null}
+                                    className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl text-left space-y-1 cursor-pointer"
+                                >
+                                    <span className="font-semibold text-[#7B1928] block">Check-in Scores</span>
+                                    <span className="text-[#8B313C] block">Download CSV</span>
+                                </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2 border-t border-[#7B1928]/12">
+                                <button
+                                    type="button"
+                                    onClick={triggerBackup}
+                                    className="h-11 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl flex items-center justify-center space-x-2 text-[#7B1928] font-medium cursor-pointer"
+                                >
+                                    <Download className="w-4 h-4 text-[#1B6B78]" />
+                                    <span>Download Backup (JSON)</span>
+                                </button>
+
+                                <div className="relative h-11 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl flex items-center justify-center space-x-2 cursor-pointer">
+                                    <Upload className="w-4 h-4 text-[#7B1928]" />
+                                    <span className="text-[#7B1928] font-medium">Restore Backup (JSON)</span>
+                                    <input
+                                        type="file"
+                                        accept=".json"
+                                        onChange={triggerRestore}
+                                        className="absolute inset-0 opacity-0 cursor-pointer"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </SectionCard>
+                )
+
+            case 'personalization':
+                return (
+                    <SectionCard
+                        key="personalization"
+                        title="Appearance"
+                        subtitle="Accent palette and font scale."
+                        icon={<Palette className="w-4 h-4 text-[#7B1928]" />}
+                    >
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <label className="text-xs text-[#8B313C] font-medium block">Accent Color</label>
+                                <div className="flex items-center space-x-3">
+                                    {ACCENT_COLORS.map((color) => (
+                                        <button
+                                            type="button"
+                                            key={color.name}
+                                            onClick={() => {
+                                                setAccentColor(color.name)
+                                                persistLocalAppearance(color.name, fontScale)
+                                            }}
+                                            style={{
+                                                borderColor:
+                                                    color.name === accentColor
+                                                        ? color.color
+                                                        : 'rgba(123,25,40,0.2)',
+                                            }}
+                                            className="w-9 h-9 rounded-full border-2 p-0.5 flex items-center justify-center cursor-pointer bg-white"
+                                            aria-label={color.name}
+                                        >
+                                            <span
+                                                style={{ backgroundColor: color.color }}
+                                                className="w-full h-full rounded-full"
+                                            />
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <div className="flex justify-between text-xs text-[#8B313C]">
+                                    <span>Font Scale</span>
+                                    <span className="font-semibold text-[#7B1928]">{fontScale}x</span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min="0.85"
+                                    max="1.15"
+                                    step="0.05"
+                                    value={fontScale}
+                                    onChange={(e) => {
+                                        const next = Number(e.target.value)
+                                        setFontScale(next)
+                                        persistLocalAppearance(accentColor, next)
+                                    }}
+                                    className="w-full accent-[#7B1928] cursor-pointer"
+                                />
+                            </div>
+                        </div>
+                    </SectionCard>
+                )
+
+            case 'troubleshooting':
+                return (
+                    <SectionCard
+                        key="troubleshooting"
+                        title="Troubleshooting"
+                        subtitle="Reset locally stored display preferences or clear cached browser state."
+                        icon={<Wrench className="w-4 h-4 text-[#A82117]" />}
+                    >
+                        <div className="space-y-4">
+                            <div className="p-4 rounded-xl bg-[#F8ECE1] border border-[#7B1928]/15 space-y-2 text-xs">
+                                <p className="font-semibold text-[#7B1928]">Local Browser Storage</p>
+                                <p className="text-[#8B313C] leading-relaxed">
+                                    These actions only affect preferences cached in this browser and will not delete your cloud supplement logs, biomarkers, or account data.
+                                </p>
+                            </div>
+
+                            <div className="flex flex-wrap gap-3 text-xs">
+                                <button
+                                    type="button"
+                                    onClick={() => setDangerZoneAction('reset')}
+                                    className="px-4 py-2.5 bg-[#CF2D20] hover:bg-[#A82117] text-white font-semibold rounded-xl cursor-pointer transition-colors"
+                                >
+                                    Reset Local Preferences
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setDangerZoneAction('clear_cache')}
+                                    className="px-4 py-2.5 bg-[#F8ECE1] hover:bg-[#E5F9FC] border border-[#7B1928]/30 text-[#7B1928] font-semibold rounded-xl cursor-pointer transition-colors"
+                                >
+                                    Clear Local Cache
+                                </button>
+                            </div>
+                        </div>
+                    </SectionCard>
+                )
+
+            case 'about':
+                return (
+                    <SectionCard
+                        key="about"
+                        title="About SuppSync"
+                        icon={<Info className="w-4 h-4 text-[#1B6B78]" />}
+                    >
+                        <div className="space-y-4">
+                            <p className="text-xs text-[#8B313C] leading-relaxed">
+                                SuppSync helps you log daily supplement intake, review adherence trends, and track lab results in one place. It does not provide medical advice or diagnosis.
+                            </p>
+
+                            <div className="flex flex-wrap gap-4 text-xs font-semibold text-[#1B6B78] pt-2 border-t border-[#7B1928]/12">
+                                <Link href="/privacy" className="hover:underline">
+                                    Privacy Policy
+                                </Link>
+                                <Link href="/terms" className="hover:underline">
+                                    Terms of Service
+                                </Link>
+                                <Link href="/disclaimer" className="hover:underline">
+                                    Medical Disclaimer
+                                </Link>
+                            </div>
+                        </div>
+                    </SectionCard>
+                )
+
+            default:
+                return null
+        }
+    }
+
     return (
-        <div
+        <PageContainer
             style={{ fontSize: `${fontScale}rem` }}
-            className="flex min-h-screen flex-col lg:flex-row gap-8 py-6 pb-32 text-[#7B1928] max-w-7xl mx-auto w-full relative"
+            className="px-0 sm:px-0 lg:px-0 space-y-6 pb-24 text-[#7B1928] relative"
         >
             {toastMessage && (
-                <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[9999] bg-[#7B1928] border border-[#3D0B13]/20 px-5 py-2.5 rounded-xl flex items-center space-x-2 shadow-2xl text-xs font-medium text-[#F8ECE1]">
+                <div className="fixed bottom-28 lg:bottom-8 left-1/2 -translate-x-1/2 z-[9999] bg-[#7B1928] border border-[#3D0B13]/20 px-5 py-2.5 rounded-xl flex items-center space-x-2 shadow-2xl text-xs font-medium text-[#F8ECE1]">
                     <Check className="w-4 h-4 text-[#E5F9FC] shrink-0" />
                     <span>{toastMessage}</span>
                 </div>
             )}
 
-            {/* Left Navigation */}
-            <div className="w-full lg:w-72 shrink-0 lg:sticky lg:top-8 h-fit space-y-5">
-                <div className="relative">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8B313C]" />
-                    <input
-                        ref={searchInputRef}
-                        type="text"
-                        placeholder="Search settings... (Ctrl+K)"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full bg-white border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] rounded-xl pl-10 pr-8 py-2.5 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30"
-                    />
-                    {searchQuery && (
-                        <button
-                            onClick={() => setSearchQuery('')}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
-                            aria-label="Clear search"
-                        >
-                            <X className="w-3.5 h-3.5" />
-                        </button>
-                    )}
-                </div>
+            <PageHeader
+                title={
+                    <span className="inline-flex items-center gap-2.5">
+                        <Settings className="w-6 h-6 text-[#7B1928]" />
+                        <span>Settings</span>
+                    </span>
+                }
+                subtitle="Configure your profile, devices, notifications, appearance, and data exports."
+                actions={
+                    <div
+                        className={cn(
+                            'px-3 py-1.5 rounded-full flex items-center space-x-1.5 text-[11px] font-semibold border',
+                            saveStatus === 'failed'
+                                ? 'bg-[#CF2D20]/10 border-[#CF2D20]/30 text-[#A82117]'
+                                : saveStatus === 'saving'
+                                ? 'bg-[#F3DDD4] border-[#7B1928]/20 text-[#7B1928]'
+                                : 'bg-[#E5F9FC] border-[#1B6B78]/25 text-[#1B6B78]'
+                        )}
+                    >
+                        {saveStatus === 'saving' && (
+                            <>
+                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                <span>Saving...</span>
+                            </>
+                        )}
+                        {saveStatus === 'saved' && (
+                            <>
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Saved</span>
+                            </>
+                        )}
+                        {saveStatus === 'failed' && (
+                            <>
+                                <X className="w-3.5 h-3.5" />
+                                <span>Save Failed</span>
+                            </>
+                        )}
+                    </div>
+                }
+            />
 
-                <div className="hidden lg:block bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl p-3 space-y-1 shadow-xs">
-                    {filteredCategories.map((cat) => {
-                        const Icon = cat.icon
-                        const isActive = activeSection === cat.id
-                        return (
+            <div className="flex flex-col lg:flex-row gap-8 items-start">
+                {/* Left Navigation */}
+                <div className="w-full lg:w-72 shrink-0 lg:sticky lg:top-8 h-fit space-y-4">
+                    <div className="relative">
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8B313C]" />
+                        <input
+                            ref={searchInputRef}
+                            type="text"
+                            aria-label="Search settings"
+                            placeholder="Search settings..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full bg-white border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] rounded-xl pl-10 pr-8 py-2.5 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30"
+                        />
+                        {searchQuery && (
                             <button
-                                key={cat.id}
-                                onClick={() => scrollToSection(cat.id)}
-                                className={cn(
-                                    'w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-left transition-colors text-xs font-medium cursor-pointer',
-                                    isActive
-                                        ? 'bg-[#7B1928] text-[#F8ECE1]'
-                                        : 'text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC]'
-                                )}
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
+                                aria-label="Clear search"
                             >
-                                <Icon className={cn('w-4 h-4', isActive ? 'text-[#E5F9FC]' : accentClass.class)} />
-                                <span className="truncate">{cat.label}</span>
+                                <X className="w-3.5 h-3.5" />
                             </button>
-                        )
-                    })}
-                </div>
-
-                <div className="bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl p-4 space-y-3 text-xs shadow-xs">
-                    <div className="flex items-center space-x-2 border-b border-[#7B1928]/12 pb-2.5">
-                        <Activity className="w-4 h-4 text-[#1B6B78]" />
-                        <span className="font-semibold text-[#7B1928]">Sync Status</span>
+                        )}
                     </div>
 
-                    <div className="space-y-2 text-[#8B313C]">
-                        <div className="flex justify-between items-center">
-                            <span>Session</span>
-                            <span className={userId ? 'text-[#1B6B78] font-semibold flex items-center' : 'text-[#8B313C]'}>
-                                <Wifi className="w-3.5 h-3.5 mr-1" /> {userId ? 'Signed in' : 'Signed out'}
-                            </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                            <span>Notifications</span>
-                            <span className={isPushEnabled ? 'text-[#1B6B78] font-semibold' : 'text-[#8B313C]'}>
-                                {isPushEnabled ? 'Enabled' : 'Off'}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Main Content */}
-            <div className="flex-grow space-y-6 max-w-4xl min-w-0">
-                <div className="p-5 bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl space-y-4 shadow-xs">
-                    <div className="flex items-center justify-between gap-3 flex-wrap">
-                        <div className="flex items-center space-x-2.5">
-                            <Settings className="w-5 h-5 text-[#7B1928]" />
-                            <h1 className="text-lg font-bold text-[#7B1928]">Settings</h1>
-                        </div>
-
-                        {/* Inline Save Status Pill (never overlaps mobile header) */}
-                        <div
-                            className={cn(
-                                'px-3 py-1 rounded-full flex items-center space-x-1.5 text-[11px] font-semibold border',
-                                saveStatus === 'failed'
-                                    ? 'bg-[#CF2D20]/10 border-[#CF2D20]/30 text-[#A82117]'
-                                    : saveStatus === 'saving'
-                                    ? 'bg-[#F3DDD4] border-[#7B1928]/20 text-[#7B1928]'
-                                    : 'bg-[#E5F9FC] border-[#1B6B78]/25 text-[#1B6B78]'
-                            )}
-                        >
-                            {saveStatus === 'saving' && (
-                                <>
-                                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                    <span>Saving...</span>
-                                </>
-                            )}
-                            {saveStatus === 'saved' && (
-                                <>
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
-                                    <span>Saved</span>
-                                </>
-                            )}
-                            {saveStatus === 'failed' && (
-                                <>
-                                    <X className="w-3.5 h-3.5" />
-                                    <span>Save Failed</span>
-                                </>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs font-medium">
-                        <button
-                            onClick={() => handleCsvExport('logs')}
-                            className="h-10 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl flex items-center justify-center space-x-1.5 text-[#7B1928] cursor-pointer"
-                        >
-                            <Download className="w-3.5 h-3.5 text-[#1B6B78]" />
-                            <span>Export Logs</span>
-                        </button>
-                        <button
-                            onClick={triggerBackup}
-                            className="h-10 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl flex items-center justify-center space-x-1.5 text-[#7B1928] cursor-pointer"
-                        >
-                            <Upload className="w-3.5 h-3.5 text-[#7B1928]" />
-                            <span>Backup JSON</span>
-                        </button>
-                        <button
-                            onClick={() => scrollToSection('wearables')}
-                            className="h-10 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl flex items-center justify-center space-x-1.5 text-[#7B1928] cursor-pointer"
-                        >
-                            <Smartphone className="w-3.5 h-3.5 text-[#A82117]" />
-                            <span>Devices</span>
-                        </button>
-                        <button
-                            onClick={() => scrollToSection('security')}
-                            className="h-10 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl flex items-center justify-center space-x-1.5 text-[#7B1928] cursor-pointer"
-                        >
-                            <ShieldCheck className="w-3.5 h-3.5 text-[#1B6B78]" />
-                            <span>Security</span>
-                        </button>
-                    </div>
-                </div>
-
-                {/* 1. Account Profile */}
-                <div
-                    ref={(el) => {
-                        sectionRefs.current['account'] = el
-                    }}
-                    className={cn(
-                        'p-6 rounded-2xl border space-y-5 transition-colors shadow-xs',
-                        searchQuery && !isMatched('account') && !isMatched('profile')
-                            ? 'bg-[#F3DDD4]/45 border-[#7B1928]/15'
-                            : 'bg-[#FBF5EE] border-[#7B1928]/15'
-                    )}
-                >
-                    <div className="border-b border-[#7B1928]/12 pb-3">
-                        <h2 className="text-sm font-bold text-[#7B1928]">Account Profile</h2>
-                        <p className="text-xs text-[#8B313C] mt-0.5">
-                            Manage your display profile, username, and password
-                        </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                            <label className="text-xs text-[#8B313C] font-medium block">Display Name</label>
-                            <input
-                                type="text"
-                                value={displayName}
-                                onChange={(e) => setDisplayName(e.target.value)}
-                                className="w-full bg-white border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30"
-                                placeholder="Display name"
-                            />
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <label className="text-xs text-[#8B313C] font-medium block">Username</label>
-                            <input
-                                type="text"
-                                value={userName}
-                                onChange={(e) => setUserName(e.target.value)}
-                                className="w-full bg-white border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30"
-                                placeholder="username"
-                            />
-                        </div>
-
-                        <div className="space-y-1.5 md:col-span-2">
-                            <label className="text-xs text-[#8B313C] font-medium block">Bio</label>
-                            <textarea
-                                value={userBio}
-                                onChange={(e) => setUserBio(e.target.value)}
-                                className="w-full bg-white border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] rounded-xl p-3 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30 min-h-[70px]"
-                                placeholder="Training focus or goals..."
-                            />
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <label className="text-xs text-[#8B313C] font-medium block">Email Address</label>
-                            <input
-                                type="email"
-                                value={email}
-                                disabled
-                                className="w-full bg-[#F3DDD4]/70 border border-[#7B1928]/25 text-[#8B313C] rounded-xl px-3.5 py-2 text-xs cursor-not-allowed"
-                            />
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <label className="text-xs text-[#8B313C] font-medium block">
-                                New Password (optional)
+                    {/* <1024px Mobile/Tablet Section Selector */}
+                    {searchQuery.trim() === '' && (
+                        <div className="lg:hidden space-y-2.5">
+                            <label htmlFor="mobile-settings-section" className="sr-only">
+                                Choose settings section
                             </label>
-                            <div className="relative">
-                                <input
-                                    type={showPassword ? 'text' : 'password'}
-                                    value={newPassword}
-                                    onChange={(e) => setNewPassword(e.target.value)}
-                                    className="w-full bg-white border border-[rgba(123,25,40,0.55)] focus:border-[#CF2D20] rounded-xl pl-3.5 pr-10 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30"
-                                    placeholder="Minimum 6 characters"
-                                />
+                            <select
+                                id="mobile-settings-section"
+                                aria-label="Settings section"
+                                value={activeSection}
+                                onChange={(e) => setActiveSection(e.target.value)}
+                                className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#7B1928] [color-scheme:light] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30"
+                            >
+                                {CATEGORIES.map((cat) => (
+                                    <option key={cat.id} value={cat.id}>
+                                        {cat.label}
+                                    </option>
+                                ))}
+                            </select>
+
+                            <div
+                                role="tablist"
+                                aria-label="Settings sections"
+                                className="flex gap-1.5 overflow-x-auto pb-1"
+                            >
+                                {CATEGORIES.map((cat) => {
+                                    const Icon = cat.icon
+                                    const isActive = activeSection === cat.id
+                                    return (
+                                        <button
+                                            key={cat.id}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={isActive}
+                                            onClick={() => setActiveSection(cat.id)}
+                                            className={cn(
+                                                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border whitespace-nowrap transition-colors cursor-pointer shrink-0',
+                                                isActive
+                                                    ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
+                                                    : 'bg-[#FBF5EE] text-[#7B1928] border-[#7B1928]/16 hover:bg-[#E5F9FC]'
+                                            )}
+                                        >
+                                            <Icon className="w-3.5 h-3.5" />
+                                            <span>{cat.label}</span>
+                                        </button>
+                                    )
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Desktop Section Nav */}
+                    <div className="hidden lg:block bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl p-3 space-y-1 shadow-xs">
+                        {matchingCategories.map((cat) => {
+                            const Icon = cat.icon
+                            const isActive = searchQuery.trim() === '' && activeSection === cat.id
+                            return (
                                 <button
                                     type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
-                                    aria-label="Toggle password visibility"
-                                >
-                                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="flex justify-between items-center pt-3 border-t border-[#7B1928]/12 gap-3 flex-wrap">
-                        <span className="text-xs text-[#8B313C]">Member since {memberSince}</span>
-                        <button
-                            onClick={saveProfileData}
-                            className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs font-semibold px-4 py-2 rounded-xl flex items-center space-x-1.5 cursor-pointer"
-                        >
-                            <Save className="w-3.5 h-3.5" />
-                            <span>Save Changes</span>
-                        </button>
-                    </div>
-                </div>
-
-                {/* 2. Security & Session */}
-                <div
-                    ref={(el) => {
-                        sectionRefs.current['security'] = el
-                    }}
-                    className={cn(
-                        'p-6 rounded-2xl border space-y-5 shadow-xs',
-                        searchQuery && !isMatched('security') && !isMatched('session')
-                            ? 'bg-[#F3DDD4]/45 border-[#7B1928]/15'
-                            : 'bg-[#FBF5EE] border-[#7B1928]/15'
-                    )}
-                >
-                    <div className="border-b border-[#7B1928]/12 pb-3">
-                        <h2 className="text-sm font-bold text-[#7B1928]">Security &amp; Session</h2>
-                        <p className="text-xs text-[#8B313C] mt-0.5">
-                            Authentication is managed via Supabase Auth
-                        </p>
-                    </div>
-
-                    <div className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="min-w-0">
-                            <span className="text-xs font-semibold text-[#7B1928] block">Current Browser Session</span>
-                            <span className="text-xs text-[#8B313C] block mt-0.5 truncate">
-                                {email ? `Authenticated as ${email}` : 'Not currently signed in'}
-                            </span>
-                        </div>
-                        <button
-                            onClick={handleSignOut}
-                            disabled={isSigningOut}
-                            className="px-4 py-2 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] rounded-xl text-xs font-semibold flex items-center space-x-1.5 cursor-pointer shrink-0 w-fit"
-                        >
-                            <LogOut className="w-3.5 h-3.5" />
-                            <span>Sign Out</span>
-                        </button>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-[#7B1928]/12 text-xs">
-                        <button
-                            onClick={() => setDangerZoneAction('reset')}
-                            className="px-3.5 py-2 bg-[#F8ECE1] hover:bg-[#E5F9FC] border border-[#7B1928]/20 text-[#7B1928] font-medium rounded-xl cursor-pointer"
-                        >
-                            Reset Local Preferences
-                        </button>
-                        <button
-                            onClick={() => setDangerZoneAction('clear_cache')}
-                            className="px-3.5 py-2 bg-[#F8ECE1] hover:bg-[#E5F9FC] border border-[#7B1928]/20 text-[#7B1928] font-medium rounded-xl cursor-pointer"
-                        >
-                            Clear Local Cache
-                        </button>
-                    </div>
-                </div>
-
-                {/* 3. Connected Wearables */}
-                <div
-                    ref={(el) => {
-                        sectionRefs.current['wearables'] = el
-                    }}
-                    className={cn(
-                        'p-6 rounded-2xl border space-y-5 shadow-xs',
-                        searchQuery && !isMatched('wearables') && !isMatched('device')
-                            ? 'bg-[#F3DDD4]/45 border-[#7B1928]/15'
-                            : 'bg-[#FBF5EE] border-[#7B1928]/15'
-                    )}
-                >
-                    <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[#7B1928]/12 pb-3 gap-3">
-                        <div>
-                            <h2 className="text-sm font-bold text-[#7B1928]">Connected Devices &amp; Wearables</h2>
-                            <p className="text-xs text-[#8B313C] mt-0.5">
-                                Connect Web Bluetooth sensors or preview supported device integrations
-                            </p>
-                        </div>
-
-                        <div className="flex bg-[#F8ECE1] p-1 border border-[#7B1928]/15 rounded-xl text-xs font-medium overflow-x-auto">
-                            {(['active', 'marketplace', 'metrics', 'logs'] as const).map((tab) => (
-                                <button
-                                    key={tab}
-                                    onClick={() => setWearablesTab(tab)}
+                                    key={cat.id}
+                                    onClick={() => {
+                                        setSearchQuery('')
+                                        setActiveSection(cat.id)
+                                    }}
                                     className={cn(
-                                        'px-3 py-1 rounded-lg capitalize cursor-pointer whitespace-nowrap',
-                                        wearablesTab === tab
+                                        'w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-left transition-colors text-xs font-medium cursor-pointer',
+                                        isActive
                                             ? 'bg-[#7B1928] text-[#F8ECE1]'
-                                            : 'text-[#8B313C] hover:text-[#7B1928]'
+                                            : 'text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC]'
                                     )}
                                 >
-                                    {tab === 'active'
-                                        ? `Connected (${connectedDevices.length})`
-                                        : tab === 'marketplace'
-                                        ? 'Catalog'
-                                        : tab === 'metrics'
-                                        ? 'Metrics'
-                                        : 'Logs'}
+                                    <Icon
+                                        className={cn('w-4 h-4 shrink-0', isActive ? 'text-[#E5F9FC]' : accentClass.class)}
+                                    />
+                                    <span className="truncate">{cat.label}</span>
                                 </button>
-                            ))}
-                        </div>
+                            )
+                        })}
                     </div>
 
-                    {wearablesTab === 'active' && (
-                        <div>
-                            {connectedDevices.length === 0 ? (
-                                <div className="p-8 border border-dashed border-[#7B1928]/25 bg-[#F8ECE1]/60 rounded-xl text-center space-y-3">
-                                    <Smartphone className="w-6 h-6 text-[#8B313C] mx-auto" />
-                                    <p className="text-xs text-[#8B313C]">
-                                        No devices connected. Browse the Catalog tab to connect a Web Bluetooth sensor or simulator.
-                                    </p>
-                                    <button
-                                        onClick={() => setWearablesTab('marketplace')}
-                                        className="px-4 py-2 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] rounded-xl text-xs font-semibold cursor-pointer"
-                                    >
-                                        Browse Catalog
-                                    </button>
-                                </div>
-                            ) : (
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {connectedDevices.map((device) => (
-                                        <div
-                                            key={device.id}
-                                            className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl space-y-3"
-                                        >
-                                            <div className="flex justify-between items-start gap-2">
-                                                <div>
-                                                    <span className="text-xs font-bold text-[#7B1928] block">
-                                                        {device.name}
-                                                    </span>
-                                                    <span className="text-[11px] text-[#8B313C]">
-                                                        {device.manufacturer}
-                                                    </span>
-                                                </div>
-                                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#1B6B78]/25 text-[#1B6B78] bg-[#E5F9FC]">
-                                                    Connected
-                                                </span>
-                                            </div>
-                                            <div className="text-[11px] text-[#8B313C] flex justify-between">
-                                                <span>Last sync: {device.lastSyncTime || 'Just now'}</span>
-                                                <span>
-                                                    Battery: {device.batteryLevel ? `${device.batteryLevel}%` : '—'}
-                                                </span>
-                                            </div>
-                                            <div className="flex space-x-2 text-xs pt-2 border-t border-[#7B1928]/12">
-                                                <button
-                                                    onClick={() => handleDeviceSync(device)}
-                                                    className="flex-1 h-8 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold rounded-lg flex items-center justify-center space-x-1 cursor-pointer"
-                                                >
-                                                    <RefreshCcw className="w-3 h-3" />
-                                                    <span>Sync</span>
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDeviceDisconnect(device)}
-                                                    className="flex-1 h-8 border border-[#7B1928]/25 hover:bg-[#F3DDD4] text-[#7B1928] font-medium rounded-lg cursor-pointer"
-                                                >
-                                                    Disconnect
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
+                    {/* Sync Status */}
+                    <SectionCard padding="sm" className="text-xs">
+                        <div className="flex items-center space-x-2 border-b border-[#7B1928]/12 pb-2.5 mb-2.5">
+                            <Activity className="w-4 h-4 text-[#1B6B78]" />
+                            <span className="font-semibold text-[#7B1928]">Sync Status</span>
                         </div>
-                    )}
-
-                    {wearablesTab === 'marketplace' && (
-                        <div className="space-y-4">
-                            <input
-                                type="text"
-                                placeholder="Filter devices..."
-                                value={marketplaceSearch}
-                                onChange={(e) => setMarketplaceSearch(e.target.value)}
-                                className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/30"
-                            />
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                {filteredCatalog.map((device) => (
-                                    <div
-                                        key={device.id}
-                                        className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl flex flex-col justify-between space-y-3"
-                                    >
-                                        <div>
-                                            <div className="flex justify-between items-center gap-2">
-                                                <h3 className="text-xs font-bold text-[#7B1928]">{device.name}</h3>
-                                                <span className="text-[10px] text-[#8B313C] font-medium">
-                                                    {device.connectionType}
-                                                </span>
-                                            </div>
-                                            <p className="text-[11px] text-[#8B313C] mt-0.5">{device.manufacturer}</p>
-                                        </div>
-                                        <button
-                                            onClick={() => handleConnectDevice(device)}
-                                            className="w-full h-8 rounded-lg bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs font-semibold cursor-pointer"
-                                        >
-                                            {device.connectionStatus === 'Connected' ? 'Reconnect' : 'Connect'}
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {wearablesTab === 'metrics' && (
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                            {compiledMetrics.map((m) => {
-                                const MetricIcon = m.icon
-                                return (
-                                    <div
-                                        key={m.key}
-                                        className="p-3.5 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl space-y-1.5"
-                                    >
-                                        <div className="flex justify-between items-center text-[11px] text-[#8B313C]">
-                                            <span>{m.label}</span>
-                                            <MetricIcon className="w-3.5 h-3.5 text-[#1B6B78]" />
-                                        </div>
-                                        <div>
-                                            <span className="text-lg font-bold text-[#7B1928]">{m.value}</span>
-                                            {m.value !== '—' && (
-                                                <span className="text-[11px] text-[#8B313C] ml-1">{m.unit}</span>
-                                            )}
-                                        </div>
-                                        <div className="text-[10px] text-[#8B313C]">{m.source}</div>
-                                    </div>
-                                )
-                            })}
-                        </div>
-                    )}
-
-                    {wearablesTab === 'logs' && (
-                        <div className="space-y-2">
-                            {syncLogs.length === 0 ? (
-                                <p className="text-xs text-[#8B313C] text-center py-6">No device sync events yet.</p>
-                            ) : (
-                                syncLogs.map((log) => (
-                                    <div
-                                        key={log.id}
-                                        className="p-3 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl flex justify-between text-xs gap-2"
-                                    >
-                                        <div>
-                                            <span className="font-semibold text-[#7B1928]">{log.deviceName}</span>
-                                            <span className="text-[#8B313C] ml-2">{log.description}</span>
-                                        </div>
-                                        <span className="text-[#8B313C] shrink-0">{log.timestamp}</span>
-                                    </div>
-                                ))
-                            )}
-                        </div>
-                    )}
-                </div>
-
-                {/* 4. Health & Goals */}
-                <div
-                    ref={(el) => {
-                        sectionRefs.current['health-goals'] = el
-                    }}
-                    className="p-6 rounded-2xl border border-[#7B1928]/15 bg-[#FBF5EE] space-y-5 shadow-xs"
-                >
-                    <div className="border-b border-[#7B1928]/12 pb-3">
-                        <h2 className="text-sm font-bold text-[#7B1928]">Health &amp; Biological Goals</h2>
-                        <p className="text-xs text-[#8B313C] mt-0.5">Target sleep, hydration, and display units</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                            <label className="text-xs text-[#8B313C] font-medium block">Primary Focus</label>
-                            <select
-                                value={preferredGoal}
-                                onChange={(e) => setPreferredGoal(e.target.value)}
-                                className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none"
-                            >
-                                {[
-                                    'Strength & Recovery',
-                                    'Sleep & Stress',
-                                    'Cognitive Focus',
-                                    'General Wellness',
-                                ].map((g) => (
-                                    <option key={g} value={g}>
-                                        {g}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <label className="text-xs text-[#8B313C] font-medium block">Units</label>
-                            <div className="grid grid-cols-2 gap-2 bg-[#F8ECE1] p-1 border border-[#7B1928]/15 rounded-xl text-xs font-medium">
-                                <button
-                                    onClick={() => setSystemUnits('Metric')}
-                                    className={cn(
-                                        'py-1.5 rounded-lg cursor-pointer',
-                                        systemUnits === 'Metric'
-                                            ? 'bg-[#7B1928] text-[#F8ECE1]'
-                                            : 'text-[#8B313C] hover:text-[#7B1928]'
-                                    )}
+                        <div className="space-y-2 text-[#8B313C]">
+                            <div className="flex justify-between items-center">
+                                <span>Session</span>
+                                <span
+                                    className={
+                                        userId ? 'text-[#1B6B78] font-semibold flex items-center' : 'text-[#8B313C]'
+                                    }
                                 >
-                                    Metric (kg, ml)
-                                </button>
-                                <button
-                                    onClick={() => setSystemUnits('Imperial')}
-                                    className={cn(
-                                        'py-1.5 rounded-lg cursor-pointer',
-                                        systemUnits === 'Imperial'
-                                            ? 'bg-[#7B1928] text-[#F8ECE1]'
-                                            : 'text-[#8B313C] hover:text-[#7B1928]'
-                                    )}
-                                >
-                                    Imperial (lbs, oz)
-                                </button>
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <div className="flex justify-between text-xs text-[#8B313C]">
-                                <span>Target Sleep</span>
-                                <span className="font-semibold text-[#7B1928]">{targetSleepHours} hrs</span>
-                            </div>
-                            <input
-                                type="range"
-                                min="6.0"
-                                max="10.0"
-                                step="0.5"
-                                value={targetSleepHours}
-                                onChange={(e) => setTargetSleepHours(Number(e.target.value))}
-                                className="w-full accent-[#7B1928] cursor-pointer"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <div className="flex justify-between text-xs text-[#8B313C]">
-                                <span>Target Water Intake</span>
-                                <span className="font-semibold text-[#7B1928]">{targetWaterLiters} L</span>
-                            </div>
-                            <input
-                                type="range"
-                                min="1.5"
-                                max="5.0"
-                                step="0.5"
-                                value={targetWaterLiters}
-                                onChange={(e) => setTargetWaterLiters(Number(e.target.value))}
-                                className="w-full accent-[#7B1928] cursor-pointer"
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                {/* 5. Assistant Settings */}
-                <div
-                    ref={(el) => {
-                        sectionRefs.current['ai-settings'] = el
-                    }}
-                    className="p-6 rounded-2xl border border-[#7B1928]/15 bg-[#FBF5EE] space-y-5 shadow-xs"
-                >
-                    <div className="border-b border-[#7B1928]/12 pb-3">
-                        <h2 className="text-sm font-bold text-[#7B1928]">Assistant Preferences</h2>
-                        <p className="text-xs text-[#8B313C] mt-0.5">Response tone and detail level</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                            <label className="text-xs text-[#8B313C] font-medium block">Response Style</label>
-                            <select
-                                value={aiPersonality}
-                                onChange={(e) => setAiPersonality(e.target.value)}
-                                className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none"
-                            >
-                                {['Direct & Concise', 'Supportive Coach', 'Analytical'].map((p) => (
-                                    <option key={p} value={p}>
-                                        {p}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <label className="text-xs text-[#8B313C] font-medium block">Detail Level</label>
-                            <select
-                                value={aiDepth}
-                                onChange={(e) => setAiDepth(e.target.value)}
-                                className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none"
-                            >
-                                {['Beginner', 'Intermediate', 'Detailed'].map((d) => (
-                                    <option key={d} value={d}>
-                                        {d}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div className="flex items-center justify-between md:col-span-2 border-t border-[#7B1928]/12 pt-4 gap-3">
-                            <div>
-                                <span className="text-xs font-semibold text-[#7B1928] block">Timing Suggestions</span>
-                                <span className="text-xs text-[#8B313C] block">
-                                    Suggest supplement timing adjustments based on logged routines
+                                    <Wifi className="w-3.5 h-3.5 mr-1" /> {userId ? 'Signed in' : 'Signed out'}
                                 </span>
                             </div>
-                            <button
-                                onClick={() => setPredictiveRecommendations(!predictiveRecommendations)}
-                                className={cn(
-                                    'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#7B1928]/25',
-                                    predictiveRecommendations ? 'bg-[#7B1928]' : 'bg-[#E7BCAD]'
-                                )}
-                                aria-label="Toggle timing suggestions"
-                            >
-                                <div
-                                    className={cn(
-                                        'w-4 h-4 rounded-full bg-white transition-transform',
-                                        predictiveRecommendations ? 'translate-x-6' : 'translate-x-0'
-                                    )}
-                                />
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {/* 6. Notifications */}
-                <div
-                    ref={(el) => {
-                        sectionRefs.current['notifications'] = el
-                    }}
-                    className="p-6 rounded-2xl border border-[#7B1928]/15 bg-[#FBF5EE] space-y-4 shadow-xs"
-                >
-                    <div className="border-b border-[#7B1928]/12 pb-3">
-                        <h2 className="text-sm font-bold text-[#7B1928]">Notifications</h2>
-                        <p className="text-xs text-[#8B313C] mt-0.5">Push reminders and quiet hours</p>
-                    </div>
-
-                    {isPushSupported && (
-                        <div className="flex items-center justify-between gap-3">
-                            <div>
-                                <span className="text-xs font-semibold text-[#7B1928] block">Push Notifications</span>
-                                <span className="text-xs text-[#8B313C] block">
-                                    Receive scheduled supplement reminders in your browser
+                            <div className="flex justify-between items-center">
+                                <span>Notifications</span>
+                                <span className={isPushEnabled ? 'text-[#1B6B78] font-semibold' : 'text-[#8B313C]'}>
+                                    {isPushEnabled ? 'Enabled' : 'Off'}
                                 </span>
                             </div>
-                            <button
-                                onClick={togglePush}
-                                className={cn(
-                                    'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#7B1928]/25',
-                                    isPushEnabled ? 'bg-[#7B1928]' : 'bg-[#E7BCAD]'
-                                )}
-                                aria-label="Toggle push notifications"
-                            >
-                                <div
-                                    className={cn(
-                                        'w-4 h-4 rounded-full bg-white transition-transform',
-                                        isPushEnabled ? 'translate-x-6' : 'translate-x-0'
-                                    )}
-                                />
-                            </button>
                         </div>
-                    )}
-
-                    <div className="flex items-center justify-between border-t border-[#7B1928]/12 pt-4 gap-3">
-                        <div>
-                            <span className="text-xs font-semibold text-[#7B1928] block">Dose Reminders</span>
-                            <span className="text-xs text-[#8B313C] block">
-                                Remind when morning or evening doses are due
-                            </span>
-                        </div>
-                        <button
-                            onClick={() => setSupplementReminders(!supplementReminders)}
-                            className={cn(
-                                'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#7B1928]/25',
-                                supplementReminders ? 'bg-[#7B1928]' : 'bg-[#E7BCAD]'
-                            )}
-                            aria-label="Toggle dose reminders"
-                        >
-                            <div
-                                className={cn(
-                                    'w-4 h-4 rounded-full bg-white transition-transform',
-                                    supplementReminders ? 'translate-x-6' : 'translate-x-0'
-                                )}
-                            />
-                        </button>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-[#7B1928]/12 pt-4 gap-3">
-                        <div>
-                            <span className="text-xs font-semibold text-[#7B1928] block">Quiet Hours</span>
-                            <span className="text-xs text-[#8B313C] block">
-                                Mute non-urgent notifications from 10:00 PM to 7:00 AM
-                            </span>
-                        </div>
-                        <button
-                            onClick={() => setQuietHoursEnabled(!quietHoursEnabled)}
-                            className={cn(
-                                'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#7B1928]/25',
-                                quietHoursEnabled ? 'bg-[#7B1928]' : 'bg-[#E7BCAD]'
-                            )}
-                            aria-label="Toggle quiet hours"
-                        >
-                            <div
-                                className={cn(
-                                    'w-4 h-4 rounded-full bg-white transition-transform',
-                                    quietHoursEnabled ? 'translate-x-6' : 'translate-x-0'
-                                )}
-                            />
-                        </button>
-                    </div>
+                    </SectionCard>
                 </div>
 
-                {/* 7. Privacy */}
-                <div
-                    ref={(el) => {
-                        sectionRefs.current['privacy'] = el
-                    }}
-                    className="p-6 rounded-2xl border border-[#7B1928]/15 bg-[#FBF5EE] space-y-4 shadow-xs"
-                >
-                    <div className="border-b border-[#7B1928]/12 pb-3">
-                        <h2 className="text-sm font-bold text-[#7B1928]">Privacy</h2>
-                        <p className="text-xs text-[#8B313C] mt-0.5">Public profile visibility</p>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                            <span className="text-xs font-semibold text-[#7B1928] block">
-                                Public Profile Visibility
-                            </span>
-                            <span className="text-xs text-[#8B313C] block break-all">
-                                Allow others to view your public profile at /u/{userName || 'username'}
-                            </span>
-                        </div>
-                        <button
-                            onClick={() => setPublicProfile(!publicProfile)}
-                            className={cn(
-                                'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#7B1928]/25',
-                                publicProfile ? 'bg-[#7B1928]' : 'bg-[#E7BCAD]'
-                            )}
-                            aria-label="Toggle public profile"
-                        >
-                            <div
-                                className={cn(
-                                    'w-4 h-4 rounded-full bg-white transition-transform',
-                                    publicProfile ? 'translate-x-6' : 'translate-x-0'
-                                )}
-                            />
-                        </button>
-                    </div>
-                </div>
-
-                {/* 8. Labs Preferences */}
-                <div
-                    ref={(el) => {
-                        sectionRefs.current['labs'] = el
-                    }}
-                    className="p-6 rounded-2xl border border-[#7B1928]/15 bg-[#FBF5EE] space-y-4 shadow-xs"
-                >
-                    <div className="border-b border-[#7B1928]/12 pb-3">
-                        <h2 className="text-sm font-bold text-[#7B1928]">Labs Preferences</h2>
-                        <p className="text-xs text-[#8B313C] mt-0.5">Reference range display mode</p>
-                    </div>
-
-                    <div className="space-y-1.5 max-w-sm">
-                        <label className="text-xs text-[#8B313C] font-medium block">Reference Range Style</label>
-                        <select
-                            value={referenceRangeStyle}
-                            onChange={(e) =>
-                                setReferenceRangeStyle(e.target.value as 'Standard Clinical' | 'Optimal Range')
+                {/* Active Section Panel (One Section at a Time, or Matching Search Results) */}
+                <div className="flex-grow space-y-6 w-full min-w-0">
+                    {sectionsToRender.length === 0 ? (
+                        <EmptyState
+                            icon={<Search className="w-5 h-5" />}
+                            title="No matching settings"
+                            description={`No settings sections matched "${searchQuery}".`}
+                            action={
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setSearchQuery('')}
+                                >
+                                    Clear Search
+                                </Button>
                             }
-                            className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none"
-                        >
-                            <option value="Optimal Range">Optimal Target Ranges</option>
-                            <option value="Standard Clinical">Standard Lab Ranges</option>
-                        </select>
-                    </div>
-                </div>
-
-                {/* 9. Data Export & Backup */}
-                <div
-                    ref={(el) => {
-                        sectionRefs.current['export'] = el
-                    }}
-                    className="p-6 rounded-2xl border border-[#7B1928]/15 bg-[#FBF5EE] space-y-5 shadow-xs"
-                >
-                    <div className="border-b border-[#7B1928]/12 pb-3">
-                        <h2 className="text-sm font-bold text-[#7B1928]">Data Export &amp; Backup</h2>
-                        <p className="text-xs text-[#8B313C] mt-0.5">Download CSV records or JSON preferences</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                        <button
-                            onClick={() => handleCsvExport('logs')}
-                            disabled={isExporting !== null}
-                            className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl text-left space-y-1 cursor-pointer"
-                        >
-                            <span className="font-semibold text-[#7B1928] block">Dosage Logs</span>
-                            <span className="text-[#8B313C] block">Download CSV</span>
-                        </button>
-                        <button
-                            onClick={() => handleCsvExport('biomarkers')}
-                            disabled={isExporting !== null}
-                            className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl text-left space-y-1 cursor-pointer"
-                        >
-                            <span className="font-semibold text-[#7B1928] block">Biomarkers</span>
-                            <span className="text-[#8B313C] block">Download CSV</span>
-                        </button>
-                        <button
-                            onClick={() => handleCsvExport('scores')}
-                            disabled={isExporting !== null}
-                            className="p-4 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl text-left space-y-1 cursor-pointer"
-                        >
-                            <span className="font-semibold text-[#7B1928] block">Check-in Scores</span>
-                            <span className="text-[#8B313C] block">Download CSV</span>
-                        </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2 border-t border-[#7B1928]/12">
-                        <button
-                            onClick={triggerBackup}
-                            className="h-11 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl flex items-center justify-center space-x-2 text-[#7B1928] font-medium cursor-pointer"
-                        >
-                            <Download className="w-4 h-4 text-[#1B6B78]" />
-                            <span>Download Backup (JSON)</span>
-                        </button>
-
-                        <div className="relative h-11 bg-[#F8ECE1] border border-[#7B1928]/15 hover:bg-[#E5F9FC] rounded-xl flex items-center justify-center space-x-2 cursor-pointer">
-                            <Upload className="w-4 h-4 text-[#7B1928]" />
-                            <span className="text-[#7B1928] font-medium">Restore Backup (JSON)</span>
-                            <input
-                                type="file"
-                                accept=".json"
-                                onChange={triggerRestore}
-                                className="absolute inset-0 opacity-0 cursor-pointer"
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                {/* 10. Appearance */}
-                <div
-                    ref={(el) => {
-                        sectionRefs.current['personalization'] = el
-                    }}
-                    className="p-6 rounded-2xl border border-[#7B1928]/15 bg-[#FBF5EE] space-y-5 shadow-xs"
-                >
-                    <div className="border-b border-[#7B1928]/12 pb-3">
-                        <h2 className="text-sm font-bold text-[#7B1928]">Appearance</h2>
-                        <p className="text-xs text-[#8B313C] mt-0.5">Accent palette and font scale</p>
-                    </div>
-
-                    <div className="space-y-4">
-                        <div className="space-y-2">
-                            <label className="text-xs text-[#8B313C] font-medium block">Accent Color</label>
-                            <div className="flex items-center space-x-3">
-                                {ACCENT_COLORS.map((color) => (
-                                    <button
-                                        key={color.name}
-                                        onClick={() => {
-                                            setAccentColor(color.name)
-                                            persistLocalAppearance(color.name, fontScale)
-                                        }}
-                                        style={{
-                                            borderColor: color.name === accentColor ? color.color : 'rgba(123,25,40,0.2)',
-                                        }}
-                                        className="w-9 h-9 rounded-full border-2 p-0.5 flex items-center justify-center cursor-pointer bg-white"
-                                        aria-label={color.name}
-                                    >
-                                        <span style={{ backgroundColor: color.color }} className="w-full h-full rounded-full" />
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <div className="flex justify-between text-xs text-[#8B313C]">
-                                <span>Font Scale</span>
-                                <span className="font-semibold text-[#7B1928]">{fontScale}x</span>
-                            </div>
-                            <input
-                                type="range"
-                                min="0.85"
-                                max="1.15"
-                                step="0.05"
-                                value={fontScale}
-                                onChange={(e) => {
-                                    const next = Number(e.target.value)
-                                    setFontScale(next)
-                                    persistLocalAppearance(accentColor, next)
-                                }}
-                                className="w-full accent-[#7B1928] cursor-pointer"
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                {/* 11. About */}
-                <div
-                    ref={(el) => {
-                        sectionRefs.current['about'] = el
-                    }}
-                    className="p-6 rounded-2xl border border-[#7B1928]/15 bg-[#FBF5EE] space-y-4 shadow-xs"
-                >
-                    <div className="border-b border-[#7B1928]/12 pb-3">
-                        <h2 className="text-sm font-bold text-[#7B1928]">About SuppSync</h2>
-                    </div>
-
-                    <p className="text-xs text-[#8B313C] leading-relaxed">
-                        SuppSync helps you log daily supplement intake, review adherence trends, and track lab results in one place. It does not provide medical advice or diagnosis.
-                    </p>
-
-                    <div className="flex flex-wrap gap-4 text-xs font-semibold text-[#1B6B78] pt-2 border-t border-[#7B1928]/12">
-                        <Link href="/privacy" className="hover:underline">
-                            Privacy Policy
-                        </Link>
-                        <Link href="/terms" className="hover:underline">
-                            Terms of Service
-                        </Link>
-                        <Link href="/disclaimer" className="hover:underline">
-                            Medical Disclaimer
-                        </Link>
-                    </div>
+                        />
+                    ) : (
+                        sectionsToRender.map((id) => renderSection(id))
+                    )}
                 </div>
             </div>
 
             {/* Confirmation Modal */}
             {dangerZoneAction !== null && (
                 <div className="fixed inset-0 bg-[#3D0B13]/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-[#FBF5EE] border border-[#7B1928]/20 p-6 rounded-2xl max-w-sm w-full shadow-2xl space-y-4 text-xs">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Confirm local reset action"
+                        className="bg-[#FBF5EE] border border-[#7B1928]/20 p-6 rounded-2xl max-w-sm w-full shadow-2xl space-y-4 text-xs"
+                    >
                         <div className="text-center space-y-2">
                             <ShieldAlert className="w-7 h-7 text-[#A82117] mx-auto" />
                             <h3 className="text-sm font-bold text-[#7B1928]">
@@ -1705,12 +1859,14 @@ export default function SettingsPage() {
 
                         <div className="flex space-x-2">
                             <button
+                                type="button"
                                 onClick={() => setDangerZoneAction(null)}
                                 className="flex-1 h-10 border border-[#7B1928]/25 hover:bg-[#F3DDD4] text-[#7B1928] font-medium rounded-xl cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
+                                type="button"
                                 onClick={handleConfirmDangerAction}
                                 className="flex-1 h-10 bg-[#CF2D20] hover:bg-[#A82117] text-white font-semibold rounded-xl cursor-pointer"
                             >
@@ -1729,6 +1885,6 @@ export default function SettingsPage() {
                     </div>
                 </div>
             )}
-        </div>
+        </PageContainer>
     )
 }

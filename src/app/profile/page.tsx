@@ -21,11 +21,16 @@ import {
     Copy,
     FileText,
     RefreshCw,
+    Calendar,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import { createPortal } from 'react-dom'
 import { ProgressPhotos } from '@/components/profile/progress-photos'
+import { PageContainer } from '@/components/ui/page-container'
+import { PageHeader } from '@/components/ui/page-header'
+import { SectionCard } from '@/components/ui/section-card'
+import { StatTile } from '@/components/ui/stat-tile'
 import QRCode from 'qrcode'
 import { toPng } from 'html-to-image'
 import {
@@ -120,6 +125,7 @@ export default function ProfilePage() {
     const [userName, setUserName] = useState('')
     const [bio, setBio] = useState('Tracking daily supplements and training consistency.')
     const [userNickname, setUserNickname] = useState('')
+    const [memberSince, setMemberSince] = useState('—')
     const [isLoading, setIsLoading] = useState(true)
     const [isSaving, setIsSaving] = useState(false)
     const [isEditing, setIsEditing] = useState(false)
@@ -163,6 +169,7 @@ export default function ProfilePage() {
                 setUserName(identity.username)
                 setUserNickname(identity.displayName)
                 setBio(identity.bio)
+                setMemberSince(identity.memberSince)
                 setEditedUsername(identity.username)
                 setEditedNickname(identity.displayName)
                 setEditedBio(identity.bio)
@@ -331,6 +338,40 @@ export default function ProfilePage() {
         [stats]
     )
 
+    const journeyMilestones = useMemo(
+        () => [
+            {
+                id: 'joined',
+                title: 'Account Created',
+                detail: `Joined SuppSync${memberSince !== '—' ? ` · ${memberSince}` : ''}`,
+                completed: true,
+                dotClass: 'bg-[#7B1928]',
+            },
+            {
+                id: 'first-dose',
+                title: 'First Dose Logged',
+                detail: 'Started supplement tracking',
+                completed: stats.totalLogsTaken >= 1,
+                dotClass: stats.totalLogsTaken >= 1 ? 'bg-[#1B6B78]' : 'bg-[#E7BCAD]',
+            },
+            {
+                id: 'first-lab',
+                title: 'First Lab Entry',
+                detail: 'Recorded bloodwork in Labs',
+                completed: stats.biomarkerCount >= 1,
+                dotClass: stats.biomarkerCount >= 1 ? 'bg-[#E6623D]' : 'bg-[#E7BCAD]',
+            },
+            {
+                id: 'hundred-doses',
+                title: '100 Logged Doses',
+                detail: 'Long-term tracking milestone',
+                completed: stats.totalLogsTaken >= 100,
+                dotClass: stats.totalLogsTaken >= 100 ? 'bg-[#CF2D20]' : 'bg-[#E7BCAD]',
+            },
+        ],
+        [memberSince, stats.totalLogsTaken, stats.biomarkerCount]
+    )
+
     const unlockedCount = badges.filter((b) => b.unlocked).length
 
     const handleSaveProfile = async () => {
@@ -471,15 +512,26 @@ export default function ProfilePage() {
     const safeInitial = (userName || userNickname || '?').charAt(0).toUpperCase()
 
     return (
-        <div className="space-y-8 py-8 max-w-6xl mx-auto w-full relative pb-32">
+        <PageContainer className="px-0 sm:px-0 lg:px-0 space-y-8 pb-24 relative">
+            <PageHeader
+                title="Profile"
+                subtitle="Your identity, consistency milestones, progress photos, and shareable summary."
+                badges={
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-xl bg-[#F3DDD4] border border-[#7B1928]/16 text-[#7B1928]">
+                        <Calendar className="w-3.5 h-3.5 text-[#8B313C]" />
+                        <span>Member since {memberSince}</span>
+                    </span>
+                }
+            />
+
             {profileError && (
                 <div className="p-3 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-[#A82117] text-xs font-medium">
                     {profileError}
                 </div>
             )}
 
-            {/* Hero Cover */}
-            <div className="relative rounded-3xl overflow-hidden border border-[#7B1928]/15 bg-[#FBF5EE] shadow-[0_12px_36px_rgba(123,25,40,0.08)]">
+            {/* Hero Cover & Readable Identity Card */}
+            <SectionCard padding="none" className="overflow-hidden rounded-3xl shadow-[var(--shadow-elevated)]">
                 <div
                     style={{
                         background: `linear-gradient(to right, ${activeTheme.from}, ${activeTheme.via}, ${activeTheme.to})`,
@@ -494,6 +546,7 @@ export default function ProfilePage() {
 
                     <div className="absolute top-4 right-4 flex items-center space-x-2 bg-[#3D0B13]/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[#F8ECE1]/20 z-30 text-xs font-medium text-[#F8ECE1]">
                         <button
+                            type="button"
                             onClick={handleCycleCover}
                             className="hover:text-[#E5F9FC] flex items-center space-x-1 cursor-pointer"
                         >
@@ -502,6 +555,7 @@ export default function ProfilePage() {
                         </button>
                         <div className="w-[1px] h-3 bg-[#F8ECE1]/25" />
                         <button
+                            type="button"
                             onClick={() => coverUploadRef.current?.click()}
                             className="hover:text-[#E5F9FC] flex items-center space-x-1 cursor-pointer"
                         >
@@ -509,7 +563,7 @@ export default function ProfilePage() {
                             <span>Upload</span>
                         </button>
                         <div className="w-[1px] h-3 bg-[#F8ECE1]/25" />
-                        <button onClick={handleResetCover} className="hover:text-[#E5F9FC] cursor-pointer">
+                        <button type="button" onClick={handleResetCover} className="hover:text-[#E5F9FC] cursor-pointer">
                             Reset
                         </button>
                     </div>
@@ -523,8 +577,8 @@ export default function ProfilePage() {
                     />
                 </div>
 
-                {/* Profile Identity */}
-                <div className="px-6 sm:px-8 pb-6 pt-3 relative flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
+                {/* Profile Identity on #FBF5EE (Avatar overlapping cover only) */}
+                <div className="px-6 sm:px-8 pb-6 pt-3 bg-[#FBF5EE] relative flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
                     <div className="flex flex-col md:flex-row items-center md:items-end space-y-4 md:space-y-0 md:space-x-6">
                         <div className="relative -mt-12 w-24 h-24 rounded-full bg-[#FBF5EE] flex items-center justify-center p-1.5 border border-[#7B1928]/20 shadow-xl shrink-0 z-20">
                             <div className="w-full h-full rounded-full bg-[#7B1928] flex items-center justify-center text-3xl font-bold text-[#F8ECE1]">
@@ -534,7 +588,7 @@ export default function ProfilePage() {
 
                         <div className="text-center md:text-left space-y-1.5 relative z-20">
                             <div className="flex flex-col md:flex-row items-center md:items-center md:space-x-3">
-                                <h1 className="text-2xl font-bold text-[#7B1928] tracking-tight">{userNickname}</h1>
+                                <h2 className="text-2xl font-bold text-[#7B1928] tracking-tight">{userNickname}</h2>
                                 <span className="text-xs text-[#8B313C] font-medium">@{userName || 'member'}</span>
                             </div>
 
@@ -565,9 +619,10 @@ export default function ProfilePage() {
                     </div>
                 </div>
 
-                {/* Inline Quick Actions Strip (replaces floating bottom bar so BottomNav never collides) */}
+                {/* Inline Quick Actions Strip */}
                 <div className="px-6 sm:px-8 py-3.5 border-t border-[#7B1928]/12 bg-[#F8ECE1]/70 flex flex-wrap items-center justify-center md:justify-end gap-2.5">
                     <button
+                        type="button"
                         onClick={() => setShowWrappedModal(true)}
                         className="px-3.5 py-2 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/15 hover:bg-[#E5F9FC] text-xs font-semibold text-[#7B1928] flex items-center space-x-1.5 cursor-pointer transition-colors"
                     >
@@ -575,6 +630,7 @@ export default function ProfilePage() {
                         <span>Summary</span>
                     </button>
                     <button
+                        type="button"
                         onClick={() => setShowQrModal(true)}
                         className="px-3.5 py-2 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/15 hover:bg-[#E5F9FC] text-xs font-semibold text-[#7B1928] flex items-center space-x-1.5 cursor-pointer transition-colors"
                     >
@@ -582,6 +638,7 @@ export default function ProfilePage() {
                         <span>QR Code</span>
                     </button>
                     <button
+                        type="button"
                         onClick={() => setShowIdCardModal(true)}
                         className="px-3.5 py-2 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/15 hover:bg-[#E5F9FC] text-xs font-semibold text-[#7B1928] flex items-center space-x-1.5 cursor-pointer transition-colors"
                     >
@@ -596,128 +653,164 @@ export default function ProfilePage() {
                         <span>Settings</span>
                     </Link>
                 </div>
-            </div>
+            </SectionCard>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
                 {/* Main Column */}
                 <div className="lg:col-span-2 space-y-8 min-w-0">
                     {/* Real Performance Summary */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                        <div className="p-4 bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl shadow-xs">
-                            <span className="text-xs text-[#8B313C] block">Doses Logged</span>
-                            <span className="text-2xl font-bold text-[#7B1928] mt-1 block">{stats.totalLogsTaken}</span>
-                        </div>
-                        <div className="p-4 bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl shadow-xs">
-                            <span className="text-xs text-[#8B313C] block">Active Days</span>
-                            <span className="text-2xl font-bold text-[#1B6B78] mt-1 block">{stats.daysActive}</span>
-                        </div>
-                        <div className="p-4 bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl shadow-xs">
-                            <span className="text-xs text-[#8B313C] block">Supplements</span>
-                            <span className="text-2xl font-bold text-[#A82117] mt-1 block">{stats.supplementCount}</span>
-                        </div>
-                        <div className="p-4 bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl shadow-xs">
-                            <span className="text-xs text-[#8B313C] block">Lab Entries</span>
-                            <span className="text-2xl font-bold text-[#7B1928] mt-1 block">{stats.biomarkerCount}</span>
-                            <span className="text-[11px] text-[#8B313C] mt-0.5 block">
-                                {stats.trackedMarkersCount}{' '}
-                                {stats.trackedMarkersCount === 1 ? 'tracked marker' : 'tracked markers'}
-                            </span>
-                        </div>
+                        <StatTile label="Doses Logged" value={stats.totalLogsTaken} />
+                        <StatTile label="Active Days" value={stats.daysActive} tone="teal" />
+                        <StatTile label="Supplements" value={stats.supplementCount} tone="ember" />
+                        <StatTile
+                            label="Lab Entries"
+                            value={stats.biomarkerCount}
+                            sublabel={`${stats.trackedMarkersCount} ${
+                                stats.trackedMarkersCount === 1 ? 'tracked marker' : 'tracked markers'
+                            }`}
+                        />
                     </div>
 
-                    {/* Milestones */}
-                    <div className="space-y-4">
-                        <div className="flex items-center justify-between px-1">
-                            <h2 className="text-sm font-semibold text-[#7B1928]">Milestones</h2>
-                            <span className="text-xs text-[#8B313C] font-medium">
+                    {/* Unified Milestones Section (Badges + Journey Milestones) */}
+                    <SectionCard
+                        title="Milestones"
+                        subtitle="Earned badges, active progress, and key tracking checkpoints."
+                        icon={<Trophy className="w-4 h-4 text-[#A82117]" />}
+                        action={
+                            <span className="text-xs text-[#8B313C] font-semibold">
                                 {unlockedCount}/{badges.length} Unlocked
                             </span>
-                        </div>
+                        }
+                    >
+                        <div className="space-y-6">
+                            {/* Badges Grid */}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                                {badges.map((badge) => (
+                                    <div
+                                        key={badge.id}
+                                        className={cn(
+                                            'p-4 rounded-2xl border transition-colors flex flex-col justify-between min-h-[135px]',
+                                            badge.unlocked
+                                                ? 'bg-[#F8ECE1] border-[#7B1928]/20'
+                                                : 'bg-[#F3DDD4]/65 border-[#7B1928]/10'
+                                        )}
+                                    >
+                                        <div className="space-y-2">
+                                            <div className="flex items-center justify-between">
+                                                <span
+                                                    className={cn(
+                                                        'text-[10px] font-semibold px-2 py-0.5 rounded',
+                                                        badge.rarity === 'Legendary'
+                                                            ? 'text-white bg-[#CF2D20]'
+                                                            : badge.rarity === 'Epic'
+                                                            ? 'text-[#3D0B13] bg-[#E7BCAD]'
+                                                            : badge.rarity === 'Rare'
+                                                            ? 'text-[#1B6B78] bg-[#E5F9FC]'
+                                                            : 'text-[#7B1928] bg-[#F3DDD4]'
+                                                    )}
+                                                >
+                                                    {badge.rarity}
+                                                </span>
+                                                <Trophy
+                                                    className={cn(
+                                                        'w-3.5 h-3.5',
+                                                        badge.unlocked
+                                                            ? badge.rarity === 'Legendary'
+                                                                ? 'text-[#CF2D20]'
+                                                                : 'text-[#7B1928]'
+                                                            : 'text-[#9E5847]'
+                                                    )}
+                                                />
+                                            </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                            {badges.map((badge) => (
-                                <div
-                                    key={badge.id}
-                                    className={cn(
-                                        'p-4 rounded-2xl border transition-colors flex flex-col justify-between min-h-[135px]',
-                                        badge.unlocked
-                                            ? 'bg-[#FBF5EE] border-[#7B1928]/18 shadow-xs'
-                                            : 'bg-[#F3DDD4]/65 border-[#7B1928]/10'
-                                    )}
-                                >
-                                    <div className="space-y-2">
-                                        <div className="flex items-center justify-between">
+                                            <p className="text-xs font-bold text-[#7B1928] leading-tight">
+                                                {badge.name}
+                                            </p>
+                                            <p className="text-[11px] text-[#8B313C] leading-normal">
+                                                {badge.description}
+                                            </p>
+                                        </div>
+
+                                        {!badge.unlocked && (
+                                            <div className="w-full bg-[#F3DDD4] h-1.5 rounded-full overflow-hidden mt-3">
+                                                <div
+                                                    className="h-full bg-[#7B1928]"
+                                                    style={{
+                                                        width: `${Math.min(
+                                                            100,
+                                                            (badge.currentValue / badge.requirement) * 100
+                                                        )}%`,
+                                                    }}
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Journey Milestones */}
+                            <div className="pt-5 border-t border-[#7B1928]/12 space-y-3">
+                                <h3 className="text-xs font-bold uppercase tracking-wider text-[#8B313C]">
+                                    Journey Checkpoints
+                                </h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#8B313C]">
+                                    {journeyMilestones.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            className="p-3 rounded-xl bg-[#F8ECE1]/70 border border-[#7B1928]/12 flex items-start gap-3"
+                                        >
                                             <span
                                                 className={cn(
-                                                    'text-[10px] font-semibold px-2 py-0.5 rounded',
-                                                    badge.rarity === 'Legendary'
-                                                        ? 'text-white bg-[#CF2D20]'
-                                                        : badge.rarity === 'Epic'
-                                                        ? 'text-[#3D0B13] bg-[#E7BCAD]'
-                                                        : badge.rarity === 'Rare'
-                                                        ? 'text-[#1B6B78] bg-[#E5F9FC]'
-                                                        : 'text-[#7B1928] bg-[#F3DDD4]'
-                                                )}
-                                            >
-                                                {badge.rarity}
-                                            </span>
-                                            <Trophy
-                                                className={cn(
-                                                    'w-3.5 h-3.5',
-                                                    badge.unlocked
-                                                        ? badge.rarity === 'Legendary'
-                                                            ? 'text-[#CF2D20]'
-                                                            : 'text-[#7B1928]'
-                                                        : 'text-[#9E5847]'
+                                                    'w-2.5 h-2.5 rounded-full mt-1 shrink-0 border border-[#FBF5EE]',
+                                                    item.dotClass
                                                 )}
                                             />
+                                            <div>
+                                                <span className="font-semibold text-[#7B1928] block">
+                                                    {item.title}
+                                                </span>
+                                                <p className="text-[11px] text-[#8B313C] mt-0.5">
+                                                    {item.detail}
+                                                </p>
+                                            </div>
                                         </div>
-
-                                        <p className="text-xs font-bold text-[#7B1928] leading-tight">{badge.name}</p>
-                                        <p className="text-[11px] text-[#8B313C] leading-normal">{badge.description}</p>
-                                    </div>
-
-                                    {!badge.unlocked && (
-                                        <div className="w-full bg-[#F3DDD4] h-1.5 rounded-full overflow-hidden mt-3">
-                                            <div
-                                                className="h-full bg-[#7B1928]"
-                                                style={{
-                                                    width: `${Math.min(100, (badge.currentValue / badge.requirement) * 100)}%`,
-                                                }}
-                                            />
-                                        </div>
-                                    )}
+                                    ))}
                                 </div>
-                            ))}
+                            </div>
                         </div>
-                    </div>
+                    </SectionCard>
 
                     {/* Export Summary Card */}
-                    <div className="p-6 bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-xs">
-                        <div className="space-y-1.5 text-center md:text-left">
-                            <h3 className="text-lg font-bold text-[#7B1928]">Shareable Summary Card</h3>
-                            <p className="text-xs text-[#8B313C] max-w-sm">
-                                Export a 9:16 summary image showing your current streak, logged doses, and supplement count.
-                            </p>
+                    <SectionCard>
+                        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+                            <div className="space-y-1.5 text-center md:text-left">
+                                <h3 className="text-lg font-bold text-[#7B1928]">Shareable Summary Card</h3>
+                                <p className="text-xs text-[#8B313C] max-w-sm">
+                                    Export a 9:16 summary image showing your current streak, logged doses, and supplement count.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowWrappedModal(true)}
+                                className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-2 cursor-pointer shrink-0"
+                            >
+                                <span>Create Summary Card</span>
+                                <Share2 className="w-3.5 h-3.5" />
+                            </button>
                         </div>
-                        <button
-                            onClick={() => setShowWrappedModal(true)}
-                            className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-2 cursor-pointer shrink-0"
-                        >
-                            <span>Create Summary Card</span>
-                            <Share2 className="w-3.5 h-3.5" />
-                        </button>
-                    </div>
+                    </SectionCard>
                 </div>
 
                 {/* Right Column */}
                 <div className="space-y-6 min-w-0">
                     {/* Edit Profile */}
-                    <div className="p-6 bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl space-y-4 shadow-xs">
-                        <div className="flex justify-between items-center">
-                            <span className="text-xs font-semibold text-[#7B1928]">Profile Details</span>
-                            {!isEditing ? (
+                    <SectionCard
+                        title="Profile Details"
+                        action={
+                            !isEditing ? (
                                 <button
+                                    type="button"
                                     onClick={() => setIsEditing(true)}
                                     className="text-xs font-semibold text-[#1B6B78] hover:underline flex items-center cursor-pointer"
                                 >
@@ -726,6 +819,7 @@ export default function ProfilePage() {
                             ) : (
                                 <div className="flex space-x-3">
                                     <button
+                                        type="button"
                                         onClick={handleSaveProfile}
                                         disabled={isSaving}
                                         className="text-xs font-semibold text-[#1B6B78] hover:underline flex items-center cursor-pointer"
@@ -733,6 +827,7 @@ export default function ProfilePage() {
                                         <Save className="w-3 h-3 mr-1" /> {isSaving ? 'Saving...' : 'Save'}
                                     </button>
                                     <button
+                                        type="button"
                                         onClick={() => {
                                             setIsEditing(false)
                                             setEditedUsername(userName)
@@ -744,9 +839,9 @@ export default function ProfilePage() {
                                         Cancel
                                     </button>
                                 </div>
-                            )}
-                        </div>
-
+                            )
+                        }
+                    >
                         {isEditing ? (
                             <div className="space-y-3">
                                 <div>
@@ -793,65 +888,11 @@ export default function ProfilePage() {
                                 </div>
                             </div>
                         )}
-                    </div>
+                    </SectionCard>
 
-                    {/* Journey Timeline */}
-                    <div className="p-6 bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl space-y-4 shadow-xs">
-                        <span className="text-xs font-semibold text-[#7B1928] block">Milestones</span>
-
-                        <div className="space-y-4 relative before:absolute before:inset-0 before:left-2 before:w-[1px] before:bg-[#7B1928]/15 before:pointer-events-none pl-6 text-xs text-[#8B313C]">
-                            <div className="relative">
-                                <div className="absolute -left-[22px] w-2.5 h-2.5 rounded-full bg-[#7B1928] border border-[#FBF5EE] mt-1" />
-                                <div>
-                                    <span className="font-semibold text-[#7B1928] block">Account Created</span>
-                                    <p className="text-[11px] text-[#8B313C] mt-0.5">Joined SuppSync</p>
-                                </div>
-                            </div>
-
-                            <div className="relative">
-                                <div
-                                    className={cn(
-                                        'absolute -left-[22px] w-2.5 h-2.5 rounded-full border border-[#FBF5EE] mt-1',
-                                        stats.totalLogsTaken >= 1 ? 'bg-[#1B6B78]' : 'bg-[#E7BCAD]'
-                                    )}
-                                />
-                                <div>
-                                    <span className="font-semibold text-[#7B1928] block">First Dose Logged</span>
-                                    <p className="text-[11px] text-[#8B313C] mt-0.5">Started supplement tracking</p>
-                                </div>
-                            </div>
-
-                            <div className="relative">
-                                <div
-                                    className={cn(
-                                        'absolute -left-[22px] w-2.5 h-2.5 rounded-full border border-[#FBF5EE] mt-1',
-                                        stats.totalLogsTaken >= 100 ? 'bg-[#CF2D20]' : 'bg-[#E7BCAD]'
-                                    )}
-                                />
-                                <div>
-                                    <span className="font-semibold text-[#7B1928] block">100 Logged Doses</span>
-                                    <p className="text-[11px] text-[#8B313C] mt-0.5">Long-term tracking milestone</p>
-                                </div>
-                            </div>
-
-                            <div className="relative">
-                                <div
-                                    className={cn(
-                                        'absolute -left-[22px] w-2.5 h-2.5 rounded-full border border-[#FBF5EE] mt-1',
-                                        stats.biomarkerCount >= 1 ? 'bg-[#E6623D]' : 'bg-[#E7BCAD]'
-                                    )}
-                                />
-                                <div>
-                                    <span className="font-semibold text-[#7B1928] block">First Lab Entry</span>
-                                    <p className="text-[11px] text-[#8B313C] mt-0.5">Recorded bloodwork in Labs</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="p-6 bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl shadow-xs">
+                    <SectionCard>
                         <ProgressPhotos />
-                    </div>
+                    </SectionCard>
                 </div>
             </div>
 
@@ -988,6 +1029,7 @@ export default function ProfilePage() {
 
                                         <div className="space-y-3 pt-6 border-t border-[#7B1928]/12">
                                             <button
+                                                type="button"
                                                 disabled={isExporting}
                                                 onClick={exportWrappedImage}
                                                 className="w-full h-11 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs rounded-xl flex items-center justify-center space-x-2 cursor-pointer"
@@ -996,6 +1038,7 @@ export default function ProfilePage() {
                                                 <span>{isExporting ? 'Generating...' : 'Download PNG'}</span>
                                             </button>
                                             <button
+                                                type="button"
                                                 onClick={() => setShowWrappedModal(false)}
                                                 className="w-full h-11 border border-[#7B1928]/25 hover:bg-[#F3DDD4] text-[#7B1928] font-medium text-xs rounded-xl cursor-pointer"
                                             >
@@ -1041,6 +1084,7 @@ export default function ProfilePage() {
                                             <span>Download</span>
                                         </a>
                                         <button
+                                            type="button"
                                             onClick={handleCopyPublicUrl}
                                             className="h-10 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] rounded-xl flex items-center justify-center space-x-2 cursor-pointer"
                                         >
@@ -1050,6 +1094,7 @@ export default function ProfilePage() {
                                     </div>
 
                                     <button
+                                        type="button"
                                         onClick={() => setShowQrModal(false)}
                                         className="w-full h-10 border border-[#7B1928]/25 hover:bg-[#F3DDD4] text-[#7B1928] text-xs font-medium rounded-xl cursor-pointer"
                                     >
@@ -1133,12 +1178,14 @@ export default function ProfilePage() {
 
                                     <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
                                         <button
+                                            type="button"
                                             onClick={() => setShowIdCardModal(false)}
                                             className="h-10 border border-[#7B1928]/25 hover:bg-[#F3DDD4] text-[#7B1928] rounded-xl cursor-pointer"
                                         >
                                             Close
                                         </button>
                                         <button
+                                            type="button"
                                             onClick={exportIdCard}
                                             className="h-10 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] rounded-xl flex items-center justify-center space-x-1.5 cursor-pointer"
                                         >
@@ -1152,6 +1199,6 @@ export default function ProfilePage() {
                     </>,
                     document.body
                 )}
-        </div>
+        </PageContainer>
     )
 }
