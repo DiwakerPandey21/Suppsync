@@ -1,25 +1,33 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { WifiOff } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 
+function subscribeOnlineStatus(callback: () => void) {
+    window.addEventListener('offline', callback)
+    window.addEventListener('online', callback)
+    return () => {
+        window.removeEventListener('offline', callback)
+        window.removeEventListener('online', callback)
+    }
+}
+
+function getOnlineSnapshot() {
+    return navigator.onLine
+}
+
+function getServerSnapshot() {
+    return true
+}
+
 export function OfflineBanner() {
-    const [isOffline, setIsOffline] = useState(false)
-
-    useEffect(() => {
-        const goOffline = () => setIsOffline(true)
-        const goOnline = () => setIsOffline(false)
-
-        setIsOffline(!navigator.onLine)
-        window.addEventListener('offline', goOffline)
-        window.addEventListener('online', goOnline)
-
-        return () => {
-            window.removeEventListener('offline', goOffline)
-            window.removeEventListener('online', goOnline)
-        }
-    }, [])
+    const isOnline = useSyncExternalStore(
+        subscribeOnlineStatus,
+        getOnlineSnapshot,
+        getServerSnapshot
+    )
+    const isOffline = !isOnline
 
     return (
         <AnimatePresence>
@@ -31,7 +39,7 @@ export function OfflineBanner() {
                     exit={{ y: -40 }}
                 >
                     <WifiOff className="w-3.5 h-3.5" />
-                    <span>You're offline. Some features may be limited.</span>
+                    <span>You&apos;re offline. Some features may be limited.</span>
                 </motion.div>
             )}
         </AnimatePresence>

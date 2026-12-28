@@ -1,6 +1,28 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+const PROTECTED_ROUTES = [
+    '/dashboard',
+    '/goals',
+    '/routine',
+    '/stack-builder',
+    '/library',
+    '/labs',
+    '/insights',
+    '/analytics',
+    '/social',
+    '/chat',
+    '/profile',
+    '/settings',
+    '/watch',
+]
+
+function isProtectedRoute(pathname: string): boolean {
+    return PROTECTED_ROUTES.some(
+        (route) => pathname === route || pathname.startsWith(`${route}/`)
+    )
+}
+
 export async function updateSession(request: NextRequest) {
     let supabaseResponse = NextResponse.next({
         request,
@@ -15,7 +37,9 @@ export async function updateSession(request: NextRequest) {
                     return request.cookies.getAll()
                 },
                 setAll(cookiesToSet) {
-                    cookiesToSet.forEach(({ name, value, options }) => request.cookies.set(name, value))
+                    cookiesToSet.forEach(({ name, value }) =>
+                        request.cookies.set(name, value)
+                    )
                     supabaseResponse = NextResponse.next({
                         request,
                     })
@@ -27,8 +51,16 @@ export async function updateSession(request: NextRequest) {
         }
     )
 
-    // refreshing the auth token
-    await supabase.auth.getUser()
+    const {
+        data: { user },
+    } = await supabase.auth.getUser()
+
+    if (!user && isProtectedRoute(request.nextUrl.pathname)) {
+        const loginUrl = request.nextUrl.clone()
+        loginUrl.pathname = '/login'
+        loginUrl.search = ''
+        return NextResponse.redirect(loginUrl, 307)
+    }
 
     return supabaseResponse
 }

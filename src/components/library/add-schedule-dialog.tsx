@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Clock, Loader2, RefreshCw, Sun, Moon, Bell } from 'lucide-react'
+import { Clock, Loader2, RefreshCw, Sun, Bell } from 'lucide-react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 interface AddScheduleDialogProps {
@@ -19,6 +19,7 @@ interface AddScheduleDialogProps {
 export function AddScheduleDialog({ supplementId, supplementName, supplementForm }: AddScheduleDialogProps) {
     const [open, setOpen] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
+    const [errorMsg, setErrorMsg] = useState<string | null>(null)
     const router = useRouter()
 
     // Form State
@@ -38,6 +39,7 @@ export function AddScheduleDialog({ supplementId, supplementName, supplementForm
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
+        setErrorMsg(null)
         setIsLoading(true)
 
         try {
@@ -47,7 +49,7 @@ export function AddScheduleDialog({ supplementId, supplementName, supplementForm
             const { data: { user } } = await supabase.auth.getUser()
             if (!user) throw new Error('Not authenticated')
 
-            const scheduleData: any = {
+            const scheduleData: Record<string, unknown> = {
                 user_id: user.id,
                 supplement_id: supplementId,
                 dosage_amount: parseFloat(dosageAmount),
@@ -89,9 +91,10 @@ export function AddScheduleDialog({ supplementId, supplementName, supplementForm
             setOpen(false)
             router.refresh()
 
-        } catch (error: any) {
+        } catch (error: unknown) {
+            const msg = error instanceof Error ? error.message : 'Unknown error'
             console.error('Error adding schedule:', error)
-            alert('Failed to add schedule: ' + (error?.message || 'Unknown error'))
+            setErrorMsg('Failed to add schedule: ' + msg)
         } finally {
             setIsLoading(false)
         }
@@ -260,9 +263,15 @@ export function AddScheduleDialog({ supplementId, supplementName, supplementForm
                             className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500/50 [color-scheme:dark]"
                         />
                         {reminderTime && (
-                            <p className="text-[10px] text-emerald-400 font-semibold">🔔 You will be reminded at {reminderTime} daily</p>
+                            <p className="text-[10px] text-emerald-400 font-semibold">Reminder set for {reminderTime} daily</p>
                         )}
                     </div>
+
+                    {errorMsg && (
+                        <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs font-medium">
+                            {errorMsg}
+                        </div>
+                    )}
 
                     <Button type="submit" className="w-full bg-[#3b82f6] hover:bg-blue-600 mt-6" disabled={isLoading}>
                         {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Schedule'}

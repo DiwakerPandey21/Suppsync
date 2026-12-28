@@ -6,7 +6,10 @@ import { headers } from 'next/headers'
 
 export async function signInWithGoogle() {
     const supabase = await createClient()
-    const origin = (await headers()).get('origin')
+    const headerList = await headers()
+    const origin =
+        headerList.get('origin') ??
+        `${headerList.get('x-forwarded-proto') ?? 'http'}://${headerList.get('host') ?? 'localhost:3000'}`
 
     const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -15,7 +18,9 @@ export async function signInWithGoogle() {
         },
     })
 
-    if (data.url) {
-        redirect(data.url)
+    if (error || !data.url) {
+        redirect('/login?error=auth-failure')
     }
+
+    redirect(data.url)
 }

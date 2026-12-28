@@ -90,7 +90,7 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
             }
         }
 
-        const onScanFailure = (error: any) => {
+        const onScanFailure = () => {
             // html5-qrcode continuously fires failures when no barcode is in frame.
             // We ignore these safely.
         }

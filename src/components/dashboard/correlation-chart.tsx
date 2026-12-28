@@ -1,9 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useSyncExternalStore } from 'react'
 import {
     Line,
-    LineChart,
     ResponsiveContainer,
     Tooltip,
     XAxis,
@@ -12,7 +11,7 @@ import {
     ComposedChart,
     Bar
 } from 'recharts'
-import { TrendingUp, Activity } from 'lucide-react'
+import { Activity } from 'lucide-react'
 
 export type CorrelationData = {
     date: string
@@ -25,51 +24,48 @@ interface CorrelationChartProps {
     data: CorrelationData[]
 }
 
-export function CorrelationChart({ data }: CorrelationChartProps) {
-    const [isMounted, setIsMounted] = useState(false)
+const emptySubscribe = () => () => {}
 
-    useEffect(() => {
-        setIsMounted(true)
-    }, [])
+export function CorrelationChart({ data }: CorrelationChartProps) {
+    const isClient = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
     if (!data || data.length === 0) return null
 
-    if (!isMounted) {
+    if (!isClient) {
         return (
-            <div className="w-full px-4 mb-8">
-                <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl h-[288px] flex items-center justify-center">
-                    <div className="w-6 h-6 border-t-2 border-b-2 border-blue-500 rounded-full animate-spin"></div>
+            <div className="w-full">
+                <div className="bg-slate-900/70 border border-white/[0.08] rounded-3xl p-5 h-[288px] flex items-center justify-center">
+                    <div className="w-6 h-6 border-t-2 border-b-2 border-blue-500 rounded-full animate-spin" />
                 </div>
             </div>
         )
     }
 
     return (
-        <div className="w-full px-4 mb-8">
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
+        <div className="w-full">
+            <div className="bg-slate-900/70 border border-white/[0.08] rounded-3xl p-5">
                 <div className="flex justify-between items-start mb-6">
                     <div>
-                        <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-widest flex items-center">
+                        <h2 className="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center">
                             <Activity className="w-4 h-4 mr-1.5" />
                             Energy Correlation
                         </h2>
                         <p className="text-xs text-slate-500 mt-1">Stack adherence vs. your daily energy score.</p>
                     </div>
-                    {/* Tiny Legend */}
                     <div className="flex flex-col items-end space-y-1">
-                        <div className="flex items-center text-[10px] font-bold text-blue-400">
-                            <div className="w-2 h-2 rounded bg-blue-500 mr-1.5 opacity-30" />
+                        <div className="flex items-center text-[11px] font-semibold text-blue-400">
+                            <div className="w-2 h-2 rounded bg-blue-500 mr-1.5 opacity-40" />
                             Adherence %
                         </div>
-                        <div className="flex items-center text-[10px] font-bold text-yellow-400">
-                            <div className="w-2 h-2 rounded-full bg-yellow-500 mr-1.5" />
+                        <div className="flex items-center text-[11px] font-semibold text-amber-400">
+                            <div className="w-2 h-2 rounded-full bg-amber-500 mr-1.5" />
                             Energy (1-10)
                         </div>
                     </div>
                 </div>
 
-                <div className="w-full h-48">
-                    <ResponsiveContainer width="100%" height={192}>
+                <div className="w-full h-48 min-w-0">
+                    <ResponsiveContainer width="100%" height={192} minWidth={0}>
                         <ComposedChart data={data} margin={{ top: 10, right: 0, left: -25, bottom: 0 }}>
                             <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
                             <XAxis
@@ -79,9 +75,8 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
                                 tickLine={false}
                                 axisLine={false}
                                 dy={10}
-                                tickFormatter={(val, index) => index % 7 === 0 ? val : ''} // Only show some ticks
+                                tickFormatter={(val, index) => index % 7 === 0 ? val : ''}
                             />
-                            {/* Left Y Axis for Percentages (Bar) */}
                             <YAxis
                                 yAxisId="left"
                                 stroke="#475569"
@@ -91,7 +86,6 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
                                 domain={[0, 100]}
                                 tickFormatter={(val) => `${val}%`}
                             />
-                            {/* Right Y Axis for Energy Score (Line) */}
                             <YAxis
                                 yAxisId="right"
                                 orientation="right"
@@ -113,11 +107,11 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
                                                 <p className="text-xs text-slate-400 font-bold mb-2">{d.displayDate}</p>
                                                 <div className="space-y-1">
                                                     <div className="flex justify-between items-center space-x-6">
-                                                        <span className="text-[10px] text-blue-400 font-bold uppercase">Adherence</span>
+                                                        <span className="text-[11px] text-blue-400 font-bold uppercase">Adherence</span>
                                                         <span className="text-sm font-black text-white">{d.adherence}%</span>
                                                     </div>
                                                     <div className="flex justify-between items-center space-x-6">
-                                                        <span className="text-[10px] text-yellow-500 font-bold uppercase">Energy</span>
+                                                        <span className="text-[11px] text-amber-500 font-bold uppercase">Energy</span>
                                                         <span className="text-sm font-black text-white">{d.energy ? `${d.energy}/10` : 'N/A'}</span>
                                                     </div>
                                                 </div>
@@ -128,7 +122,6 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
                                 }}
                             />
 
-                            {/* Adherence is an area/bar in the background */}
                             <Bar
                                 yAxisId="left"
                                 dataKey="adherence"
@@ -138,7 +131,6 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
                                 barSize={12}
                             />
 
-                            {/* Energy Score is a bright line on top */}
                             <Line
                                 yAxisId="right"
                                 type="monotone"

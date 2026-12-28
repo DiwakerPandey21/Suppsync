@@ -1,47 +1,60 @@
 'use client'
 
 import React from 'react'
-import { ShieldAlert, Server, Cpu } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft, Lock, Server, ShieldCheck } from 'lucide-react'
 
 export default function SecurityPage() {
     return (
         <div className="max-w-2xl mx-auto px-6 py-12 space-y-8 text-slate-300">
-            {/* Header */}
-            <div className="space-y-4">
-                <div className="flex items-center space-x-2 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full w-fit">
-                    <ShieldAlert className="w-3.5 h-3.5 text-blue-400" />
-                    <span className="text-[8px] font-black text-blue-400 uppercase tracking-widest">Security Specifications</span>
+            <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+            >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to SuppSync</span>
+            </Link>
+
+            <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full">
+                    <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
+                    <span className="text-xs font-semibold text-blue-300">Security Overview</span>
                 </div>
-                <h1 className="text-3xl font-black text-white tracking-tight uppercase">Data Security</h1>
-                <p className="text-slate-400 text-xs font-bold uppercase tracking-wider">
-                    How we encrypt and protect your biology metrics.
+                <h1 className="text-3xl font-bold text-white tracking-tight">Data Security</h1>
+                <p className="text-sm text-slate-400">
+                    How SuppSync stores, isolates, and protects your account and supplement records.
                 </p>
             </div>
 
-            {/* Content text */}
-            <div className="space-y-6 text-xs text-slate-400 leading-relaxed">
-                <div className="space-y-2">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center">
-                        <Server className="w-4 h-4 text-indigo-400 mr-2" /> Database Layer Encryption
-                    </h3>
-                    <p>
-                        Your biological profiles, laboratory draws, and genetic variant mutations are persisted in Supabase using AES-256 block-level encryption. All operations are isolated utilizing Row Level Security (RLS) policies.
+            <div className="space-y-6 text-sm text-slate-400 leading-relaxed">
+                <div className="space-y-2 p-5 bg-slate-900/60 border border-white/[0.08] rounded-2xl">
+                    <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+                        <Server className="w-4 h-4 text-blue-400" />
+                        <span>Account Isolation & Row Level Security</span>
+                    </h2>
+                    <p className="text-xs leading-relaxed">
+                        User accounts, supplement stacks, schedules, logs, and biomarker entries are stored in Supabase PostgreSQL with Row Level Security (RLS) policies scoped to the authenticated user ID.
                     </p>
                 </div>
 
-                <div className="space-y-2">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center">
-                        <Cpu className="w-4 h-4 text-cyan-400 mr-2" /> API & Transit Layer Protocols
-                    </h3>
-                    <p>
-                        Data sent between your client browser and the SuppSync servers is guarded using Transport Layer Security (TLS 1.3). Communication to Gemini AI engines is fully pseudonymized.
+                <div className="space-y-2 p-5 bg-slate-900/60 border border-white/[0.08] rounded-2xl">
+                    <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-emerald-400" />
+                        <span>Transport & Authentication</span>
+                    </h2>
+                    <p className="text-xs leading-relaxed">
+                        Authentication sessions are managed with Google OAuth via Supabase Auth over HTTPS/TLS. Protected app routes and API endpoints verify your session before reading or modifying user data.
                     </p>
                 </div>
 
-                <div className="space-y-2">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">Regular Vulnerability Scanning</h3>
-                    <p>
-                        We run routine audits, package dependency scans, and automated database health monitoring to ensure the integrity of the SuppSync Health Operating System.
+                <div className="space-y-2 p-5 bg-slate-900/60 border border-white/[0.08] rounded-2xl">
+                    <h2 className="text-sm font-semibold text-white">Reporting Security Issues</h2>
+                    <p className="text-xs leading-relaxed">
+                        If you discover a potential security issue, please email{' '}
+                        <a href="mailto:support@suppsync.ai" className="text-slate-200 underline">
+                            support@suppsync.ai
+                        </a>{' '}
+                        with steps to reproduce so we can investigate promptly.
                     </p>
                 </div>
             </div>

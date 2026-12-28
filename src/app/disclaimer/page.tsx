@@ -1,45 +1,51 @@
 'use client'
 
 import React from 'react'
-import { AlertTriangle } from 'lucide-react'
+import Link from 'next/link'
+import { AlertTriangle, ArrowLeft } from 'lucide-react'
 
 export default function DisclaimerPage() {
     return (
         <div className="max-w-2xl mx-auto px-6 py-12 space-y-8 text-slate-300">
-            {/* Header */}
-            <div className="space-y-4">
-                <div className="flex items-center space-x-2 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full w-fit">
+            <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+            >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to SuppSync</span>
+            </Link>
+
+            <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
-                    <span className="text-[8px] font-black text-amber-400 uppercase tracking-widest">Medical Disclaimer</span>
+                    <span className="text-xs font-semibold text-amber-300">Medical Disclaimer</span>
                 </div>
-                <h1 className="text-3xl font-black text-white tracking-tight uppercase">Medical Disclaimer</h1>
-                <p className="text-slate-400 text-xs font-bold uppercase tracking-wider">
-                    Critical Information for all users
-                </p>
+                <h1 className="text-3xl font-bold text-white tracking-tight">Medical Disclaimer</h1>
+                <p className="text-sm text-slate-400">Important information for all users</p>
             </div>
 
-            {/* Content text */}
             <div className="space-y-6 text-xs text-slate-400 leading-relaxed">
-                <div className="space-y-4 p-5 bg-amber-500/5 border border-amber-500/10 rounded-2xl">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center">
-                        ⚠️ NOT MEDICAL ADVICE
-                    </h3>
-                    <p className="font-bold text-slate-300">
-                        SuppSync is NOT a licensed healthcare provider, medical clinic, or diagnostic laboratory. All content, insights, recommendations, genomic evaluations, and AI summary suggestions generated within this application are provided for informational and educational purposes only.
+                <div className="space-y-3 p-5 bg-amber-500/10 border border-amber-500/20 rounded-2xl">
+                    <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                        <span>Not Medical Advice</span>
+                    </h2>
+                    <p className="text-slate-200 leading-relaxed">
+                        SuppSync is not a healthcare provider, medical clinic, or diagnostic laboratory. All tracking charts, reference notes, and automated summaries are provided strictly for personal organization and informational purposes.
                     </p>
                 </div>
 
                 <div className="space-y-2">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">1. No Clinical Diagnostic Value</h3>
+                    <h2 className="text-sm font-semibold text-white">1. No Clinical Diagnosis</h2>
                     <p>
-                        The biomarker charts, Optimal Range mappings, and AI-predicted deficiencies are designed for health tracking optimization and do not constitute clinical diagnoses of disease. Never delay seeking professional medical treatment due to information seen on SuppSync.
+                        Biomarker logs and trend visualizations inside SuppSync do not constitute medical diagnoses, prescriptions, or clinical treatment plans. Never disregard or delay professional medical advice because of information viewed in the app.
                     </p>
                 </div>
 
                 <div className="space-y-2">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">2. Always Consult Your Doctor</h3>
+                    <h2 className="text-sm font-semibold text-white">2. Consult a Qualified Clinician</h2>
                     <p>
-                        Always consult with a primary care physician, immunologist, or medical specialist before starting any new vitamin, mineral, or biohacking supplement stack, or before adjusting dosages based on biomarker results.
+                        Always consult a physician, pharmacist, or qualified healthcare specialist before starting, stopping, or changing any supplement dosage, especially if you have existing medical conditions or take prescription medications.
                     </p>
                 </div>
             </div>

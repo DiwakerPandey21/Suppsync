@@ -2,15 +2,21 @@
 
 import { useState } from 'react'
 import { createClient } from '@/utils/supabase/client'
-import { Clock, Loader2, Sparkles, Check } from 'lucide-react'
+import { Clock, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { motion } from 'framer-motion'
 
 type TimingSuggestion = {
     supplement: string
     current_time: string
     suggested_time: string
     reason: string
+}
+
+interface ScheduleTimingRow {
+    time_of_day: string | null
+    dosage_amount: number
+    dosage_unit: string
+    supplements: { name: string } | { name: string }[] | null
 }
 
 export function SmartTimingOptimizer() {
@@ -33,25 +39,24 @@ export function SmartTimingOptimizer() {
             if (!schedules || schedules.length === 0) {
                 setSuggestions([])
                 setHasOptimized(true)
-                setIsLoading(false)
                 return
             }
 
-            const scheduleInfo = schedules.map((s: any) => {
+            const scheduleInfo = (schedules as ScheduleTimingRow[]).map((s) => {
                 const supp = Array.isArray(s.supplements) ? s.supplements[0] : s.supplements
                 return `${supp?.name || 'Unknown'}: ${s.dosage_amount}${s.dosage_unit} at ${s.time_of_day || 'unspecified time'}`
             }).join('\n')
 
-            const prompt = `You are a supplement pharmacology expert. Analyze this user's supplement schedule and suggest optimal timing for maximum absorption and effectiveness.
+            const prompt = `Analyze this user's supplement schedule and suggest optimal timing for absorption and sleep hygiene.
 
 Current Schedule:
 ${scheduleInfo}
 
 Respond with ONLY a JSON array. Each object must have:
 - "supplement": supplement name
-- "current_time": their current timing (e.g. "morning" or "unspecified")
-- "suggested_time": your recommended time (e.g. "Evening, 1 hour before bed")
-- "reason": one sentence why (focus on absorption, circadian rhythm, or food interactions)
+- "current_time": their current timing
+- "suggested_time": recommended time (e.g. "Evening, 1 hour before bed")
+- "reason": one concise sentence why
 
 Include ALL supplements. No markdown, no backticks, just the JSON array.`
 
@@ -68,22 +73,25 @@ Include ALL supplements. No markdown, no backticks, just the JSON array.`
                     parsed = parsed.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
                     parsed = JSON.parse(parsed)
                 }
-                setSuggestions(parsed)
+                if (Array.isArray(parsed)) {
+                    setSuggestions(parsed)
+                }
             }
             setHasOptimized(true)
         } catch (err) {
             console.error('Timing optimizer error:', err)
+        } finally {
+            setIsLoading(false)
         }
-        setIsLoading(false)
     }
 
     return (
-        <div className="w-full px-4 mb-6">
-            <div className="bg-gradient-to-br from-slate-900/80 to-slate-900/40 border border-slate-800 rounded-2xl p-4">
-                <div className="flex items-center justify-between mb-3">
+        <div className="w-full">
+            <div className="bg-slate-900/70 border border-white/[0.08] rounded-2xl p-4">
+                <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center space-x-2">
-                        <Clock className="w-5 h-5 text-blue-400" />
-                        <h3 className="font-bold text-white text-sm">Smart Timing</h3>
+                        <Clock className="w-4 h-4 text-blue-400" />
+                        <h3 className="font-bold text-white text-sm">Timing Review</h3>
                     </div>
                     <Button
                         size="sm"
@@ -92,37 +100,34 @@ Include ALL supplements. No markdown, no backticks, just the JSON array.`
                         onClick={optimizeTiming}
                         disabled={isLoading}
                     >
-                        {isLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : hasOptimized ? 'Re-optimize' : 'Optimize'}
+                        {isLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : hasOptimized ? 'Refresh' : 'Analyze'}
                     </Button>
                 </div>
 
                 {!hasOptimized && !isLoading && (
-                    <p className="text-xs text-slate-500">AI suggests the best time to take each supplement.</p>
+                    <p className="text-xs text-slate-400">Review optimal absorption timing for your active schedule.</p>
                 )}
 
                 {hasOptimized && suggestions.length === 0 && (
-                    <p className="text-xs text-slate-500">No schedules found. Add supplements and schedules first.</p>
+                    <p className="text-xs text-slate-400">No schedules found. Add supplements and schedules first.</p>
                 )}
 
                 {suggestions.length > 0 && (
-                    <div className="space-y-2 mt-2">
+                    <div className="space-y-2 mt-3">
                         {suggestions.map((s, i) => (
-                            <motion.div
+                            <div
                                 key={i}
-                                className="flex items-start space-x-3 p-3 rounded-xl bg-slate-800/30 border border-slate-800/50"
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: i * 0.08 }}
+                                className="flex items-start space-x-3 p-3 rounded-xl bg-slate-950/60 border border-white/[0.06]"
                             >
-                                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center mt-0.5">
-                                    <Clock className="w-4 h-4 text-blue-400" />
+                                <div className="flex-shrink-0 w-7 h-7 rounded-full bg-blue-500/10 flex items-center justify-center mt-0.5">
+                                    <Clock className="w-3.5 h-3.5 text-blue-400" />
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <p className="text-xs font-bold text-white">{s.supplement}</p>
-                                    <p className="text-[11px] text-blue-400 font-semibold mt-0.5">⏰ {s.suggested_time}</p>
-                                    <p className="text-[10px] text-slate-500 mt-0.5 leading-relaxed">{s.reason}</p>
+                                    <p className="text-[11px] text-blue-400 font-semibold mt-0.5">{s.suggested_time}</p>
+                                    <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">{s.reason}</p>
                                 </div>
-                            </motion.div>
+                            </div>
                         ))}
                     </div>
                 )}

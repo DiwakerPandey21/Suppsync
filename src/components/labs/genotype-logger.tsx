@@ -3,9 +3,8 @@
 import { useState } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Dna, Plus, X, Loader2, Search } from 'lucide-react'
+import { Dna, Plus, X, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { GlassCard } from '@/components/dashboard/glass-card'
 
 const COMMON_MARKERS = [
     { name: 'MTHFR C677T', desc: 'Folate metabolism. Affects B-vitamin methylation.' },
@@ -20,15 +19,12 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string, onUpdate:
     const supabase = createClient()
     const [isOpen, setIsOpen] = useState(false)
     const [isSubmitting, setIsSubmitting] = useState(false)
-    const [search, setSearch] = useState('')
     
     // Form state
     const [selectedMarker, setSelectedMarker] = useState(COMMON_MARKERS[0].name)
     const [customMarker, setCustomMarker] = useState('')
     const [status, setStatus] = useState('Heterozygous')
     const [notes, setNotes] = useState('')
-
-    const filteredMarkers = COMMON_MARKERS.filter(m => m.name.toLowerCase().includes(search.toLowerCase()))
 
     const handleSave = async () => {
         setIsSubmitting(true)

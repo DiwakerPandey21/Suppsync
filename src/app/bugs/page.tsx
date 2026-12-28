@@ -1,70 +1,131 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Bug, Send, Check } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft, Bug, Check, Copy, Mail } from 'lucide-react'
+
+const SUPPORT_EMAIL = 'support@suppsync.ai'
 
 export default function BugsPage() {
-    const [submitting, setSubmitting] = useState(false)
-    const [sent, setSent] = useState(false)
+    const [pagePath, setPagePath] = useState('')
     const [desc, setDesc] = useState('')
+    const [error, setError] = useState<string | null>(null)
+    const [copied, setCopied] = useState(false)
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const buildBody = () => {
+        const lines = [
+            pagePath.trim() ? `Affected page: ${pagePath.trim()}` : 'Affected page: Not specified',
+            '',
+            'Description & steps to reproduce:',
+            desc.trim(),
+        ]
+        return lines.join('\n')
+    }
+
+    const mailtoHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+        '[SuppSync Bug Report]'
+    )}&body=${encodeURIComponent(buildBody())}`
+
+    const handleOpenEmail = (e: React.FormEvent) => {
         e.preventDefault()
-        if (!desc.trim()) return
-        setSubmitting(true)
-        setTimeout(() => {
-            setSubmitting(false)
-            setSent(true)
-            setDesc('')
-        }, 1200)
+        if (desc.trim().length < 10) {
+            setError('Please describe the issue in at least 10 characters.')
+            return
+        }
+        setError(null)
+        window.location.href = mailtoHref
+    }
+
+    const handleCopy = () => {
+        if (desc.trim().length < 10) {
+            setError('Please enter at least 10 characters before copying.')
+            return
+        }
+        setError(null)
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(buildBody())
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+        }
     }
 
     return (
-        <div className="max-w-md mx-auto px-6 py-12 space-y-8 text-slate-300">
-            <div className="space-y-3 text-center">
-                <div className="mx-auto w-10 h-10 bg-red-500/10 border border-red-500/20 rounded-full flex items-center justify-center">
-                    <Bug className="w-5 h-5 text-red-400" />
+        <div className="max-w-lg mx-auto px-6 py-12 space-y-8 text-slate-300">
+            <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+            >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to SuppSync</span>
+            </Link>
+
+            <div className="space-y-3">
+                <div className="w-10 h-10 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center justify-center">
+                    <Bug className="w-5 h-5 text-rose-400" />
                 </div>
-                <h1 className="text-2xl font-black text-white uppercase tracking-tight">Report a Bug</h1>
-                <p className="text-slate-400 text-xs font-bold uppercase tracking-wider">
-                    Help us refine the SuppSync OS experience.
+                <h1 className="text-2xl font-bold text-white tracking-tight">Report a Bug</h1>
+                <p className="text-sm text-slate-400">
+                    Prepare a bug report below to send directly to{' '}
+                    <a href={`mailto:${SUPPORT_EMAIL}`} className="text-slate-200 underline">
+                        {SUPPORT_EMAIL}
+                    </a>{' '}
+                    via your email client.
                 </p>
             </div>
 
-            {sent ? (
-                <div className="p-6 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl text-center space-y-2">
-                    <Check className="w-6 h-6 text-emerald-400 mx-auto" />
-                    <h3 className="text-sm font-bold text-white uppercase">Report Submitted</h3>
-                    <p className="text-[11px] text-slate-400">Our engineering team has received the telemetry. Thank you!</p>
-                    <button onClick={() => setSent(false)} className="text-[10px] text-indigo-400 font-bold uppercase tracking-wider mt-2 underline">Submit another report</button>
+            <form onSubmit={handleOpenEmail} className="space-y-4">
+                <div className="space-y-1.5">
+                    <label htmlFor="bug-page" className="text-xs font-medium text-slate-300 block">
+                        Affected Page or Route (optional)
+                    </label>
+                    <input
+                        id="bug-page"
+                        type="text"
+                        value={pagePath}
+                        onChange={(e) => setPagePath(e.target.value)}
+                        placeholder="e.g. /dashboard or /routine"
+                        className="w-full h-10 bg-slate-900/70 border border-white/10 focus:border-blue-500/50 rounded-xl px-3.5 text-sm text-white placeholder-slate-500 focus:outline-none"
+                    />
                 </div>
-            ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="space-y-1.5">
-                        <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Issue Description</label>
-                        <textarea 
-                            value={desc}
-                            onChange={(e) => setDesc(e.target.value)}
-                            required
-                            placeholder="Describe what occurred, including the steps to reproduce..."
-                            className="w-full bg-white/[0.01] border border-white/[0.08] focus:border-slate-700 rounded-xl p-4 text-xs text-white placeholder-slate-600 focus:outline-none min-h-[120px] transition-all"
-                        />
-                    </div>
 
-                    <button 
-                        type="submit"
-                        disabled={submitting}
-                        className="w-full h-10 bg-white hover:bg-slate-200 text-black font-black text-[10px] uppercase rounded-xl transition-all duration-300 flex items-center justify-center space-x-2 active:scale-95 disabled:opacity-50"
-                    >
-                        <span>{submitting ? 'Transmitting...' : 'Submit Bug Report'}</span>
-                        <Send className="w-3 h-3" />
-                    </button>
+                <div className="space-y-1.5">
+                    <label htmlFor="bug-desc" className="text-xs font-medium text-slate-300 block">
+                        Issue Description
+                    </label>
+                    <textarea
+                        id="bug-desc"
+                        value={desc}
+                        onChange={(e) => setDesc(e.target.value)}
+                        required
+                        placeholder="Describe what happened, expected behavior, and steps to reproduce..."
+                        className="w-full bg-slate-900/70 border border-white/10 focus:border-blue-500/50 rounded-xl p-3.5 text-sm text-white placeholder-slate-500 focus:outline-none min-h-[130px]"
+                    />
+                </div>
 
-                    <p className="text-[10px] text-center text-slate-500 font-medium">
-                        Or email details directly to <a href="mailto:support@suppsync.ai" className="text-slate-300 underline font-bold">support@suppsync.ai</a>
+                {error && (
+                    <p className="text-xs text-rose-400" role="alert">
+                        {error}
                     </p>
-                </form>
-            )}
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                    <button
+                        type="submit"
+                        className="flex-1 h-10 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                        <Mail className="w-4 h-4" />
+                        <span>Open in Email Client</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleCopy}
+                        className="h-10 px-4 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-slate-200 font-medium text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                        {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                        <span>{copied ? 'Copied' : 'Copy Details'}</span>
+                    </button>
+                </div>
+            </form>
         </div>
     )
 }

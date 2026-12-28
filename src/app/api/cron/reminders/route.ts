@@ -13,10 +13,9 @@ export async function GET(request: Request) {
     }
 
     try {
-        // Construct baseUrl dynamically from the request itself.
-        // This flawlessly guarantees the fetch hits the correct Vercel prod domain!
         const host = request.headers.get('host')
-        const protocol = request.headers.get('x-forwarded-proto') || 'https'
+        const isLocal = host ? (host.startsWith('localhost') || host.startsWith('127.0.0.1')) : false
+        const protocol = request.headers.get('x-forwarded-proto') || (isLocal ? 'http' : 'https')
         const baseUrl = host ? `${protocol}://${host}` : 'http://localhost:3000'
 
         const res = await fetch(`${baseUrl}/api/push/send?secret=${encodeURIComponent(secret)}`, {
@@ -36,8 +35,9 @@ export async function GET(request: Request) {
             timestamp: new Date().toISOString(),
             pushResult: result
         })
-    } catch (err: any) {
+    } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Unknown error'
         console.error('Cron reminder error:', err)
-        return NextResponse.json({ error: 'Cron execution failed', details: err.message }, { status: 500 })
+        return NextResponse.json({ error: 'Cron execution failed', details: message }, { status: 500 })
     }
 }

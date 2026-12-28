@@ -1,29 +1,39 @@
+'use client'
+
+import Link from 'next/link'
 import { signInWithGoogle } from './actions'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import Link from 'next/link'
+import { GlassCard } from '@/components/dashboard/glass-card'
+import { LogoFull } from '@/components/ui/logo'
 
 export default function RegisterPage() {
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center p-4">
-            <Card className="w-full max-w-sm border-zinc-800 bg-zinc-950/50 backdrop-blur-xl">
-                <CardHeader>
-                    <CardTitle className="text-2xl text-center text-white">Create an account</CardTitle>
-                    <CardDescription className="text-center text-zinc-400">
-                        Sign up faster with Google to start tracking your stacks.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
+        <div className="flex min-h-screen flex-col items-center justify-center px-6 py-12 bg-[#070b14]">
+            <div className="w-full max-w-md space-y-6">
+                <GlassCard
+                    gradient="blue"
+                    padding={false}
+                    className="border-white/[0.08] p-8 shadow-2xl"
+                >
+                    <div className="flex flex-col items-center text-center mb-8">
+                        <LogoFull textClassName="text-3xl font-bold mt-1 tracking-tight" />
+                        <h2 className="text-lg font-semibold text-white mt-4">Create your account</h2>
+                        <p className="text-sm text-slate-400 mt-2 leading-relaxed max-w-xs">
+                            Sign up with Google to save your supplement stack, daily routines, and goals.
+                        </p>
+                    </div>
+
                     <form action={signInWithGoogle} className="flex flex-col gap-4">
                         <Button
                             type="submit"
                             variant="outline"
-                            className="w-full bg-zinc-900 border-zinc-800 text-white hover:bg-zinc-800 hover:text-white"
+                            className="w-full h-12 rounded-xl border-white/15 bg-slate-900/80 hover:bg-slate-800 text-slate-100 hover:text-white text-sm font-semibold flex items-center justify-center gap-3 cursor-pointer transition-colors"
                         >
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 viewBox="0 0 24 24"
-                                className="w-5 h-5 mr-2"
+                                className="w-5 h-5 shrink-0"
+                                aria-hidden="true"
                             >
                                 <path
                                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -45,14 +55,23 @@ export default function RegisterPage() {
                             Sign up with Google
                         </Button>
                     </form>
-                    <div className="mt-4 text-center text-sm text-zinc-400">
+
+                    <div className="mt-6 text-center text-xs text-slate-400">
                         Already have an account?{' '}
-                        <Link href="/login" className="underline text-white">
-                            Login here
+                        <Link href="/login" className="font-medium text-blue-400 hover:text-blue-300 underline underline-offset-4">
+                            Sign in
                         </Link>
                     </div>
-                </CardContent>
-            </Card>
+                </GlassCard>
+
+                <div className="flex items-center justify-center gap-4 text-xs text-slate-500">
+                    <Link href="/privacy" className="hover:text-slate-300 transition-colors">Privacy</Link>
+                    <span>·</span>
+                    <Link href="/terms" className="hover:text-slate-300 transition-colors">Terms</Link>
+                    <span>·</span>
+                    <Link href="/disclaimer" className="hover:text-slate-300 transition-colors">Disclaimer</Link>
+                </div>
+            </div>
         </div>
     )
 }

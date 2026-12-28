@@ -2,38 +2,38 @@
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Sparkles, ArrowRight, Pill, Bell, CheckCircle2 } from 'lucide-react'
+import { Activity, ArrowRight, Pill, Bell, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import Link from 'next/link'
+import { createClient } from '@/utils/supabase/client'
 
 const STEPS = [
     {
         title: 'Welcome to SuppSync',
-        subtitle: 'Your AI-powered supplement companion',
-        icon: Sparkles,
-        color: 'from-blue-500 to-purple-500',
-        description: 'Track your supplements, get AI insights, and optimize your biohacking stack.',
+        subtitle: 'Your daily supplement and routine tracker',
+        icon: Activity,
+        color: 'from-blue-600 to-cyan-600',
+        description: 'Organize your supplement stack, log daily doses, and monitor lab markers over time.',
     },
     {
         title: 'Build Your Stack',
-        subtitle: 'Add your first supplements',
+        subtitle: 'Add your active supplements',
         icon: Pill,
-        color: 'from-emerald-500 to-teal-500',
-        description: 'Head to the Library or use AI Stack Builder to add supplements based on your goals.',
+        color: 'from-emerald-600 to-teal-600',
+        description: 'Add your current supplements and schedules in the Library or explore Stack Builder.',
     },
     {
         title: 'Stay Consistent',
-        subtitle: 'Enable push notifications',
+        subtitle: 'Optional dose reminders',
         icon: Bell,
-        color: 'from-amber-500 to-orange-500',
-        description: 'Get daily reminders to never miss a dose. You can enable notifications in Settings.',
+        color: 'from-amber-600 to-orange-600',
+        description: 'Enable browser notifications in Settings whenever you want daily dosing reminders.',
     },
     {
-        title: "You're All Set!",
-        subtitle: 'Start your biohacking journey',
+        title: 'Ready to Track',
+        subtitle: 'Start logging your routine',
         icon: CheckCircle2,
-        color: 'from-green-500 to-emerald-500',
-        description: 'Check off supplements daily, track your biomarkers, and earn achievement badges!',
+        color: 'from-emerald-600 to-green-600',
+        description: 'Check off scheduled doses on your dashboard, track biomarkers, and review adherence.',
     },
 ]
 
@@ -42,9 +42,20 @@ export function OnboardingFlow() {
     const [step, setStep] = useState(0)
 
     useEffect(() => {
+        let active = true
+        if (typeof window === 'undefined') return
         const completed = localStorage.getItem('suppsync-onboarded')
-        if (!completed) {
-            setShow(true)
+        if (completed) return
+
+        const supabase = createClient()
+        supabase.auth.getUser().then(({ data: { user } }) => {
+            if (active && user) {
+                setShow(true)
+            }
+        })
+
+        return () => {
+            active = false
         }
     }, [])
 
@@ -68,59 +79,59 @@ export function OnboardingFlow() {
             >
                 <motion.div
                     key={step}
-                    className="w-full max-w-sm bg-[#0F172A] border border-slate-800 rounded-3xl p-8 text-center"
-                    initial={{ opacity: 0, y: 30, scale: 0.95 }}
+                    className="w-full max-w-sm bg-[#0f172a] border border-white/10 rounded-3xl p-8 text-center shadow-2xl"
+                    initial={{ opacity: 0, y: 20, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -30, scale: 0.95 }}
-                    transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+                    exit={{ opacity: 0, y: -20, scale: 0.97 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 26 }}
                 >
-                    {/* Step indicator */}
                     <div className="flex justify-center space-x-2 mb-8">
                         {STEPS.map((_, i) => (
                             <div
                                 key={i}
-                                className={`h-1.5 rounded-full transition-all duration-300 ${i === step ? 'w-8 bg-blue-500' : i < step ? 'w-4 bg-blue-500/40' : 'w-4 bg-slate-800'
-                                    }`}
+                                className={`h-1.5 rounded-full transition-all duration-300 ${
+                                    i === step
+                                        ? 'w-8 bg-blue-500'
+                                        : i < step
+                                        ? 'w-4 bg-blue-500/40'
+                                        : 'w-4 bg-slate-800'
+                                }`}
                             />
                         ))}
                     </div>
 
-                    {/* Icon */}
-                    <motion.div
-                        className={`w-20 h-20 rounded-3xl bg-gradient-to-br ${current.color} mx-auto mb-6 flex items-center justify-center shadow-lg`}
-                        initial={{ rotate: -10 }}
-                        animate={{ rotate: 0 }}
-                        transition={{ type: 'spring', stiffness: 200 }}
+                    <div
+                        className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${current.color} mx-auto mb-6 flex items-center justify-center shadow-lg`}
                     >
-                        <Icon className="w-10 h-10 text-white" />
-                    </motion.div>
+                        <Icon className="w-8 h-8 text-white" />
+                    </div>
 
-                    <h2 className="text-xl font-black text-white mb-1">{current.title}</h2>
-                    <p className="text-sm text-blue-400 font-semibold mb-4">{current.subtitle}</p>
+                    <h2 className="text-xl font-bold text-white mb-1">{current.title}</h2>
+                    <p className="text-sm text-blue-400 font-medium mb-3">{current.subtitle}</p>
                     <p className="text-xs text-slate-400 leading-relaxed mb-8">{current.description}</p>
 
                     {step < STEPS.length - 1 ? (
                         <div className="flex space-x-3">
                             <Button
                                 variant="outline"
-                                className="flex-1 border-slate-700 text-slate-400 h-11"
+                                className="flex-1 border-slate-700 text-slate-300 hover:text-white h-11"
                                 onClick={finish}
                             >
                                 Skip
                             </Button>
                             <Button
                                 className="flex-1 bg-blue-600 hover:bg-blue-700 text-white h-11"
-                                onClick={() => setStep(s => s + 1)}
+                                onClick={() => setStep((s) => s + 1)}
                             >
                                 Next <ArrowRight className="w-4 h-4 ml-1" />
                             </Button>
                         </div>
                     ) : (
                         <Button
-                            className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white h-12 font-bold"
+                            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white h-11 font-semibold"
                             onClick={finish}
                         >
-                            Let's Go! 🚀
+                            Get Started
                         </Button>
                     )}
                 </motion.div>

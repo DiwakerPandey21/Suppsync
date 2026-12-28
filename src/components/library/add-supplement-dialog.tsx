@@ -15,6 +15,7 @@ export function AddSupplementDialog() {
     const [open, setOpen] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [isScanning, setIsScanning] = useState(false)
+    const [errorMsg, setErrorMsg] = useState<string | null>(null)
     const router = useRouter()
 
     // Form State
@@ -31,6 +32,7 @@ export function AddSupplementDialog() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
+        setErrorMsg(null)
         setIsLoading(true)
 
         try {
@@ -81,9 +83,10 @@ export function AddSupplementDialog() {
             // Refresh the server component to show the new supplement
             router.refresh()
 
-        } catch (error) {
+        } catch (error: unknown) {
+            const msg = error instanceof Error ? error.message : 'Failed to add supplement.'
             console.error('Error adding supplement:', error)
-            alert('Failed to add supplement')
+            setErrorMsg(msg)
         } finally {
             setIsLoading(false)
         }
@@ -226,6 +229,12 @@ export function AddSupplementDialog() {
                             />
                         </div>
                     </div>
+
+                    {errorMsg && (
+                        <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs font-medium">
+                            {errorMsg}
+                        </div>
+                    )}
 
                     <Button type="submit" className="w-full bg-[#3b82f6] hover:bg-blue-600 mt-6" disabled={isLoading}>
                         {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Supplement'}

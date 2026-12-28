@@ -1,43 +1,48 @@
 'use client'
 
 import React from 'react'
-import { ShieldCheck, Info } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft, ShieldCheck } from 'lucide-react'
 
 export default function PrivacyPage() {
     return (
         <div className="max-w-2xl mx-auto px-6 py-12 space-y-8 text-slate-300">
-            {/* Header */}
-            <div className="space-y-4">
-                <div className="flex items-center space-x-2 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full w-fit">
+            <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+            >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to SuppSync</span>
+            </Link>
+
+            <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    <span className="text-[8px] font-black text-emerald-400 uppercase tracking-widest">End-to-End Secure</span>
+                    <span className="text-xs font-semibold text-emerald-300">Privacy</span>
                 </div>
-                <h1 className="text-3xl font-black text-white tracking-tight uppercase">Privacy Policy</h1>
-                <p className="text-slate-400 text-xs font-bold uppercase tracking-wider">
-                    Last Updated: March 2026
-                </p>
+                <h1 className="text-3xl font-bold text-white tracking-tight">Privacy Policy</h1>
+                <p className="text-xs text-slate-400">Last updated: March 2026</p>
             </div>
 
-            {/* Content text */}
             <div className="space-y-6 text-xs text-slate-400 leading-relaxed">
                 <div className="space-y-2">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">1. Medical Data Sovereignty</h3>
+                    <h2 className="text-sm font-semibold text-white">1. Data You Provide</h2>
                     <p>
-                        All biomarker results, hormone panels, and genetic data uploaded to SuppSync belong entirely to you. We do not rent, sell, or disclose your biological data to insurance networks or data brokers.
+                        SuppSync stores the supplement stacks, dosing schedules, daily logs, goals, and biomarker entries you choose to record. We do not sell or rent your personal data to third parties or data brokers.
                     </p>
                 </div>
 
                 <div className="space-y-2">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">2. Data Security & Encryption</h3>
+                    <h2 className="text-sm font-semibold text-white">2. Storage & Authentication</h2>
                     <p>
-                        Information is securely synced via encrypted Supabase databases. We utilize AES-256 database encryption at rest and SSL/TLS transport layer security protocols in transit.
+                        Account authentication is handled via Google OAuth and Supabase Auth. Your records are stored in Supabase databases protected by HTTPS/TLS in transit and access controls scoped to your account.
                     </p>
                 </div>
 
                 <div className="space-y-2">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">3. AI Synthesis Transparency</h3>
+                    <h2 className="text-sm font-semibold text-white">3. Optional Analysis Features</h2>
                     <p>
-                        Biomarker analysis uses sandboxed Gemini LLM engines. Prompts containing lab details are analyzed without persistent user identifier data.
+                        When you explicitly request stack analysis, lab image parsing, or chat assistance, the relevant prompt context is sent to the configured AI service solely to generate your response.
                     </p>
                 </div>
             </div>

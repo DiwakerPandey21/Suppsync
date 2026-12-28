@@ -12,6 +12,7 @@ interface Particle {
     velocityX: number
     velocityY: number
     opacity: number
+    isCircle: boolean
 }
 
 const COLORS = ['#3b82f6', '#22c55e', '#eab308', '#ef4444', '#a855f7', '#06b6d4', '#f97316']
@@ -24,19 +25,19 @@ export function ConfettiBurst({ trigger }: { trigger: boolean }) {
         for (let i = 0; i < 50; i++) {
             newParticles.push({
                 id: i,
-                x: 50 + (Math.random() - 0.5) * 20, // Start near center (%)
+                x: 50 + (Math.random() - 0.5) * 20,
                 y: 35,
                 color: COLORS[Math.floor(Math.random() * COLORS.length)],
                 size: 4 + Math.random() * 8,
                 rotation: Math.random() * 360,
                 velocityX: (Math.random() - 0.5) * 8,
                 velocityY: -(3 + Math.random() * 6),
-                opacity: 1
+                opacity: 1,
+                isCircle: Math.random() > 0.5,
             })
         }
         setParticles(newParticles)
 
-        // Animate particles
         let frame = 0
         const animate = () => {
             frame++
@@ -45,7 +46,7 @@ export function ConfettiBurst({ trigger }: { trigger: boolean }) {
                     ...p,
                     x: p.x + p.velocityX * 0.3,
                     y: p.y + p.velocityY * 0.3,
-                    velocityY: p.velocityY + 0.15, // gravity
+                    velocityY: p.velocityY + 0.15,
                     rotation: p.rotation + p.velocityX * 3,
                     opacity: Math.max(0, p.opacity - 0.015)
                 })).filter(p => p.opacity > 0)
@@ -61,7 +62,8 @@ export function ConfettiBurst({ trigger }: { trigger: boolean }) {
 
     useEffect(() => {
         if (trigger) {
-            createParticles()
+            const id = requestAnimationFrame(() => createParticles())
+            return () => cancelAnimationFrame(id)
         }
     }, [trigger, createParticles])
 
@@ -79,7 +81,7 @@ export function ConfettiBurst({ trigger }: { trigger: boolean }) {
                         width: p.size,
                         height: p.size,
                         backgroundColor: p.color,
-                        borderRadius: Math.random() > 0.5 ? '50%' : '2px',
+                        borderRadius: p.isCircle ? '50%' : '2px',
                         transform: `rotate(${p.rotation}deg)`,
                         opacity: p.opacity,
                         transition: 'none'

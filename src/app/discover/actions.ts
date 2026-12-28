@@ -161,7 +161,17 @@ export async function adoptProtocol(protocolId: string) {
     }
 
     // 2. Loop through supplements and insert them
-    const adoptedSupplements = protocol.supplements as any[]
+    const adoptedSupplements = protocol.supplements as Array<{
+        name: string
+        brand?: string
+        category?: string
+        form?: string
+        color_hex?: string
+        dosage_amount?: number
+        dosage_unit?: string
+        frequency?: string
+        time_of_day?: string
+    }>
 
     for (const supp of adoptedSupplements) {
         // Insert supplement

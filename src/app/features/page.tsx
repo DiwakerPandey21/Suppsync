@@ -1,70 +1,131 @@
 'use client'
 
 import React, { useState } from 'react'
-import { Lightbulb, Send, Check } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft, Check, Copy, Lightbulb, Mail } from 'lucide-react'
+
+const SUPPORT_EMAIL = 'support@suppsync.ai'
 
 export default function FeaturesPage() {
-    const [submitting, setSubmitting] = useState(false)
-    const [sent, setSent] = useState(false)
+    const [title, setTitle] = useState('')
     const [desc, setDesc] = useState('')
+    const [error, setError] = useState<string | null>(null)
+    const [copied, setCopied] = useState(false)
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const buildBody = () => {
+        const lines = [
+            title.trim() ? `Feature idea: ${title.trim()}` : 'Feature idea: General suggestion',
+            '',
+            'Details & use case:',
+            desc.trim(),
+        ]
+        return lines.join('\n')
+    }
+
+    const mailtoHref = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+        `[SuppSync Feature Request] ${title.trim() || 'Suggestion'}`
+    )}&body=${encodeURIComponent(buildBody())}`
+
+    const handleOpenEmail = (e: React.FormEvent) => {
         e.preventDefault()
-        if (!desc.trim()) return
-        setSubmitting(true)
-        setTimeout(() => {
-            setSubmitting(false)
-            setSent(true)
-            setDesc('')
-        }, 1200)
+        if (desc.trim().length < 10) {
+            setError('Please describe your suggestion in at least 10 characters.')
+            return
+        }
+        setError(null)
+        window.location.href = mailtoHref
+    }
+
+    const handleCopy = () => {
+        if (desc.trim().length < 10) {
+            setError('Please enter at least 10 characters before copying.')
+            return
+        }
+        setError(null)
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(buildBody())
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+        }
     }
 
     return (
-        <div className="max-w-md mx-auto px-6 py-12 space-y-8 text-slate-300">
-            <div className="space-y-3 text-center">
-                <div className="mx-auto w-10 h-10 bg-yellow-500/10 border border-yellow-500/20 rounded-full flex items-center justify-center">
-                    <Lightbulb className="w-5 h-5 text-yellow-400" />
+        <div className="max-w-lg mx-auto px-6 py-12 space-y-8 text-slate-300">
+            <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+            >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to SuppSync</span>
+            </Link>
+
+            <div className="space-y-3">
+                <div className="w-10 h-10 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center justify-center">
+                    <Lightbulb className="w-5 h-5 text-amber-400" />
                 </div>
-                <h1 className="text-2xl font-black text-white uppercase tracking-tight">Request Feature</h1>
-                <p className="text-slate-400 text-xs font-bold uppercase tracking-wider">
-                    Help shape the future of SuppSync.
+                <h1 className="text-2xl font-bold text-white tracking-tight">Request a Feature</h1>
+                <p className="text-sm text-slate-400">
+                    Draft your idea below and send it directly to{' '}
+                    <a href={`mailto:${SUPPORT_EMAIL}`} className="text-slate-200 underline">
+                        {SUPPORT_EMAIL}
+                    </a>
+                    .
                 </p>
             </div>
 
-            {sent ? (
-                <div className="p-6 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl text-center space-y-2">
-                    <Check className="w-6 h-6 text-emerald-400 mx-auto" />
-                    <h3 className="text-sm font-bold text-white uppercase">Request Received</h3>
-                    <p className="text-[11px] text-slate-400">Your proposal is queued for product prioritization. Thank you!</p>
-                    <button onClick={() => setSent(false)} className="text-[10px] text-indigo-400 font-bold uppercase tracking-wider mt-2 underline">Submit another idea</button>
+            <form onSubmit={handleOpenEmail} className="space-y-4">
+                <div className="space-y-1.5">
+                    <label htmlFor="feature-title" className="text-xs font-medium text-slate-300 block">
+                        Feature Summary (optional)
+                    </label>
+                    <input
+                        id="feature-title"
+                        type="text"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        placeholder="e.g. Export weekly adherence as CSV"
+                        className="w-full h-10 bg-slate-900/70 border border-white/10 focus:border-blue-500/50 rounded-xl px-3.5 text-sm text-white placeholder-slate-500 focus:outline-none"
+                    />
                 </div>
-            ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="space-y-1.5">
-                        <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">Proposed Feature Description</label>
-                        <textarea 
-                            value={desc}
-                            onChange={(e) => setDesc(e.target.value)}
-                            required
-                            placeholder="Describe what feature you would like to see, and why..."
-                            className="w-full bg-white/[0.01] border border-white/[0.08] focus:border-slate-700 rounded-xl p-4 text-xs text-white placeholder-slate-600 focus:outline-none min-h-[120px] transition-all"
-                        />
-                    </div>
 
-                    <button 
-                        type="submit"
-                        disabled={submitting}
-                        className="w-full h-10 bg-white hover:bg-slate-200 text-black font-black text-[10px] uppercase rounded-xl transition-all duration-300 flex items-center justify-center space-x-2 active:scale-95 disabled:opacity-50"
-                    >
-                        <span>{submitting ? 'Transmitting...' : 'Submit Idea'}</span>
-                        <Send className="w-3 h-3" />
-                    </button>
+                <div className="space-y-1.5">
+                    <label htmlFor="feature-desc" className="text-xs font-medium text-slate-300 block">
+                        Description & Use Case
+                    </label>
+                    <textarea
+                        id="feature-desc"
+                        value={desc}
+                        onChange={(e) => setDesc(e.target.value)}
+                        required
+                        placeholder="Describe what you would like to see and how it helps your routine..."
+                        className="w-full bg-slate-900/70 border border-white/10 focus:border-blue-500/50 rounded-xl p-3.5 text-sm text-white placeholder-slate-500 focus:outline-none min-h-[130px]"
+                    />
+                </div>
 
-                    <p className="text-[10px] text-center text-slate-500 font-medium">
-                        Or email suggestions directly to <a href="mailto:support@suppsync.ai" className="text-slate-300 underline font-bold">support@suppsync.ai</a>
+                {error && (
+                    <p className="text-xs text-rose-400" role="alert">
+                        {error}
                     </p>
-                </form>
-            )}
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                    <button
+                        type="submit"
+                        className="flex-1 h-10 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                        <Mail className="w-4 h-4" />
+                        <span>Open in Email Client</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleCopy}
+                        className="h-10 px-4 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-slate-200 font-medium text-xs rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                        {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                        <span>{copied ? 'Copied' : 'Copy Details'}</span>
+                    </button>
+                </div>
+            </form>
         </div>
     )
 }

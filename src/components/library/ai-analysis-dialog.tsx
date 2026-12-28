@@ -8,7 +8,7 @@ import ReactMarkdown from 'react-markdown'
 import { ScrollArea } from '@/components/ui/scroll-area'
 
 interface AiAnalysisDialogProps {
-    supplements: any[] // We pass the loaded supplements here
+    supplements: Array<{ id?: string; name: string; brand?: string; form?: string; category?: string }>
 }
 
 export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
@@ -37,7 +37,7 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
             }
 
             setAnalysis(data.result)
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error(error)
             setAnalysis('An error occurred while analyzing your stack. Please try again later.')
         } finally {

@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { Camera, Loader2, X, Sparkles, Wand2 } from 'lucide-react'
+import Image from 'next/image'
+import { Camera, Loader2, X, ScanLine } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { motion, AnimatePresence } from 'framer-motion'
 import { createClient } from '@/utils/supabase/client'
@@ -10,8 +11,8 @@ type IdentifiedPill = {
     name: string
     dosage_amount: number
     dosage_unit: string
-    confidence: number // 1-100
-    reason: string // e.g., "Large white oval pill matches your Calcium"
+    confidence: number
+    reason: string
     schedule_id?: string
 }
 
@@ -20,8 +21,9 @@ export function HandfulScanner({ onLogsCompleted }: { onLogsCompleted: () => voi
     const [isScanning, setIsScanning] = useState(false)
     const [preview, setPreview] = useState<string | null>(null)
     const [results, setResults] = useState<IdentifiedPill[]>([])
+    const [scanError, setScanError] = useState<string | null>(null)
     const fileInputRef = useRef<HTMLInputElement>(null)
-    
+
     const supabase = createClient()
 
     const handleCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -40,66 +42,63 @@ export function HandfulScanner({ onLogsCompleted }: { onLogsCompleted: () => voi
     const analyzeHandful = async (base64: string) => {
         setIsScanning(true)
         setResults([])
+        setScanError(null)
         try {
             const { data: { user } } = await supabase.auth.getUser()
-            if (!user) throw new Error("No user")
+            if (!user) throw new Error('Not authenticated')
 
-            // 1. Fetch user's active schedules to build context for the AI
             const { data: schedules } = await supabase
                 .from('schedules')
                 .select('id, dosage_amount, dosage_unit, supplements(name, form)')
                 .eq('user_id', user.id)
                 .eq('is_active', true)
 
-            // 2. Build the context string
             const inventoryContext = schedules?.map(s => {
                 const supp = Array.isArray(s.supplements) ? s.supplements[0] : s.supplements
                 return `- ${supp?.name} (${s.dosage_amount}${s.dosage_unit}, Form: ${supp?.form}) [ID: ${s.id}]`
-            }).join('\n')
+            }).join('\n') || 'None'
 
-            const prompt = `You are an expert Vision AI designed to identify supplements in a user's hand. 
-You will be given an image of a handful of pills/capsules/gummies.
-Here is the user's known active inventory:
+            const prompt = `Identify supplements in this photo of a user's hand.
+Active user schedules:
 ${inventoryContext}
 
-Task: Identify EVERY distinct pill in the image by cross-referencing visual traits (color, size, shape, form) with the user's inventory.
-Respond with ONLY a JSON array of objects (no markdown, no backticks).
-Format:
+Respond with ONLY a JSON array of objects (no markdown, no backticks):
 [
   {
     "name": "Matched Supplement Name",
     "dosage_amount": 1,
     "dosage_unit": "pill",
     "confidence": 95,
-    "reason": "Clear visual match (red capsule)",
-    "schedule_id": "the ID from the context"
+    "reason": "Clear visual match",
+    "schedule_id": "matching schedule ID if applicable"
   }
-]
+]`
 
-If a pill does not match the inventory, try to guess what it is but omit the schedule_id and lower the confidence. RETURN ONLY PARSABLE JSON.`
-
-            // Call the same Gemini endpoint we use for the single photo scanner, but with our advanced prompt
             const res = await fetch('/api/gemini', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ prompt, image: base64 })
             })
 
-            if (res.ok) {
-                const data = await res.json()
-                let parsed = data.response
-                if (typeof parsed === 'string') {
-                    parsed = parsed.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-                    parsed = JSON.parse(parsed)
-                }
+            if (!res.ok) throw new Error('Scan request failed')
+
+            const data = await res.json()
+            let parsed = data.response
+            if (typeof parsed === 'string') {
+                parsed = parsed.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
+                parsed = JSON.parse(parsed)
+            }
+            if (Array.isArray(parsed)) {
                 setResults(parsed)
+            } else {
+                setScanError('Could not parse scan results. Try another photo.')
             }
         } catch (err) {
             console.error('Handful scanner error:', err)
-            alert("Failed to analyze image. Please try again.")
-            setPreview(null)
+            setScanError('Failed to analyze image. Please try again.')
+        } finally {
+            setIsScanning(false)
         }
-        setIsScanning(false)
     }
 
     const confirmAndLog = async () => {
@@ -109,81 +108,80 @@ If a pill does not match the inventory, try to guess what it is but omit the sch
             if (!user) return
 
             const dateStr = new Date().toLocaleDateString('en-CA')
-            
-            // Only log items that matched an active schedule
-            const validLogs = results.filter(r => r.schedule_id).map(r => ({
-                user_id: user.id,
-                schedule_id: r.schedule_id,
-                log_date: dateStr,
-                status: 'taken'
-            }))
+            const validLogs = results
+                .filter(r => r.schedule_id)
+                .map(r => ({
+                    user_id: user.id,
+                    schedule_id: r.schedule_id,
+                    log_date: dateStr,
+                    status: 'taken'
+                }))
 
             if (validLogs.length > 0) {
                 await supabase.from('logs').upsert(validLogs, { onConflict: 'schedule_id,log_date' })
-                
-                // Note: In a full robust app, we'd also decrement inventory here based on dosages
             }
-            
+
             setIsOpen(false)
             setPreview(null)
             setResults([])
-            onLogsCompleted() // trigger dashboard refresh
-
+            onLogsCompleted()
         } catch (err) {
             console.error('Error logging handful:', err)
+        } finally {
+            setIsScanning(false)
         }
-        setIsScanning(false)
     }
 
     return (
         <>
             <Button
-                className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white shadow-lg shadow-indigo-500/20 border-none h-12 rounded-xl font-bold"
+                className="w-full bg-indigo-600 hover:bg-indigo-500 text-white border-none h-11 rounded-xl font-semibold"
                 onClick={() => setIsOpen(true)}
             >
-                <Wand2 className="w-5 h-5 mr-2 text-violet-200" />
-                Vision AI: Scan Handful
+                <ScanLine className="w-4 h-4 mr-2" />
+                Scan Handful Photo
             </Button>
 
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 backdrop-blur-md px-4"
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/90 backdrop-blur-sm px-4"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                     >
                         <motion.div
-                            className="w-full max-w-md bg-slate-900 border border-slate-700/50 rounded-3xl p-6 shadow-2xl relative overflow-hidden"
-                            initial={{ scale: 0.95, y: 20 }}
+                            className="w-full max-w-md bg-slate-900 border border-white/[0.08] rounded-3xl p-6 shadow-2xl relative overflow-hidden"
+                            initial={{ scale: 0.97, y: 12 }}
                             animate={{ scale: 1, y: 0 }}
-                            exit={{ scale: 0.95, y: 20 }}
+                            exit={{ scale: 0.97, y: 12 }}
                         >
-                            {/* Header */}
-                            <div className="flex items-center justify-between mb-6">
+                            <div className="flex items-center justify-between mb-5">
                                 <div className="flex items-center space-x-3">
-                                    <div className="w-10 h-10 bg-violet-500/20 rounded-xl flex items-center justify-center border border-violet-500/30">
-                                        <Sparkles className="w-5 h-5 text-violet-400" />
+                                    <div className="w-10 h-10 bg-indigo-500/15 rounded-xl flex items-center justify-center border border-indigo-500/25">
+                                        <ScanLine className="w-5 h-5 text-indigo-400" />
                                     </div>
                                     <div>
-                                        <h3 className="font-black text-white text-lg leading-tight">Handful Scanner</h3>
-                                        <p className="text-[10px] text-slate-400">Log multiple pills at once</p>
+                                        <h3 className="font-bold text-white text-base leading-tight">Handful Scanner</h3>
+                                        <p className="text-xs text-slate-400">Match and log multiple pills from a photo</p>
                                     </div>
                                 </div>
-                                <button onClick={() => { setIsOpen(false); setPreview(null); setResults([]) }} className="p-2 text-slate-400 hover:text-white transition-colors bg-slate-800/50 rounded-full">
+                                <button
+                                    onClick={() => { setIsOpen(false); setPreview(null); setResults([]); setScanError(null) }}
+                                    className="p-2 text-slate-400 hover:text-white transition-colors bg-slate-800/60 rounded-full"
+                                >
                                     <X className="w-5 h-5" />
                                 </button>
                             </div>
 
                             {!preview ? (
                                 <div className="text-center py-8 bg-slate-950/50 rounded-2xl border border-dashed border-slate-700">
-                                    <div className="w-20 h-20 rounded-full bg-violet-500/10 border border-violet-500/20 mx-auto mb-4 flex items-center justify-center relative">
-                                        <Camera className="w-8 h-8 text-violet-400" />
-                                        <div className="absolute inset-0 border-2 border-violet-500/20 rounded-full animate-ping opacity-20" />
+                                    <div className="w-16 h-16 rounded-full bg-indigo-500/10 border border-indigo-500/20 mx-auto mb-4 flex items-center justify-center">
+                                        <Camera className="w-7 h-7 text-indigo-400" />
                                     </div>
-                                    <h4 className="text-white font-bold mb-2">Put pills in your palm</h4>
-                                    <p className="text-xs text-slate-400 mb-6 max-w-[200px] mx-auto">
-                                        Take one clear photo of all the supplements you are about to take.
+                                    <h4 className="text-white font-semibold mb-1.5">Place supplements in your palm</h4>
+                                    <p className="text-xs text-slate-400 mb-6 max-w-[240px] mx-auto">
+                                        Take a clear, well-lit photo to match pills against your active schedule.
                                     </p>
 
                                     <input
@@ -195,47 +193,54 @@ If a pill does not match the inventory, try to guess what it is but omit the sch
                                         onChange={handleCapture}
                                     />
                                     <Button
-                                        className="bg-violet-600 hover:bg-violet-500 text-white font-bold px-8 h-12 rounded-xl shadow-[0_0_20px_rgba(139,92,246,0.3)]"
+                                        className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-6 h-11 rounded-xl"
                                         onClick={() => fileInputRef.current?.click()}
                                     >
-                                        <Camera className="w-4 h-4 mr-2" /> Open Camera
+                                        <Camera className="w-4 h-4 mr-2" /> Choose or Take Photo
                                     </Button>
                                 </div>
                             ) : (
                                 <div className="space-y-4">
                                     <div className="relative rounded-2xl overflow-hidden border border-slate-700 h-48">
-                                        <img src={preview} alt="Captured handful" className="w-full h-full object-cover" />
+                                        <Image src={preview} alt="Captured handful" fill className="object-cover" unoptimized />
                                         {isScanning && !results.length && (
                                             <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center">
-                                                <div className="w-12 h-12 border-4 border-violet-500 border-t-transparent rounded-full animate-spin mb-3"></div>
-                                                <p className="text-sm font-bold text-violet-400">AI mapping to inventory...</p>
+                                                <Loader2 className="w-8 h-8 text-indigo-400 animate-spin mb-2" />
+                                                <p className="text-xs font-semibold text-indigo-300">Matching against your stack...</p>
                                             </div>
                                         )}
                                     </div>
 
+                                    {scanError && (
+                                        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-center justify-between">
+                                            <span>{scanError}</span>
+                                            <button onClick={() => { setPreview(null); setScanError(null) }} className="underline ml-2">Retry</button>
+                                        </div>
+                                    )}
+
                                     {results.length > 0 && (
                                         <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 max-h-[250px] overflow-y-auto">
-                                            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Identified ({results.length})</h4>
+                                            <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Identified ({results.length})</h4>
                                             <div className="space-y-2">
                                                 {results.map((pill, idx) => (
                                                     <div key={idx} className="flex flex-col p-3 rounded-xl bg-slate-900 border border-slate-800">
                                                         <div className="flex justify-between items-start mb-1">
-                                                            <span className="text-sm font-bold text-white">{pill.name}</span>
-                                                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${pill.confidence > 80 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
+                                                            <span className="text-sm font-semibold text-white">{pill.name}</span>
+                                                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded ${pill.confidence > 80 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
                                                                 {pill.confidence}% Match
                                                             </span>
                                                         </div>
-                                                        <span className="text-xs text-slate-500 truncate">{pill.reason}</span>
+                                                        <span className="text-xs text-slate-400 truncate">{pill.reason}</span>
                                                     </div>
                                                 ))}
                                             </div>
-                                            
-                                            <Button 
-                                                className="w-full mt-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold h-12 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.2)]"
+
+                                            <Button
+                                                className="w-full mt-4 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold h-11 rounded-xl"
                                                 onClick={confirmAndLog}
                                                 disabled={isScanning}
                                             >
-                                                {isScanning ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : `Log All ${results.filter(r => r.schedule_id).length} Matches`}
+                                                {isScanning ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : `Log ${results.filter(r => r.schedule_id).length} Matched Items`}
                                             </Button>
                                         </div>
                                     )}

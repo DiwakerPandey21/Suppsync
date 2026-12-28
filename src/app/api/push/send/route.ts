@@ -107,15 +107,16 @@ async function sendPush(sub: PushSub, title: string, body: string, tag: string) 
             })
         )
         return true
-    } catch (err: any) {
+    } catch (err: unknown) {
+        const pushErr = err as { statusCode?: number; message?: string }
         // If subscription expired, remove it
-        if (err.statusCode === 410 || err.statusCode === 404) {
+        if (pushErr.statusCode === 410 || pushErr.statusCode === 404) {
             await supabaseAdmin
                 .from('push_subscriptions')
                 .delete()
                 .eq('endpoint', sub.endpoint)
         }
-        console.error('Push failed for', sub.endpoint, err.message)
+        console.error('Push failed for', sub.endpoint, pushErr.message || err)
         return false
     }
 }

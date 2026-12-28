@@ -95,5 +95,5 @@ export interface WearableAdapter {
     connect(): Promise<WearableDevice>;
     disconnect(): Promise<WearableDevice>;
     sync(): Promise<WearableDevice>;
-    getDiagnostics(): Record<string, any>;
+    getDiagnostics(): Record<string, unknown>;
 }

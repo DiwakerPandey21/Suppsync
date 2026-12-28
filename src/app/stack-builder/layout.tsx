@@ -1,6 +1,13 @@
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+    title: 'SuppSync - Stack Builder',
+    description: 'Build a supplement stack tailored to your training and wellness goals.',
+}
+
 export default function StackBuilderLayout({ children }: { children: React.ReactNode }) {
     return (
-        <main className="max-w-md mx-auto w-full">
+        <main className="max-w-4xl mx-auto w-full px-4 sm:px-6">
             {children}
         </main>
     )

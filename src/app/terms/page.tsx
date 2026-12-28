@@ -1,43 +1,48 @@
 'use client'
 
 import React from 'react'
-import { FileText } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowLeft, FileText } from 'lucide-react'
 
 export default function TermsPage() {
     return (
         <div className="max-w-2xl mx-auto px-6 py-12 space-y-8 text-slate-300">
-            {/* Header */}
-            <div className="space-y-4">
-                <div className="flex items-center space-x-2 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full w-fit">
-                    <FileText className="w-3.5 h-3.5 text-indigo-400" />
-                    <span className="text-[8px] font-black text-indigo-400 uppercase tracking-widest">Protocol Agreement</span>
+            <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors"
+            >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to SuppSync</span>
+            </Link>
+
+            <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full">
+                    <FileText className="w-3.5 h-3.5 text-blue-400" />
+                    <span className="text-xs font-semibold text-blue-300">Terms</span>
                 </div>
-                <h1 className="text-3xl font-black text-white tracking-tight uppercase">Terms of Service</h1>
-                <p className="text-slate-400 text-xs font-bold uppercase tracking-wider">
-                    Last Updated: March 2026
-                </p>
+                <h1 className="text-3xl font-bold text-white tracking-tight">Terms of Service</h1>
+                <p className="text-xs text-slate-400">Last updated: March 2026</p>
             </div>
 
-            {/* Content text */}
             <div className="space-y-6 text-xs text-slate-400 leading-relaxed">
                 <div className="space-y-2">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">1. Platform Utilization</h3>
+                    <h2 className="text-sm font-semibold text-white">1. Informational Use Only</h2>
                     <p>
-                        SuppSync is designed as a tracking client and AI companion tool for lifestyle optimization. By using this service, you acknowledge that you are responsible for cross-referencing all recommendations with a certified healthcare practitioner.
+                        SuppSync is a personal tracking tool for supplements, schedules, and lab notes. You are responsible for reviewing any supplement changes or health decisions with a qualified healthcare professional.
                     </p>
                 </div>
 
                 <div className="space-y-2">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">2. Account Responsibility</h3>
+                    <h2 className="text-sm font-semibold text-white">2. Account Responsibility</h2>
                     <p>
-                        You must maintain the security of your Supabase authentication sessions and credentials. SuppSync is not responsible for data loss arising from unauthorized third-party credentials access.
+                        You are responsible for maintaining access to your signed-in account and ensuring the accuracy of the entries you record in the application.
                     </p>
                 </div>
 
                 <div className="space-y-2">
-                    <h3 className="text-sm font-black text-white uppercase tracking-wider">3. System Operations</h3>
+                    <h2 className="text-sm font-semibold text-white">3. Service Availability</h2>
                     <p>
-                        We reserve the right to deploy hotfixes, database migrations, and schema optimizations as needed to maintain high availability and accurate biomarker calculations.
+                        We may update features, data schemas, and infrastructure over time to keep SuppSync reliable and accurate.
                     </p>
                 </div>
             </div>
