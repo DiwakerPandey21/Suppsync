@@ -5,11 +5,10 @@ import Link from 'next/link'
 import { Check, Copy, Mail } from 'lucide-react'
 
 const PRODUCT_LINKS = [
-    { name: 'Dashboard', href: '/dashboard' },
-    { name: 'Library', href: '/library' },
-    { name: 'Goals', href: '/goals' },
-    { name: 'Labs', href: '/labs' },
-    { name: 'Insights', href: '/insights' },
+    { name: 'Interactive Demo', href: '/demo' },
+    { name: 'Features', href: '/features' },
+    { name: 'Sign In', href: '/login' },
+    { name: 'Create Account', href: '/register' },
 ]
 
 const RESOURCE_LINKS = [

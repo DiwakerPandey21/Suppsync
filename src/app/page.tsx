@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/utils/supabase/server'
+import { LandingPage } from '@/components/landing/landing-page'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,5 +14,5 @@ export default async function Home() {
     redirect('/dashboard')
   }
 
-  redirect('/login')
+  return <LandingPage />
 }
