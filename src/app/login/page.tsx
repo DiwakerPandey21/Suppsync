@@ -1,10 +1,37 @@
 'use client'
 
+import { Suspense } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { signInWithGoogle } from './actions'
 import { Button } from '@/components/ui/button'
 import { GlassCard } from '@/components/dashboard/glass-card'
 import { LogoFull } from '@/components/ui/logo'
+import { EmailOtpForm } from '@/components/auth/email-otp-form'
+
+function getAuthErrorMessage(errorParam: string | null): string | null {
+    if (!errorParam) return null
+    if (errorParam === 'auth-failure') {
+        return 'Sign-in could not be completed. Please try again with Google or an email verification code.'
+    }
+    return `Authentication error (${errorParam}). Please try signing in again.`
+}
+
+function LoginErrorBanner() {
+    const searchParams = useSearchParams()
+    const errorMessage = getAuthErrorMessage(searchParams.get('error'))
+
+    if (!errorMessage) return null
+
+    return (
+        <div
+            role="alert"
+            className="mb-5 rounded-xl border border-[#CF2D20] bg-[#F3DDD4] px-3.5 py-2.5 text-xs font-medium text-[#A82117]"
+        >
+            {errorMessage}
+        </div>
+    )
+}
 
 export default function LoginPage() {
     return (
@@ -15,12 +42,16 @@ export default function LoginPage() {
                     padding={false}
                     className="border-[#7B1928]/16 p-6 sm:p-8 shadow-xl shadow-[#7B1928]/10"
                 >
-                    <div className="flex flex-col items-center text-center mb-8">
+                    <div className="flex flex-col items-center text-center mb-6">
                         <LogoFull textClassName="text-3xl font-bold mt-1 tracking-tight" />
                         <p className="text-sm text-[#8B313C] mt-3 leading-relaxed max-w-xs">
                             Sign in to track your daily supplements, dosing schedules, and lab markers.
                         </p>
                     </div>
+
+                    <Suspense fallback={null}>
+                        <LoginErrorBanner />
+                    </Suspense>
 
                     <form action={signInWithGoogle} className="flex flex-col gap-4">
                         <Button
@@ -54,6 +85,16 @@ export default function LoginPage() {
                             Continue with Google
                         </Button>
                     </form>
+
+                    <div className="my-5 flex items-center gap-3">
+                        <div className="h-px flex-1 bg-[#7B1928]/20" />
+                        <span className="text-xs font-medium text-[#8B313C]">
+                            or continue with email
+                        </span>
+                        <div className="h-px flex-1 bg-[#7B1928]/20" />
+                    </div>
+
+                    <EmailOtpForm mode="login" />
 
                     <div className="mt-6 text-center text-xs text-[#8B313C]">
                         New to SuppSync?{' '}

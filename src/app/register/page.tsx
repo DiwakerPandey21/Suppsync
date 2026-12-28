@@ -5,6 +5,7 @@ import { signInWithGoogle } from './actions'
 import { Button } from '@/components/ui/button'
 import { GlassCard } from '@/components/dashboard/glass-card'
 import { LogoFull } from '@/components/ui/logo'
+import { EmailOtpForm } from '@/components/auth/email-otp-form'
 
 export default function RegisterPage() {
     return (
@@ -15,11 +16,11 @@ export default function RegisterPage() {
                     padding={false}
                     className="border-[#7B1928]/16 p-6 sm:p-8 shadow-xl shadow-[#7B1928]/10"
                 >
-                    <div className="flex flex-col items-center text-center mb-8">
+                    <div className="flex flex-col items-center text-center mb-6">
                         <LogoFull textClassName="text-3xl font-bold mt-1 tracking-tight" />
                         <h2 className="text-lg font-semibold text-[#7B1928] mt-4">Create your account</h2>
                         <p className="text-sm text-[#8B313C] mt-2 leading-relaxed max-w-xs">
-                            Sign up with Google to save your supplement stack, daily routines, and goals.
+                            Sign up with Google or email to save your supplement stack, daily routines, and goals.
                         </p>
                     </div>
 
@@ -55,6 +56,16 @@ export default function RegisterPage() {
                             Sign up with Google
                         </Button>
                     </form>
+
+                    <div className="my-5 flex items-center gap-3">
+                        <div className="h-px flex-1 bg-[#7B1928]/20" />
+                        <span className="text-xs font-medium text-[#8B313C]">
+                            or continue with email
+                        </span>
+                        <div className="h-px flex-1 bg-[#7B1928]/20" />
+                    </div>
+
+                    <EmailOtpForm mode="register" />
 
                     <div className="mt-6 text-center text-xs text-[#8B313C]">
                         Already have an account?{' '}
