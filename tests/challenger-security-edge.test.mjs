@@ -366,12 +366,47 @@ test('Regression: /api/push/send enforces per-user rate limit on authenticated t
     }
     assert.equal(saw429, true, '/api/push/send should rate-limit repeated authenticated user triggers')
 
-    const pushRouteSource = readRepoFile('src/app/api/push/send/route.ts')
+    const pushHelperSource = readRepoFile('src/lib/push-reminders.ts')
     assert.match(
-        pushRouteSource,
+        pushHelperSource,
         /pre-workout|replace\(/,
-        'getDefaultTime in /api/push/send must normalize hyphenated time_of_day values like pre-workout/post-workout'
+        'getDefaultTime in src/lib/push-reminders.ts must normalize hyphenated time_of_day values like pre-workout/post-workout'
     )
+})
+
+test('Hardening: no dangerouslySetInnerHTML in src/, trusted-host auth redirects, and security headers configured', () => {
+    const srcFiles = []
+    const walk = (dir) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name)
+            if (entry.isDirectory()) walk(full)
+            else if (/\.(ts|tsx|js|jsx)$/.test(entry.name)) srcFiles.push(full)
+        }
+    }
+    walk(path.join(ROOT, 'src'))
+    for (const file of srcFiles) {
+        const text = fs.readFileSync(file, 'utf8')
+        assert.equal(text.includes('dangerouslySetInnerHTML'), false, `${file} must not use dangerouslySetInnerHTML`)
+    }
+
+    const nextConfig = readRepoFile('next.config.ts')
+    for (const header of [
+        'Content-Security-Policy',
+        'X-Content-Type-Options',
+        'X-Frame-Options',
+        'Referrer-Policy',
+        'Permissions-Policy',
+        'Strict-Transport-Security',
+    ]) {
+        assert.ok(nextConfig.includes(header), `next.config.ts must configure ${header}`)
+    }
+
+    const cronRoute = readRepoFile('src/app/api/cron/reminders/route.ts')
+    assert.equal(cronRoute.includes("headers.get('host')"), false, 'cron/reminders must not trust Host header')
+    assert.equal(cronRoute.includes('fetch('), false, 'cron/reminders must invoke push logic in-process')
+
+    const callbackRoute = readRepoFile('src/app/auth/callback/route.ts')
+    assert.ok(callbackRoute.includes('isTrustedHost'), 'auth/callback must validate x-forwarded-host')
 })
 
 test('Regression: /register surfaces ?error= query parameter messages just like /login', () => {

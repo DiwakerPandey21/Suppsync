@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 // The client you created from the Server-Side Auth instructions
 import { createClient } from '@/utils/supabase/server'
 import { ensureUserProfile } from '@/lib/profile-helpers'
+import { isTrustedHost } from '@/lib/api-guard'
 
 function sanitizeNextPath(rawNext: string | null, origin: string): string {
     if (!rawNext || typeof rawNext !== 'string') {
@@ -52,12 +53,11 @@ export async function GET(request: Request) {
                 console.error('Non-fatal ensureUserProfile error in auth callback:', profileErr)
             }
 
-            const forwardedHost = request.headers.get('x-forwarded-host') // original origin before load balancer
+            const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim()
             const isLocalEnv = process.env.NODE_ENV === 'development'
             if (isLocalEnv) {
-                // we can be sure that there is no load balancer in between, so no need to watch for X-Forwarded-Host
                 return NextResponse.redirect(`${origin}${next}`)
-            } else if (forwardedHost) {
+            } else if (forwardedHost && isTrustedHost(forwardedHost, origin)) {
                 return NextResponse.redirect(`https://${forwardedHost}${next}`)
             } else {
                 return NextResponse.redirect(`${origin}${next}`)

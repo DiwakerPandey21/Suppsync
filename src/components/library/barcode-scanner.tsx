@@ -60,7 +60,16 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
             setErrorMsg('')
 
             try {
-                const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${decodedText}.json`)
+                const cleanedCode = decodedText.trim()
+                if (!/^[0-9A-Za-z-]{4,32}$/.test(cleanedCode)) {
+                    setErrorMsg('Invalid barcode format. Try scanning a standard product barcode or enter manually.')
+                    if (scannerRef.current) scannerRef.current.resume()
+                    return
+                }
+
+                const res = await fetch(
+                    `https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(cleanedCode)}.json`
+                )
                 const data = await res.json()
 
                 if (data.status === 1 && data.product) {
@@ -72,7 +81,7 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
                     if (scannerRef.current) await scannerRef.current.clear()
                     onCloseRef.current()
                 } else {
-                    setErrorMsg(`Barcode ${decodedText} not found in database. Try manual entry.`)
+                    setErrorMsg(`Barcode ${cleanedCode} not found in database. Try manual entry.`)
                     if (scannerRef.current) scannerRef.current.resume()
                 }
             } catch (err) {
@@ -135,45 +144,6 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
                     <p className="text-xs text-[#ffd0ca] text-center font-semibold">{errorMsg}</p>
                 </div>
             )}
-
-            <style
-                dangerouslySetInnerHTML={{
-                    __html: `
-                #reader { border: none !important; color: #ffffff !important; }
-                #reader img { display: none !important; }
-                #reader button {
-                    max-width: 90%;
-                    margin: 8px auto;
-                    display: block;
-                    background: #ffffff;
-                    color: #1b1d19;
-                    border: none;
-                    padding: 8px 16px;
-                    border-radius: 40px;
-                    font-size: 13px;
-                    font-weight: 600;
-                    cursor: pointer;
-                }
-                #reader button:hover {
-                    background: #e3fbb0;
-                }
-                #reader select {
-                    max-width: 90%;
-                    margin: 8px auto;
-                    display: block;
-                    background: rgba(44, 47, 41, 0.94);
-                    color: #ffffff;
-                    border: 1px solid rgba(255, 255, 255, 0.28);
-                    padding: 6px 12px;
-                    border-radius: 40px;
-                    font-size: 13px;
-                }
-                #reader a { display: none !important; }
-                #reader span { color: rgba(255, 255, 255, 0.82) !important; }
-                #reader__scan_region { min-height: 200px; }
-            `,
-                }}
-            />
         </div>
     )
 }

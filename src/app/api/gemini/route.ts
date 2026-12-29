@@ -5,10 +5,6 @@ import { createClient } from '@/utils/supabase/server'
 import { z } from 'zod'
 import { checkRateLimit, validateImageDataUrl } from '@/lib/api-guard'
 
-const google = createGoogleGenerativeAI({
-    apiKey: process.env.GEMINI_API_KEY || '',
-})
-
 const SAFETY_SYSTEM_PROMPT = `You are the SuppSync wellness and supplement tracking assistant.
 Strict safety rules:
 - Never provide a medical diagnosis or prescribe treatments.
@@ -75,9 +71,12 @@ export async function POST(req: Request) {
             validatedImageBase64 = imgCheck.base64
         }
 
-        if (!process.env.GEMINI_API_KEY) {
+        const apiKey = process.env.GEMINI_API_KEY
+        if (!apiKey) {
             return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
         }
+
+        const google = createGoogleGenerativeAI({ apiKey })
 
         if (validatedImageBase64) {
             const messages: ModelMessage[] = [
@@ -107,8 +106,10 @@ export async function POST(req: Request) {
 
         return NextResponse.json({ response: result.text })
     } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : 'Internal Server Error'
         console.error('GEMINI API ERROR:', error)
-        return NextResponse.json({ error: message }, { status: 500 })
+        return NextResponse.json(
+            { error: 'Unable to process AI request right now. Please try again shortly.' },
+            { status: 500 }
+        )
     }
 }

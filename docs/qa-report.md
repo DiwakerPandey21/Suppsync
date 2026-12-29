@@ -11,7 +11,7 @@
 
 | Gate Area | Status | Summary |
 |---|---|---|
-| Typecheck, ESLint, Unit/Static Tests, Production Build | **PASS** | `npx tsc --noEmit` (`0`), `npm run lint` (`0` errors/warnings), `58/58` tests (`10` files), `npm run build` (`38/38` routes) |
+| Typecheck, ESLint, Unit/Static Tests, Production Build | **PASS** | `npx tsc --noEmit` (`0`), `npm run lint` (`0` errors/warnings), `61/61` tests (`10` files, incl. 10,000-req local burst & magic-byte spoofing), `npm run build` (`38/38` routes) |
 | Public / Demo / Auth / Info Routes (14 routes × 3 viewports) | **PASS** | `42/42` checks: `0` overflow, `blurredEls <= 4`, `Manrope` loaded, `h1Count === 1`, `0` unlabeled inputs, `0` legacy colors, `0` console/page/network errors |
 | Haven Glass Visual & CSS Verification | **PASS** | Fixed 2 CSS bugs + `768px` header overflow + blur budget (`5 -> 4`); `30` PNGs captured in `docs/after/`; matches `design/reference.png` |
 | `/demo` Network Isolation & Accessibility | **PASS** | `62` requests, `0` external, `0` `/api/*`; `200%` zoom (`720x450`) `0` overflow; reduced-motion/transparency fallback verified; custom `404` & `role="alert"` banners verified |
@@ -152,3 +152,22 @@ Executed via `next dev --webpack` against an in-memory mock Supabase REST/Auth s
 4. Optionally run Lighthouse CLI (`npx lighthouse`) for numeric mobile Performance scores on Haven Glass.
 5. Explicitly approve merging `upgrade/v2` to `main` and deploying to Vercel when ready.
 6. Run the Flutter Haven Glass upgrade in a separate conversation if desired.
+
+---
+
+## 8. Phase 5 Defensive Security Hardening & Glassmorphism Polish
+
+*(Live 10,000 req/min flooding against `suppsync.vercel.app` was intentionally refused; rate limiting was validated locally in memory.)*
+
+- **`next.config.ts`:** Added enforcing HTTP security headers (`Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()`, `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-DNS-Prefetch-Control: off`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`).
+- **`src/lib/api-guard.ts`:** Added `MAX_RATE_LIMIT_KEYS = 10_000` LRU eviction cap to prevent memory exhaustion; added PNG/JPEG/WebP magic-byte verification in `validateImageDataUrl` to reject spoofed MIME payloads (`400`); added `isTrustedHost` and `resolveSafeOrigin` helpers. Verified locally with a `10,000`-request burst test (`20` allowed, `9,980` blocked with `retryAfterSeconds >= 1`, store size bounded).
+- **`src/lib/push-reminders.ts` + `/api/cron/reminders` + `/api/push/send`:** Extracted push dispatch into a shared in-process helper so `/api/cron/reminders` no longer performs an internal `fetch()` using untrusted `host` / `x-forwarded-proto` headers; stopped leaking `schedErr?.message`; replaced placeholder VAPID `mailto:` domain. *(Remind external cron callers to pass `Authorization: Bearer <CRON_SECRET>` rather than `?secret=` query parameters.)*
+- **`/api/analyze-stack`, `/api/gemini`, `/api/chat`:** Removed raw `error.message` / stream error leaks from HTTP `500` responses; delimited user stack/context inside `<user_data>` tags with anti-prompt-injection instructions; dropped deprecated `gemini-1.5-*` fallback models from `/api/chat` (now `['gemini-2.5-flash', 'gemini-2.0-flash']`); instantiated Google client per request in `/api/gemini`.
+- **`src/app/auth/callback/route.ts` & `src/app/login/actions.ts`:** Validated `x-forwarded-host` and `origin`/`host` against trusted hosts (`CALLBACK_SPOOF` probe returned `307 -> http://localhost:3198/login?error=auth-failure`).
+- **`public/sw.js`:** Wrapped `event.data.json()` in `try/catch` and sanitized notification click URLs to same-origin relative paths only.
+- **`src/components/library/barcode-scanner.tsx` & `src/app/haven.css`:** Validated barcode format (`/^[0-9A-Za-z-]{4,32}$/`) with `encodeURIComponent` before calling OpenFoodFacts; moved `#reader` styles into `@layer components` in `haven.css`, eliminating the **last** `dangerouslySetInnerHTML` in `src/`.
+- **Haven Glass polish & speed:** Added specular rim lighting, hover border luminescence, luminous `.hv-orb` halo, active rail elevation, tactile press feedback, and tightened entrance animation delays (`650ms + 80ms*i` -> `140ms + 45ms*i`) so pages settle cleanly without a blank frosted delay.
+- **Asset hygiene:** Removed unused `968 KB` legacy `public/share-card-bg.png`.
+- **Flutter formatting:** Ran `dart format lib test` (formatted `12/14` files); `flutter analyze` (`No issues found!`) and `flutter test` (`5/5`) pass.
+- **Proposed RLS SQL (unapplied):** Wrote `docs/proposed-rls-hardening.sql` for manual user review and execution in Supabase SQL Editor.
+

@@ -2,9 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
+    MAX_RATE_LIMIT_KEYS,
     checkRateLimit,
     extractCronSecret,
+    getRateLimitStoreSize,
+    isTrustedHost,
     resetRateLimitStore,
+    resolveSafeOrigin,
     safeSecretEqual,
     validateImageDataUrl,
 } from '../src/lib/api-guard.ts'
@@ -51,11 +55,17 @@ test('checkRateLimit allows up to maxRequests, returns retryAfterSeconds when ex
     })
 })
 
-test('validateImageDataUrl accepts PNG/JPEG/WebP and rejects disallowed MIME, oversized payloads, and malformed inputs', () => {
-    const sampleBytes = Buffer.from('hello-image-bytes')
-    const sampleB64 = sampleBytes.toString('base64')
+test('validateImageDataUrl accepts PNG/JPEG/WebP magic bytes and rejects spoofed MIME, oversized payloads, and malformed inputs', () => {
+    const validPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d])
+    const validJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46])
+    const validWebp = Buffer.from('RIFF\x24\x00\x00\x00WEBPVP8 ', 'latin1')
 
-    for (const mime of ['image/png', 'image/jpeg', 'image/webp']) {
+    for (const [mime, sampleBytes] of [
+        ['image/png', validPng],
+        ['image/jpeg', validJpeg],
+        ['image/webp', validWebp],
+    ]) {
+        const sampleB64 = sampleBytes.toString('base64')
         const res = validateImageDataUrl(`data:${mime};base64,${sampleB64}`)
         assert.equal(res.ok, true, `Expected valid ${mime}`)
         if (res.ok) {
@@ -65,7 +75,18 @@ test('validateImageDataUrl accepts PNG/JPEG/WebP and rejects disallowed MIME, ov
         }
     }
 
+    // Spoofed MIME headers containing SVG/HTML bytes -> 400
+    const spoofedB64 = Buffer.from('<svg onload=alert(1)></svg>').toString('base64')
+    for (const mime of ['image/png', 'image/jpeg', 'image/webp']) {
+        const spoofed = validateImageDataUrl(`data:${mime};base64,${spoofedB64}`)
+        assert.equal(spoofed.ok, false, `Expected magic-byte rejection for spoofed ${mime}`)
+        if (!spoofed.ok) {
+            assert.equal(spoofed.status, 400)
+        }
+    }
+
     // Disallowed MIME types -> 400
+    const sampleB64 = validPng.toString('base64')
     for (const badMime of ['image/svg+xml', 'application/pdf']) {
         const res = validateImageDataUrl(`data:${badMime};base64,${sampleB64}`)
         assert.equal(res.ok, false)
@@ -75,7 +96,7 @@ test('validateImageDataUrl accepts PNG/JPEG/WebP and rejects disallowed MIME, ov
     }
 
     // Oversized payload > maxBytes -> 413
-    const largeBytes = Buffer.alloc(64, 0x61).toString('base64')
+    const largeBytes = Buffer.concat([validPng, Buffer.alloc(64, 0x61)]).toString('base64')
     const oversized = validateImageDataUrl(`data:image/png;base64,${largeBytes}`, { maxBytes: 32 })
     assert.equal(oversized.ok, false)
     if (!oversized.ok) {
@@ -101,6 +122,63 @@ test('validateImageDataUrl accepts PNG/JPEG/WebP and rejects disallowed MIME, ov
             assert.equal(res.status, 400, `Expected 400 for ${input}`)
         }
     }
+})
+
+test('checkRateLimit withstands 10,000-request local burst and caps key memory growth', () => {
+    resetRateLimitStore()
+
+    let allowed = 0
+    let blocked = 0
+    const opts = { maxRequests: 20, windowMs: 60_000 }
+    for (let i = 0; i < 10_000; i++) {
+        const res = checkRateLimit('user:burst-test', opts)
+        if (res.allowed) allowed++
+        else {
+            blocked++
+            assert.ok(res.retryAfterSeconds >= 1)
+        }
+    }
+    assert.equal(allowed, 20)
+    assert.equal(blocked, 9_980)
+
+    // Cycling unique keys beyond MAX_RATE_LIMIT_KEYS must stay bounded in memory
+    resetRateLimitStore()
+    for (let i = 0; i < MAX_RATE_LIMIT_KEYS + 250; i++) {
+        checkRateLimit(`anon-ip:${i}`, opts)
+    }
+    assert.ok(
+        getRateLimitStoreSize() <= MAX_RATE_LIMIT_KEYS,
+        `Expected store size <= ${MAX_RATE_LIMIT_KEYS}, got ${getRateLimitStoreSize()}`
+    )
+    resetRateLimitStore()
+})
+
+test('isTrustedHost and resolveSafeOrigin reject spoofed hosts and accept legitimate origins', () => {
+    assert.equal(isTrustedHost('suppsync.vercel.app'), true)
+    assert.equal(isTrustedHost('localhost:3000'), true)
+    assert.equal(isTrustedHost('127.0.0.1:3199'), true)
+    assert.equal(isTrustedHost('evil.com'), false)
+    assert.equal(isTrustedHost('suppsync.vercel.app.evil.com'), false)
+    assert.equal(isTrustedHost('evil.com/suppsync.vercel.app'), false)
+    assert.equal(isTrustedHost('user@suppsync.vercel.app'), false)
+
+    const prevSiteUrl = process.env.NEXT_PUBLIC_SITE_URL
+    delete process.env.NEXT_PUBLIC_SITE_URL
+
+    const spoofedHeaders = new Headers({
+        origin: 'https://evil.example',
+        'x-forwarded-host': 'evil.example',
+        host: 'attacker.example',
+    })
+    assert.equal(resolveSafeOrigin(spoofedHeaders, 'https://suppsync.vercel.app'), 'https://suppsync.vercel.app')
+
+    const validHeaders = new Headers({
+        'x-forwarded-host': 'suppsync.vercel.app',
+    })
+    assert.equal(resolveSafeOrigin(validHeaders, 'https://fallback.example'), 'https://suppsync.vercel.app')
+
+    if (prevSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL
+    else process.env.NEXT_PUBLIC_SITE_URL = prevSiteUrl
 })
 
 test('safeSecretEqual and extractCronSecret validate secrets safely in constant time', () => {

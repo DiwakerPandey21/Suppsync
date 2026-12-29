@@ -7,6 +7,7 @@ export const DEFAULT_ALLOWED_IMAGE_MIME_TYPES = [
 ] as const
 
 export const DEFAULT_MAX_IMAGE_BYTES = 5 * 1024 * 1024
+export const MAX_RATE_LIMIT_KEYS = 10_000
 
 interface RateLimitEntry {
     timestamps: number[]
@@ -22,6 +23,17 @@ function pruneRateLimitStore(now: number, maxWindowMs: number) {
             rateLimitStore.delete(key)
         }
     }
+
+    // Hard cap protects process memory if an attacker cycles random keys within a single window.
+    if (rateLimitStore.size >= MAX_RATE_LIMIT_KEYS) {
+        const overflow = rateLimitStore.size - MAX_RATE_LIMIT_KEYS + 1
+        let evicted = 0
+        for (const key of rateLimitStore.keys()) {
+            rateLimitStore.delete(key)
+            evicted++
+            if (evicted >= overflow) break
+        }
+    }
 }
 
 export function checkRateLimit(
@@ -33,7 +45,11 @@ export function checkRateLimit(
     const maxRequests = Math.max(1, Math.floor(opts.maxRequests))
 
     checkCounter++
-    if (checkCounter % 100 === 0 || rateLimitStore.size > 1000) {
+    if (
+        checkCounter % 100 === 0 ||
+        rateLimitStore.size >= MAX_RATE_LIMIT_KEYS ||
+        rateLimitStore.size > 1000
+    ) {
         pruneRateLimitStore(now, windowMs)
     }
 
@@ -44,6 +60,8 @@ export function checkRateLimit(
     if (recent.length >= maxRequests) {
         const oldest = recent[0] ?? now
         const retryAfterSeconds = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000))
+        // Re-insert so Map iteration order tracks least-recently-seen entries.
+        rateLimitStore.delete(key)
         rateLimitStore.set(key, { timestamps: recent, lastSeen: now })
         return {
             allowed: false,
@@ -53,6 +71,7 @@ export function checkRateLimit(
     }
 
     recent.push(now)
+    rateLimitStore.delete(key)
     rateLimitStore.set(key, { timestamps: recent, lastSeen: now })
 
     return {
@@ -60,6 +79,10 @@ export function checkRateLimit(
         remaining: Math.max(0, maxRequests - recent.length),
         retryAfterSeconds: 0,
     }
+}
+
+export function getRateLimitStoreSize(): number {
+    return rateLimitStore.size
 }
 
 export function resetRateLimitStore(): void {
@@ -72,6 +95,41 @@ export type ImageDataUrlValidationResult =
     | { ok: false; status: number; error: string }
 
 const DATA_URL_RE = /^data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i
+
+function matchesImageMagicBytes(mimeType: string, decoded: Buffer): boolean {
+    if (mimeType === 'image/png') {
+        return (
+            decoded.length >= 8 &&
+            decoded[0] === 0x89 &&
+            decoded[1] === 0x50 &&
+            decoded[2] === 0x4e &&
+            decoded[3] === 0x47 &&
+            decoded[4] === 0x0d &&
+            decoded[5] === 0x0a &&
+            decoded[6] === 0x1a &&
+            decoded[7] === 0x0a
+        )
+    }
+
+    if (mimeType === 'image/jpeg') {
+        return (
+            decoded.length >= 3 &&
+            decoded[0] === 0xff &&
+            decoded[1] === 0xd8 &&
+            decoded[2] === 0xff
+        )
+    }
+
+    if (mimeType === 'image/webp') {
+        return (
+            decoded.length >= 12 &&
+            decoded.subarray(0, 4).toString('ascii') === 'RIFF' &&
+            decoded.subarray(8, 12).toString('ascii') === 'WEBP'
+        )
+    }
+
+    return true
+}
 
 export function validateImageDataUrl(
     dataUrl: string,
@@ -128,6 +186,17 @@ export function validateImageDataUrl(
         }
     }
 
+    // Verify file magic bytes from the leading slice to reject spoofed MIME payloads.
+    const headerSlice = cleanBase64.slice(0, 24)
+    const headerBytes = Buffer.from(headerSlice, 'base64')
+    if (!matchesImageMagicBytes(mimeType, headerBytes)) {
+        return {
+            ok: false,
+            status: 400,
+            error: `Image content does not match declared type "${mimeType}".`,
+        }
+    }
+
     return {
         ok: true,
         mimeType,
@@ -136,7 +205,10 @@ export function validateImageDataUrl(
     }
 }
 
-export function safeSecretEqual(provided: string | null | undefined, expected: string | undefined): boolean {
+export function safeSecretEqual(
+    provided: string | null | undefined,
+    expected: string | undefined
+): boolean {
     if (!expected || !provided) return false
     const a = Buffer.from(provided)
     const b = Buffer.from(expected)
@@ -155,4 +227,96 @@ export function extractCronSecret(request: Request): string | null {
     } catch {
         return null
     }
+}
+
+function normalizeHostCandidate(rawHost: string | null | undefined): string | null {
+    if (!rawHost) return null
+    const first = rawHost.split(',')[0]?.trim().toLowerCase()
+    if (!first) return null
+    // Allow hostname[:port] only — disallow schemes, paths, credentials, whitespace.
+    if (!/^[a-z0-9.-]+(?::\d{1,5})?$/.test(first)) return null
+    return first
+}
+
+function extractHostFromEnvUrl(raw: string | undefined): string | null {
+    if (!raw) return null
+    const trimmed = raw.trim()
+    if (!trimmed) return null
+    try {
+        const parsed = new URL(trimmed.includes('://') ? trimmed : `https://${trimmed}`)
+        return normalizeHostCandidate(parsed.host)
+    } catch {
+        return null
+    }
+}
+
+export function isTrustedHost(
+    rawHost: string | null | undefined,
+    fallbackOrigin?: string
+): boolean {
+    const host = normalizeHostCandidate(rawHost)
+    if (!host) return false
+
+    const hostname = host.replace(/:\d+$/, '')
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+        return true
+    }
+
+    const trustedHosts = new Set<string>(['suppsync.vercel.app'])
+    for (const envHost of [
+        extractHostFromEnvUrl(process.env.NEXT_PUBLIC_SITE_URL),
+        extractHostFromEnvUrl(process.env.VERCEL_URL),
+        extractHostFromEnvUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL),
+        extractHostFromEnvUrl(fallbackOrigin),
+    ]) {
+        if (envHost) trustedHosts.add(envHost)
+    }
+
+    return trustedHosts.has(host)
+}
+
+export function resolveSafeOrigin(
+    headerList: { get(name: string): string | null },
+    fallbackOrigin: string
+): string {
+    const envOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim()
+    if (envOrigin) {
+        try {
+            const parsed = new URL(envOrigin)
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                return parsed.origin
+            }
+        } catch {
+            // Fall through to header checks.
+        }
+    }
+
+    const originHeader = headerList.get('origin')
+    if (originHeader) {
+        try {
+            const parsed = new URL(originHeader)
+            if (
+                (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+                isTrustedHost(parsed.host, fallbackOrigin)
+            ) {
+                return parsed.origin
+            }
+        } catch {
+            // Ignore malformed Origin header.
+        }
+    }
+
+    const forwardedHost = normalizeHostCandidate(headerList.get('x-forwarded-host'))
+    if (forwardedHost && isTrustedHost(forwardedHost, fallbackOrigin)) {
+        const isLocal = forwardedHost.startsWith('localhost') || forwardedHost.startsWith('127.0.0.1')
+        return `${isLocal ? 'http' : 'https'}://${forwardedHost}`
+    }
+
+    const host = normalizeHostCandidate(headerList.get('host'))
+    if (host && isTrustedHost(host, fallbackOrigin)) {
+        const isLocal = host.startsWith('localhost') || host.startsWith('127.0.0.1')
+        return `${isLocal ? 'http' : 'https'}://${host}`
+    }
+
+    return fallbackOrigin
 }

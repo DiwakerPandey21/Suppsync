@@ -1,18 +1,42 @@
 // Service Worker for SuppSync PWA - Push Notifications & Reminders
 
-self.addEventListener('push', function (event) {
-    const data = event.data ? event.data.json() : {}
+function sanitizeNotificationUrl(rawUrl) {
+    if (typeof rawUrl !== 'string') return '/dashboard'
+    const trimmed = rawUrl.trim()
+    if (
+        !trimmed.startsWith('/') ||
+        trimmed.startsWith('//') ||
+        trimmed.startsWith('/\\') ||
+        /[\r\n\0\\]/.test(trimmed)
+    ) {
+        return '/dashboard'
+    }
+    return trimmed
+}
 
-    const title = data.title || 'SuppSync Reminder'
+self.addEventListener('push', function (event) {
+    let data = {}
+    if (event.data) {
+        try {
+            data = event.data.json() || {}
+        } catch {
+            data = { body: event.data.text ? event.data.text() : undefined }
+        }
+    }
+
+    const title = typeof data.title === 'string' && data.title.trim() ? data.title : 'SuppSync Reminder'
+    const body = typeof data.body === 'string' && data.body.trim() ? data.body : 'Time to take your scheduled supplements.'
+    const tag = typeof data.tag === 'string' && data.tag.trim() ? data.tag : 'supplement-reminder'
+
     const options = {
-        body: data.body || 'Time to take your scheduled supplements.',
-        vibrate: data.vibrate || [200, 100, 200],
-        tag: data.tag || 'supplement-reminder',
+        body,
+        vibrate: Array.isArray(data.vibrate) ? data.vibrate : [200, 100, 200],
+        tag,
         renotify: true,
         requireInteraction: true,
         data: {
-            url: data.url || '/dashboard',
-            tag: data.tag || 'supplement-reminder',
+            url: sanitizeNotificationUrl(data.url),
+            tag,
         },
         actions: [
             { action: 'open', title: 'Open App' },
@@ -27,8 +51,10 @@ self.addEventListener('push', function (event) {
 self.addEventListener('notificationclick', function (event) {
     event.notification.close()
 
-    const url = event.notification.data?.url || '/dashboard'
-    const tag = event.notification.data?.tag || 'supplement-reminder'
+    const url = sanitizeNotificationUrl(event.notification.data?.url)
+    const tag = typeof event.notification.data?.tag === 'string'
+        ? event.notification.data.tag
+        : 'supplement-reminder'
 
     if (event.action === 'snooze') {
         event.waitUntil(
