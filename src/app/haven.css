@@ -518,6 +518,23 @@ html[data-theme="night"] .hv-rb[aria-current="page"] {
 @keyframes hv-drop { from { opacity: 0; transform: translateY(-30px) scale(.92); } }
 @keyframes hv-side { from { opacity: 0; transform: translateX(-30px); } }
 @keyframes hv-rise { from { opacity: 0; transform: translateY(24px) scale(.96); filter: blur(8px); } }
+@keyframes hv-ashlar-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes hv-ashlar-emblem {
+  from { opacity: 0; transform: translateY(8px) scale(.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hv-ashlar-bar {
+    transform-origin: left center;
+    animation: hv-ashlar-fill 850ms cubic-bezier(.22, 1, .36, 1) forwards;
+  }
+  .hv-ashlar-emblem {
+    animation: hv-ashlar-emblem 520ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+}
 
 /* tablet and phone */
 @media (max-width: 900px) {

@@ -67,38 +67,72 @@ export function ColdLaunchSplash({ durationMs = 1000 }: ColdLaunchSplashProps) {
       aria-label="Loading SuppSync"
       aria-live="polite"
       data-cold-splash="true"
+      data-splash-style="ashlar"
       data-fading={fading ? "true" : "false"}
-      className={`fixed inset-0 z-[100] flex items-center justify-center px-6 transition-opacity duration-150 ${
+      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-hidden px-6 transition-opacity duration-150 ${
         fading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
       style={{
-        backgroundColor: "var(--hv-glass-strong, #faf8f4)",
-        color: "var(--hv-text, #1a221b)",
+        backgroundColor: "#0a0907",
+        backgroundImage:
+          "radial-gradient(ellipse 46% 38% at 50% 46%, rgba(186, 152, 111, 0.24) 0%, rgba(126, 145, 114, 0.10) 42%, rgba(10, 9, 7, 0.96) 76%, #070605 100%)",
       }}
     >
-      <div
-        className="flex flex-col items-center gap-3 rounded-3xl border px-10 py-8 shadow-2xl"
-        style={{
-          backgroundColor: "#f4f1ea",
-          color: "#1a221b",
-          borderColor: "rgba(92, 70, 48, 0.22)",
-        }}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/suppsync-logo-stacked.png"
-          alt="SuppSync"
-          width={112}
-          height={112}
-          decoding="sync"
-          className="h-24 w-24 object-contain"
+      {/* Subtle architectural ambient halo — zero boxed card edges */}
+      <div className="relative flex flex-col items-center justify-center">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 h-[320px] w-[320px] rounded-full blur-2xl"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(236, 230, 220, 0.22) 0%, rgba(186, 152, 111, 0.18) 38%, rgba(10, 9, 7, 0) 72%)",
+          }}
         />
-        <span className="text-lg font-semibold tracking-tight text-[#1a221b]">
-          SuppSync
-        </span>
-        <span className="text-xs font-medium uppercase tracking-[0.18em] text-[#4c574d]">
+
+        {/* Floating SuppSync emblem with seamless feathered warm spotlight — zero hard edges */}
+        <div className="hv-ashlar-emblem relative flex items-center justify-center">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute h-[380px] w-[380px] rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle closest-side, rgba(244, 241, 234, 0.92) 0%, rgba(236, 230, 220, 0.68) 28%, rgba(186, 152, 111, 0.24) 50%, rgba(126, 145, 114, 0.08) 70%, rgba(10, 9, 7, 0) 94%)",
+            }}
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/suppsync-logo-stacked.png"
+            alt="SuppSync"
+            width={128}
+            height={128}
+            decoding="sync"
+            className="relative h-28 w-28 sm:h-32 sm:w-32 object-contain"
+          />
+        </div>
+
+        {/* Hairline amber-to-mint loading bar */}
+        <div
+          aria-hidden="true"
+          className="relative mt-10 h-[2px] w-[220px] sm:w-[250px] overflow-hidden rounded-full"
+          style={{ backgroundColor: "rgba(255, 255, 255, 0.14)" }}
+        >
+          <div
+            className="hv-ashlar-bar h-full w-full rounded-full"
+            style={{
+              background:
+                "linear-gradient(90deg, #ba986f 0%, #d5bc99 62%, #7ee8d0 100%)",
+              boxShadow: "0 0 12px rgba(213, 188, 153, 0.55)",
+            }}
+          />
+        </div>
+
+        {/* Minimalist wide-tracked tagline */}
+        <p
+          className="relative mt-4 text-center text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.34em]"
+          style={{ color: "rgba(236, 230, 220, 0.72)" }}
+        >
           Daily Protocol Sync
-        </span>
+        </p>
       </div>
     </div>
   );
