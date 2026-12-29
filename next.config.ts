@@ -14,7 +14,7 @@ const cspDirectives = [
   "object-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'none'",
-  "form-action 'self' https://accounts.google.com",
+  "form-action 'self' https://*.supabase.co https://accounts.google.com",
 ].join("; ");
 
 const securityHeaders = [
