@@ -52,7 +52,6 @@ function SignedInHavenFrame({ children }: { children: React.ReactNode }) {
 
     return (
         <HavenShell
-            roomImage="/haven/room.webp"
             tabs={tabs}
             rail={<AppNavRail />}
             toast={toast}
@@ -70,7 +69,6 @@ function PublicHavenFrame({ children }: { children: React.ReactNode }) {
 
     return (
         <HavenShell
-            roomImage="/haven/room.webp"
             toast={toast}
             onDismissToast={dismissToast}
         >

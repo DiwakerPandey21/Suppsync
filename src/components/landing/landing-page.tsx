@@ -173,7 +173,6 @@ export function LandingPage() {
 
   return (
     <HavenShell
-      roomImage="/haven/room.webp"
       toast={toast}
       onDismissToast={dismissToast}
     >

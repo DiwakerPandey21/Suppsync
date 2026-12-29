@@ -34,6 +34,12 @@ export const metadata: Metadata = {
     template: "%s | SuppSync",
   },
   description: defaultDescription,
+  icons: {
+    icon: "/assets/suppsync-app-icon.png",
+    shortcut: "/assets/suppsync-app-icon.png",
+    apple: "/assets/suppsync-app-icon.png",
+  },
+  manifest: "/manifest.webmanifest",
   openGraph: {
     type: "website",
     siteName: "SuppSync",

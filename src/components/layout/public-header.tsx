@@ -3,7 +3,7 @@
 import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LogoGraphic } from '@/components/ui/logo'
+import { LogoHorizontal } from '@/components/ui/logo'
 
 const PUBLIC_NAV_LINKS = [
     { name: 'Demo', href: '/demo' },
@@ -20,13 +20,9 @@ export function PublicHeader() {
         <header className="hv-glass hv-strong sticky top-3 z-30 w-full rounded-[32px] px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
             <Link
                 href="/"
-                className="inline-flex items-center gap-2 rounded-full px-1.5 py-1 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3fbb0]"
+                className="inline-flex items-center rounded-full bg-[#ECE6DC]/95 px-2 sm:px-3 py-1 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3fbb0]"
             >
-                <LogoGraphic className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
-                <span className="text-lg sm:text-xl font-bold tracking-tight">
-                    <span className="text-white">Supp</span>
-                    <span className="text-[#7ee8d0]">Sync</span>
-                </span>
+                <LogoHorizontal className="h-7 sm:h-8 w-auto" />
             </Link>
 
             <nav aria-label="Public navigation" className="hidden lg:flex items-center gap-1.5">

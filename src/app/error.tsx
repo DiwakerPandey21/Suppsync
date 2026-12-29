@@ -21,7 +21,7 @@ export default function GlobalError({
   }, [error])
 
   return (
-    <HavenShell roomImage="/haven/room.webp">
+    <HavenShell>
       <div className="w-full min-w-0 flex flex-col gap-5">
         <PublicHeader />
 

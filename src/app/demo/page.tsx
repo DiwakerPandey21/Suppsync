@@ -192,7 +192,6 @@ export default function DemoPage() {
 
   return (
     <HavenShell
-      roomImage="/haven/room.webp"
       toast={toast}
       onDismissToast={dismissToast}
     >

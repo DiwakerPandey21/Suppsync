@@ -98,6 +98,49 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: rgba(255, 255, 255, 0.22);
   --sidebar-ring: #e3fbb0;
+
+  --bg-ivory-linen: #ECE6DC;
+  --bg-oatmeal: #DDD2C0;
+
+  /* Light sage green palette (surfaces + high-contrast UI/brand tones) */
+  --sage-mist: #C5CFB9;
+  --sage-light: #B1BFA6;
+  --sage-mid: #9AA98E;
+  --sage-brand: #7E9172;
+  --sage-deep: #637558;
+
+  /* Honey oak, woven sand, and high-contrast toasted oak text */
+  --accent-oak-light: #D5BC99;
+  --accent-oak: #BA986F;
+  --accent-sand: #D0BA99;
+  --text-oak-deep: #5C4630;
+
+  /* Frosted glass shell */
+  --glass-nav-bg: rgba(142, 128, 108, 0.52);
+  --glass-card-bg: linear-gradient(160deg, rgba(160, 145, 130, 0.58), rgba(138, 132, 118, 0.52));
+  --glass-border: rgba(255, 255, 255, 0.36);
+  --glass-ring-sage: rgba(126, 145, 114, 0.60);
+}
+
+.suppsync-bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(145deg, #ECE6DC 0%, #C5CFB9 42%, #DDD2C0 70%, #BA986F 100%);
+}
+
+.suppsync-bg-layer picture,
+.suppsync-bg-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  /* Slight bleed scale trims the tiny bottom-right corner mark cleanly on all ratios */
+  transform: scale(1.06);
+  transform-origin: center center;
 }
 
 @layer base {

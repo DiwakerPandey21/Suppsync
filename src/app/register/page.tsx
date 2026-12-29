@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { signInWithGoogle } from './actions'
 import { Button } from '@/components/ui/button'
-import { LogoFull } from '@/components/ui/logo'
+import { LogoStacked } from '@/components/ui/logo'
 import { EmailOtpForm } from '@/components/auth/email-otp-form'
 import { AuthPreview } from '@/components/auth/auth-preview'
 import { HavenShell } from '@/components/haven/haven-shell'
@@ -41,7 +41,6 @@ export default function RegisterPage() {
 
     return (
         <HavenShell
-            roomImage="/haven/room.webp"
             toast={toast}
             onDismissToast={dismissToast}
         >
@@ -50,7 +49,9 @@ export default function RegisterPage() {
                     <div className="w-full max-w-md mx-auto space-y-5">
                         <Card index={0} className="p-6 sm:p-7">
                             <div className="flex flex-col items-center text-center mb-6">
-                                <LogoFull textClassName="text-3xl font-bold mt-1 tracking-tight" />
+                                <div className="inline-flex items-center justify-center rounded-2xl bg-[#ECE6DC]/95 px-4 py-3 mb-1">
+                                    <LogoStacked className="h-24 w-24" />
+                                </div>
                                 <h1 className="text-2xl font-bold text-white mt-3">
                                     Create your account
                                 </h1>

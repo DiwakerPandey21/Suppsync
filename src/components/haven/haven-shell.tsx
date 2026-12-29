@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  CSSProperties,
   ReactNode,
   useEffect,
   useRef,
@@ -20,7 +19,6 @@ export type HavenShellToastProp =
 
 /** Background, mouse tilt, and layout. Tilt is off on touch, small screens, and reduced motion. */
 export function HavenShell({
-  roomImage = '/haven/room.webp',
   tabs,
   rail,
   children,
@@ -28,7 +26,6 @@ export function HavenShell({
   onDismissToast,
   className,
 }: {
-  roomImage?: string;
   tabs?: ReactNode;
   rail?: ReactNode;
   children: ReactNode;
@@ -37,7 +34,6 @@ export function HavenShell({
   className?: string;
 }) {
   const depth = useRef<HTMLDivElement>(null);
-  const room = useRef<HTMLDivElement>(null);
   const [prevToast, setPrevToast] = useState<HavenShellToastProp>(toast);
   const [retainedMessage, setRetainedMessage] = useState('');
   const [retainedUndo, setRetainedUndo] = useState<ToastUndoAction | undefined>(undefined);
@@ -75,9 +71,6 @@ export function HavenShell({
       if (depth.current) {
         depth.current.style.transform = `rotateY(${sx * 4}deg) rotateX(${-sy * 3}deg) translate3d(${sx * -14}px, ${sy * -10}px, 0)`;
       }
-      if (room.current) {
-        room.current.style.transform = `scale(1.04) translate(${sx * 18}px, ${sy * 12}px)`;
-      }
       raf =
         Math.abs(mx - sx) + Math.abs(my - sy) > 0.001
           ? requestAnimationFrame(tick)
@@ -95,7 +88,6 @@ export function HavenShell({
       cancelAnimationFrame(raf);
       raf = 0;
       depth.current?.style.removeProperty('transform');
-      room.current?.style.removeProperty('transform');
     };
 
     const apply = () => {
@@ -122,15 +114,14 @@ export function HavenShell({
 
   return (
     <div className={cx('hv-app', className)}>
-      <div
-        ref={room}
-        className="hv-room"
-        style={
-          roomImage
-            ? ({ '--hv-room-image': `url("${roomImage}")` } as CSSProperties)
-            : undefined
-        }
-      />
+      <div aria-hidden="true" className="suppsync-bg-layer">
+        <picture>
+          <source media="(min-aspect-ratio: 3/2)" srcSet="/assets/suppsync-bg-desktop.png" />
+          <source media="(min-width: 640px) and (orientation: landscape)" srcSet="/assets/suppsync-bg-tablet-landscape.png" />
+          <source media="(min-width: 640px) and (orientation: portrait)" srcSet="/assets/suppsync-bg-tablet-portrait.png" />
+          <img src="/assets/suppsync-bg-mobile.png" alt="" decoding="async" className="suppsync-bg-img" />
+        </picture>
+      </div>
       <div className="hv-stage">
         <div ref={depth} className="hv-shell">
           {tabs}
