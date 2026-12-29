@@ -9,6 +9,7 @@ import {
     getLocalDateString,
     syncUserStatsToProfileAndLeaderboard,
 } from '@/lib/stats-helpers'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { awardXp } from './xp-bar'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -46,6 +47,7 @@ interface VoiceLoggerProps {
 
 export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLoggerProps) {
     const supabase = createClient()
+    const { showToast } = useHavenShell()
     const [isListening, setIsListening] = useState(false)
     const [transcript, setTranscript] = useState('')
     const [status, setStatus] = useState<'idle' | 'listening' | 'processing' | 'success' | 'error'>('idle')
@@ -62,7 +64,7 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
             .replace(/[^a-z0-9]/g, '')
     }
 
-    const resolveSupplementWithGemini = async (
+    const resolveSupplementWithAi = async (
         spokenText: string,
         supps: Array<{ id: string; name: string | null }>
     ) => {
@@ -120,7 +122,7 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
             })
 
             if (!match) {
-                match = (await resolveSupplementWithGemini(text, supps)) ?? undefined
+                match = (await resolveSupplementWithAi(text, supps)) ?? undefined
             }
 
             if (!match) {
@@ -154,6 +156,7 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
             if (existingLogs && existingLogs.length > 0) {
                 setMatchedSupplement(match.name || 'Supplement')
                 setStatus('success')
+                showToast(`${match.name || 'Supplement'} already logged`)
                 onLogUpdate?.()
                 setTimeout(() => setStatus('idle'), 3000)
                 return
@@ -198,8 +201,10 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
                     window.dispatchEvent(new CustomEvent('suppsync:logs-updated'))
                 }
 
-                setMatchedSupplement(match.name || 'Supplement')
+                const label = match.name || 'Supplement'
+                setMatchedSupplement(label)
                 setStatus('success')
+                showToast(`${label} logged`)
                 onLogUpdate?.()
             } else {
                 setStatus('error')
@@ -287,24 +292,24 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
                 className={cn(
                     'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer shrink-0',
                     isListening
-                        ? 'bg-[#9A3422] text-[#FFFFFF] border-[#7D2A1B] animate-pulse'
-                        : 'bg-[#FCF9F2] hover:bg-[#E4EBE0] text-[#2D4B3A] border-[#2D4B3A]/20 shadow-xs'
+                        ? 'bg-[#e56b5e] text-[#1b1d19] border-[#ffd0ca] animate-pulse'
+                        : 'bg-white/10 hover:bg-white/18 text-white border-white/22'
                 )}
                 whileTap={{ scale: 0.96 }}
                 title="Voice log a supplement"
                 aria-label="Voice log a supplement"
             >
-                {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-[#2D4B3A]" />}
+                {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-[#7ee8d0]" />}
                 <span>{isListening ? 'Listening' : 'Voice Log'}</span>
             </motion.button>
 
             <AnimatePresence>
                 {status !== 'idle' && status !== 'listening' && (
                     <motion.div
-                        className={`absolute top-full right-0 mt-2 z-30 w-56 rounded-2xl p-3 text-xs font-semibold shadow-lg ${
-                            status === 'success' ? 'bg-[#E4EBE0] text-[#445642] border border-[#445642]/30' :
-                            status === 'error' ? 'bg-[#FCF9F2] text-[#7D2A1B] border border-[#9A3422]/40' :
-                            'bg-[#2D4B3A] text-[#F6F1E5] border border-[#20372A]'
+                        className={`absolute top-full right-0 mt-2 z-30 w-56 rounded-2xl p-3 text-xs font-semibold shadow-xl border ${
+                            status === 'success' ? 'bg-[#2c2f29] text-[#e3fbb0] border-[#7ee8d0]/40' :
+                            status === 'error' ? 'bg-[#2c2f29] text-[#ffd0ca] border-[#ffd0ca]/35' :
+                            'bg-[#2c2f29] text-white border-white/22'
                         }`}
                         initial={{ opacity: 0, y: -6, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -312,13 +317,13 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
                     >
                         {status === 'processing' && (
                             <div className="flex items-center space-x-2">
-                                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-[#7ee8d0]" />
                                 <span>Matching &quot;{transcript}&quot;...</span>
                             </div>
                         )}
                         {status === 'success' && (
                             <div className="flex items-center space-x-2">
-                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#7ee8d0]" />
                                 <span>Marked {matchedSupplement} as taken</span>
                             </div>
                         )}
@@ -328,15 +333,15 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
 
                 {isListening && (
                     <motion.div
-                        className="absolute top-full right-0 mt-2 z-30 w-56 bg-[#2D4B3A] border border-[#20372A] rounded-2xl p-3 text-xs text-[#F6F1E5] shadow-lg"
+                        className="absolute top-full right-0 mt-2 z-30 w-56 bg-[#2c2f29] border border-white/22 rounded-2xl p-3 text-xs text-white shadow-xl"
                         initial={{ opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
                     >
-                        <div className="flex items-center space-x-1.5 font-bold mb-1">
-                            <Mic className="w-3.5 h-3.5 text-[#E4EBE0]" />
+                        <div className="flex items-center space-x-1.5 font-semibold mb-1 text-[#7ee8d0]">
+                            <Mic className="w-3.5 h-3.5" />
                             <span>Listening...</span>
                         </div>
-                        <p className="text-[11px] text-[#E4EBE0]">{transcript || 'Say a supplement name...'}</p>
+                        <p className="text-[11px] text-white/80">{transcript || 'Say a supplement name...'}</p>
                     </motion.div>
                 )}
             </AnimatePresence>

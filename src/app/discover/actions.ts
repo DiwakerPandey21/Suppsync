@@ -2,15 +2,7 @@
 
 import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
-
-const VEXA_SUPPLEMENT_COLORS = [
-    '#2D4B3A', // Wine
-    '#9A3422', // Ember
-    '#7D2A1B', // DeepEmber
-    '#C79672', // Coral
-    '#445642', // GlacierTeal
-    '#825130', // BlushDeep
-]
+import { HAVEN_SUPPLEMENT_COLORS } from '@/lib/library-helpers'
 
 const defaultProtocols = [
     {
@@ -22,10 +14,10 @@ const defaultProtocols = [
         supplements: [
             {
                 name: 'Magnesium Threonate',
-                brand: 'Generic',
+                brand: '',
                 category: 'Mineral',
                 form: 'pill',
-                color_hex: '#445642',
+                color_hex: '#3cc4b4',
                 dosage_amount: 145,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -33,10 +25,10 @@ const defaultProtocols = [
             },
             {
                 name: 'Apigenin',
-                brand: 'Generic',
+                brand: '',
                 category: 'Extract',
                 form: 'pill',
-                color_hex: '#2D4B3A',
+                color_hex: '#7ee8d0',
                 dosage_amount: 50,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -44,10 +36,10 @@ const defaultProtocols = [
             },
             {
                 name: 'L-Theanine',
-                brand: 'Generic',
+                brand: '',
                 category: 'Amino Acid',
                 form: 'pill',
-                color_hex: '#825130',
+                color_hex: '#e3fbb0',
                 dosage_amount: 200,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -64,10 +56,10 @@ const defaultProtocols = [
         supplements: [
             {
                 name: 'Omega-3 EPA/DHA',
-                brand: 'Generic',
+                brand: '',
                 category: 'Fatty Acid',
                 form: 'pill',
-                color_hex: '#C79672',
+                color_hex: '#8ef0d6',
                 dosage_amount: 2,
                 dosage_unit: 'g',
                 frequency: 'daily',
@@ -75,10 +67,10 @@ const defaultProtocols = [
             },
             {
                 name: 'Vitamin D3',
-                brand: 'Generic',
+                brand: '',
                 category: 'Vitamin',
                 form: 'pill',
-                color_hex: '#9A3422',
+                color_hex: '#e3fbb0',
                 dosage_amount: 5000,
                 dosage_unit: 'IU',
                 frequency: 'daily',
@@ -86,10 +78,10 @@ const defaultProtocols = [
             },
             {
                 name: 'Magnesium Glycinate',
-                brand: 'Generic',
+                brand: '',
                 category: 'Mineral',
                 form: 'pill',
-                color_hex: '#7D2A1B',
+                color_hex: '#3cc4b4',
                 dosage_amount: 400,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -106,10 +98,10 @@ const defaultProtocols = [
         supplements: [
             {
                 name: 'Ashwagandha',
-                brand: 'Generic',
+                brand: '',
                 category: 'Herb',
                 form: 'pill',
-                color_hex: '#825130',
+                color_hex: '#9fb8ad',
                 dosage_amount: 600,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -117,10 +109,10 @@ const defaultProtocols = [
             },
             {
                 name: 'NR (Nicotinamide Riboside)',
-                brand: 'Generic',
+                brand: '',
                 category: 'NAD+ precursor',
                 form: 'pill',
-                color_hex: '#445642',
+                color_hex: '#7ee8d0',
                 dosage_amount: 300,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -128,10 +120,10 @@ const defaultProtocols = [
             },
             {
                 name: 'Creatine Monohydrate',
-                brand: 'Generic',
+                brand: '',
                 category: 'Amino Acid',
                 form: 'powder',
-                color_hex: '#2D4B3A',
+                color_hex: '#3cc4b4',
                 dosage_amount: 5,
                 dosage_unit: 'g',
                 frequency: 'daily',
@@ -193,14 +185,18 @@ export async function adoptProtocol(protocolId: string) {
     let insertedCount = 0
     for (let idx = 0; idx < adoptedSupplements.length; idx++) {
         const supp = adoptedSupplements[idx]
-        const fallbackColor = VEXA_SUPPLEMENT_COLORS[idx % VEXA_SUPPLEMENT_COLORS.length]
+        const fallbackColor = HAVEN_SUPPLEMENT_COLORS[idx % HAVEN_SUPPLEMENT_COLORS.length]
+        const cleanBrand =
+            typeof supp.brand === 'string' && supp.brand.trim().toLowerCase() !== 'generic'
+                ? supp.brand.trim()
+                : ''
 
         const { data: newSupp, error: suppError } = await supabase
             .from('supplements')
             .insert({
                 user_id: user.id,
                 name: supp.name.trim(),
-                brand: supp.brand || 'Generic',
+                brand: cleanBrand,
                 category: supp.category || 'General',
                 form: supp.form || 'pill',
                 color_hex: supp.color_hex || fallbackColor,

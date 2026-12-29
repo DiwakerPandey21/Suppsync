@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -53,18 +54,18 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
             <DialogTrigger asChild>
                 <Button
                     size="sm"
-                    variant="outline"
-                    className="bg-[#E4EBE0] hover:bg-[#D5DFCE]/60 text-[#2D4B3A] border border-[rgba(45, 75, 58,0.32)] rounded-xl h-9 px-3.5 font-semibold shadow-xs"
+                    variant="mint"
+                    className="h-9 px-3.5 font-semibold"
                     disabled={supplements.length === 0}
                 >
-                    <Sparkles className="w-4 h-4 mr-1.5 text-[#2D4B3A]" />
+                    <Sparkles className="w-4 h-4 mr-1.5" />
                     AI Stack Analysis
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px] h-[80vh] flex flex-col bg-[#FCF9F2] border-[rgba(45, 75, 58,0.25)] text-[#2D4B3A]">
+            <DialogContent className="sm:max-w-[600px] h-[80vh] flex flex-col">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center text-[#2D4B3A] font-bold">
-                        <Sparkles className="w-5 h-5 mr-2 text-[#9A3422]" />
+                    <DialogTitle className="flex items-center">
+                        <Sparkles className="w-5 h-5 mr-2 text-[#e3fbb0]" />
                         SuppSync AI Analysis
                     </DialogTitle>
                 </DialogHeader>
@@ -72,20 +73,20 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
                 <div className="flex-1 overflow-hidden flex flex-col mt-3">
                     {!analysis && !isLoading ? (
                         <div className="flex flex-col items-center justify-center h-full text-center space-y-5 px-2">
-                            <div className="w-16 h-16 rounded-full bg-[#E4EBE0] border border-[#445642]/25 flex items-center justify-center">
-                                <Sparkles className="w-8 h-8 text-[#2D4B3A]" />
+                            <div className="w-16 h-16 rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 flex items-center justify-center">
+                                <Sparkles className="w-8 h-8 text-[#7ee8d0]" />
                             </div>
                             <div className="space-y-2 max-w-sm">
-                                <h3 className="font-bold text-lg text-[#1A2E23]">Analyze Your Stack</h3>
-                                <p className="text-sm text-[#4A5D4D]">
-                                    Our AI will review the {supplements.length} supplements in your library for potential interactions, optimal timings, and missing staples based on your goals.
+                                <h3 className="font-semibold text-lg text-white">Analyze Your Stack</h3>
+                                <p className="text-sm text-white/82">
+                                    Review the {supplements.length} supplements in your library for potential interactions, optimal timings, and missing staples based on your goals.
                                 </p>
                             </div>
 
                             <div className="w-full max-w-xs space-y-2 text-left">
                                 <label
                                     htmlFor="ai-goal-input"
-                                    className="text-xs text-[#2D4B3A] uppercase tracking-wider font-semibold block"
+                                    className="text-xs text-white/85 font-semibold block"
                                 >
                                     Primary Goal
                                 </label>
@@ -100,7 +101,7 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
                             {errorMsg && (
                                 <div
                                     role="alert"
-                                    className="w-full max-w-xs p-3 bg-[#9A3422]/10 border border-[#9A3422]/30 rounded-xl text-[#7D2A1B] text-xs font-semibold"
+                                    className="w-full max-w-xs p-3 bg-[#e56b5e]/16 border border-[#ffd0ca]/35 rounded-2xl text-[#ffd0ca] text-xs font-semibold"
                                 >
                                     {errorMsg}
                                 </div>
@@ -108,21 +109,28 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
 
                             <Button
                                 onClick={analyzeStack}
-                                className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold w-full max-w-xs mt-2"
+                                className="w-full max-w-xs mt-2"
                             >
                                 Generate Report
                             </Button>
+
+                            <p className="text-[11px] text-white/75">
+                                Informational only, not medical advice.{' '}
+                                <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                    Read health disclaimer
+                                </Link>
+                            </p>
                         </div>
                     ) : isLoading ? (
                         <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
-                            <Loader2 className="w-10 h-10 text-[#9A3422] animate-spin" />
-                            <p className="text-[#4A5D4D] text-sm font-medium animate-pulse">
-                                Analyzing chemical interactions and timings...
+                            <Loader2 className="w-10 h-10 text-[#7ee8d0] animate-spin" />
+                            <p className="text-white/82 text-sm font-medium animate-pulse">
+                                Analyzing interactions and timings...
                             </p>
                         </div>
                     ) : (
                         <ScrollArea className="flex-1 pr-4">
-                            <div className="prose max-w-none text-sm leading-relaxed text-[#2D4B3A] prose-headings:text-[#1A2E23] prose-p:text-[#2D4B3A] prose-li:text-[#2D4B3A] prose-a:text-[#7D2A1B] prose-strong:text-[#1A2E23] pb-6">
+                            <div className="prose prose-invert max-w-none text-sm leading-relaxed text-white/90 prose-headings:text-white prose-p:text-white/90 prose-li:text-white/90 prose-a:text-[#7ee8d0] prose-strong:text-white pb-6">
                                 <ReactMarkdown>{analysis || ''}</ReactMarkdown>
                             </div>
                         </ScrollArea>
@@ -130,10 +138,15 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
                 </div>
 
                 {analysis && !isLoading && (
-                    <div className="pt-4 border-t border-[rgba(45, 75, 58,0.16)] flex justify-end">
+                    <div className="pt-4 border-t border-white/14 flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-[11px] text-white/75">
+                            Not medical advice.{' '}
+                            <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                Health disclaimer
+                            </Link>
+                        </p>
                         <Button
                             variant="outline"
-                            className="border-[rgba(45, 75, 58,0.45)] bg-[#FCF9F2] text-[#2D4B3A] hover:bg-[#E4EBE0]"
                             onClick={() => {
                                 setAnalysis(null)
                                 setErrorMsg(null)

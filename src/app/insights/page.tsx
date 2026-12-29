@@ -2,9 +2,16 @@
 
 import { createClient } from '@/utils/supabase/client'
 import { useEffect, useState, useCallback } from 'react'
-import { Brain, TrendingUp, AlertCircle, Loader2, Activity, ArrowLeft, Lightbulb } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { GlassCard } from '@/components/dashboard/glass-card'
+import Link from 'next/link'
+import {
+    Brain,
+    TrendingUp,
+    AlertCircle,
+    Loader2,
+    Activity,
+    ArrowLeft,
+    Lightbulb,
+} from 'lucide-react'
 import {
     LineChart,
     Line,
@@ -17,7 +24,13 @@ import {
     Bar,
     Legend,
 } from 'recharts'
-import Link from 'next/link'
+import { Window } from '@/components/haven/haven-controls'
+import { PageHeader } from '@/components/ui/page-header'
+import { SectionCard } from '@/components/ui/section-card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
+import { Button } from '@/components/ui/button'
+import { getLocalDateString } from '@/lib/stats-helpers'
 
 type Insight = {
     title: string
@@ -59,6 +72,7 @@ export default function InsightsPage() {
     const [scoreData, setScoreData] = useState<ScoreChartPoint[]>([])
     const [adherenceData, setAdherenceData] = useState<AdherenceChartPoint[]>([])
     const [isLoadingCharts, setIsLoadingCharts] = useState(true)
+    const [loadError, setLoadError] = useState<string | null>(null)
 
     useEffect(() => {
         setMounted(true)
@@ -66,16 +80,20 @@ export default function InsightsPage() {
 
     const loadChartData = useCallback(async () => {
         setIsLoadingCharts(true)
+        setLoadError(null)
         try {
             const {
                 data: { user },
             } = await supabase.auth.getUser()
             if (!user) return
 
-            const daysToLoad = 14
-            const dateLimit = new Date()
-            dateLimit.setDate(dateLimit.getDate() - daysToLoad)
-            const startStr = dateLimit.toLocaleDateString('en-CA')
+            const today = new Date()
+            const dateLimit = new Date(
+                today.getFullYear(),
+                today.getMonth(),
+                today.getDate() - 14
+            )
+            const startStr = getLocalDateString(dateLimit)
 
             const [scoresRes, logsRes] = await Promise.all([
                 supabase
@@ -91,6 +109,11 @@ export default function InsightsPage() {
                     .gte('log_date', startStr),
             ])
 
+            if (scoresRes.error || logsRes.error) {
+                setLoadError('Unable to load 14-day chart data. Please try again.')
+                return
+            }
+
             if (scoresRes.data) {
                 const formattedScores: ScoreChartPoint[] = scoresRes.data.map((s) => ({
                     date: formatShortLocalDate(String(s.record_date || '')),
@@ -102,17 +125,20 @@ export default function InsightsPage() {
             }
 
             if (logsRes.data) {
-                const grouped = logsRes.data.reduce<Record<string, AdherenceChartPoint>>((acc, log) => {
-                    const rawDate = String(log.log_date || '')
-                    if (!rawDate) return acc
-                    const label = formatShortLocalDate(rawDate)
-                    if (!acc[rawDate]) {
-                        acc[rawDate] = { date: label, rawDate, Taken: 0, Missed: 0 }
-                    }
-                    if (log.status === 'taken') acc[rawDate].Taken += 1
-                    else acc[rawDate].Missed += 1
-                    return acc
-                }, {})
+                const grouped = logsRes.data.reduce<Record<string, AdherenceChartPoint>>(
+                    (acc, log) => {
+                        const rawDate = String(log.log_date || '')
+                        if (!rawDate) return acc
+                        const label = formatShortLocalDate(rawDate)
+                        if (!acc[rawDate]) {
+                            acc[rawDate] = { date: label, rawDate, Taken: 0, Missed: 0 }
+                        }
+                        if (log.status === 'taken') acc[rawDate].Taken += 1
+                        else acc[rawDate].Missed += 1
+                        return acc
+                    },
+                    {}
+                )
 
                 setAdherenceData(
                     Object.values(grouped).sort((a, b) => a.rawDate.localeCompare(b.rawDate))
@@ -120,6 +146,7 @@ export default function InsightsPage() {
             }
         } catch (err) {
             console.error('Error loading insights charts:', err)
+            setLoadError('Failed to load insights charts.')
         } finally {
             setIsLoadingCharts(false)
         }
@@ -137,7 +164,10 @@ export default function InsightsPage() {
             } = await supabase.auth.getUser()
             if (!user) return
 
-            const suppsRes = await supabase.from('supplements').select('name').eq('user_id', user.id)
+            const suppsRes = await supabase
+                .from('supplements')
+                .select('name')
+                .eq('user_id', user.id)
             const supps = suppsRes.data || []
 
             const totalTaken = adherenceData.reduce((acc, d) => acc + d.Taken, 0)
@@ -211,160 +241,313 @@ Return ONLY a valid JSON array.`
     const getIcon = (type: string) => {
         switch (type) {
             case 'positive':
-                return <TrendingUp className="w-5 h-5 text-[#445642]" />
+                return <TrendingUp className="w-5 h-5 text-[#7ee8d0]" aria-hidden="true" />
             case 'suggestion':
-                return <Lightbulb className="w-5 h-5 text-[#2D4B3A]" />
+                return <Lightbulb className="w-5 h-5 text-[#e3fbb0]" aria-hidden="true" />
             case 'warning':
-                return <AlertCircle className="w-5 h-5 text-[#7D2A1B]" />
+                return <AlertCircle className="w-5 h-5 text-[#ffd0ca]" aria-hidden="true" />
             default:
-                return <Lightbulb className="w-5 h-5 text-[#2D4B3A]" />
+                return <Lightbulb className="w-5 h-5 text-[#e3fbb0]" aria-hidden="true" />
         }
     }
 
     return (
-        <div className="flex min-h-screen flex-col pt-8 pb-32 max-w-3xl mx-auto w-full space-y-6">
-            <div className="flex items-center space-x-3 mb-2">
-                <Link
-                    href="/dashboard"
-                    aria-label="Back to Dashboard"
-                    className="p-2.5 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/16 text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#E4EBE0] transition-colors"
-                >
-                    <ArrowLeft className="w-4 h-4" />
-                </Link>
-                <div>
-                    <div className="flex items-center space-x-2">
-                        <Brain className="w-5 h-5 text-[#2D4B3A]" />
-                        <h1 className="text-2xl font-bold text-[#2D4B3A] tracking-tight">Insights</h1>
-                    </div>
-                    <p className="text-[#4A5D4D] text-xs mt-0.5">
-                        14-day subjective scores, adherence trends, and stack summary.
-                    </p>
-                </div>
-            </div>
-
-            {/* AI Insights Section */}
-            <GlassCard gradient="purple">
-                <h2 className="text-sm font-semibold text-[#2D4B3A] mb-3 flex items-center">
-                    <Lightbulb className="w-4 h-4 text-[#7D2A1B] mr-2" /> Pattern Summary
-                </h2>
-                {!hasGenerated ? (
-                    <Button
-                        onClick={generateInsights}
-                        disabled={isLoadingText}
-                        className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold"
+        <Window strong className="space-y-6">
+            <PageHeader
+                eyebrow={
+                    <Link
+                        href="/dashboard"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/78 hover:text-[#e3fbb0] transition-colors"
                     >
-                        {isLoadingText ? (
-                            <>
-                                <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                                Analyzing...
-                            </>
-                        ) : (
-                            'Generate Summary'
-                        )}
-                    </Button>
-                ) : (
-                    <div className="space-y-3">
-                        {insights.map((insight, i) => (
-                            <div
-                                key={i}
-                                className="flex items-start space-x-3 bg-[#F6F1E5]/85 p-3.5 rounded-xl border border-[#2D4B3A]/14"
-                            >
-                                <div className="mt-0.5 shrink-0">{getIcon(insight.type)}</div>
-                                <div>
-                                    <h3 className="font-semibold text-[#2D4B3A] text-xs">{insight.title}</h3>
-                                    <p className="text-xs text-[#4A5D4D] mt-0.5">{insight.body}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </GlassCard>
+                        <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Back to Dashboard</span>
+                    </Link>
+                }
+                title={
+                    <span className="inline-flex items-center gap-2.5">
+                        <Brain className="w-6 h-6 text-[#7ee8d0]" aria-hidden="true" />
+                        <span>Insights</span>
+                    </span>
+                }
+                subtitle="14-day subjective scores, adherence trends, and stack summary."
+                actions={
+                    <Link
+                        href="/disclaimer"
+                        className="text-xs font-semibold text-[#e3fbb0] hover:text-white underline underline-offset-4"
+                    >
+                        Medical disclaimer
+                    </Link>
+                }
+            />
 
-            {/* Charts Section */}
-            {isLoadingCharts ? (
-                <div className="flex justify-center py-12">
-                    <Loader2 className="w-6 h-6 animate-spin text-[#2D4B3A]" />
+            {/* AI Pattern Summary */}
+            <SectionCard
+                title="Pattern Summary"
+                subtitle="Educational summary based on your recent logs and check-ins."
+                icon={<Lightbulb className="w-4 h-4" />}
+                action={
+                    <Link
+                        href="/disclaimer"
+                        className="text-xs font-medium text-white/78 hover:text-[#e3fbb0] underline underline-offset-4"
+                    >
+                        Disclaimer
+                    </Link>
+                }
+            >
+                <div className="space-y-4">
+                    {!hasGenerated ? (
+                        <Button
+                            type="button"
+                            onClick={generateInsights}
+                            disabled={isLoadingText}
+                            className="w-full font-semibold"
+                        >
+                            {isLoadingText ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                    <span>Analyzing...</span>
+                                </>
+                            ) : (
+                                'Generate summary'
+                            )}
+                        </Button>
+                    ) : (
+                        <div className="space-y-3">
+                            {insights.map((insight, i) => (
+                                <div
+                                    key={i}
+                                    className="flex items-start space-x-3 bg-white/[0.06] p-4 rounded-2xl border border-white/14"
+                                >
+                                    <div className="mt-0.5 shrink-0">{getIcon(insight.type)}</div>
+                                    <div>
+                                        <h3 className="font-semibold text-white text-xs">
+                                            {insight.title}
+                                        </h3>
+                                        <p className="text-xs text-white/82 mt-0.5 leading-relaxed">
+                                            {insight.body}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                            <div className="flex items-center justify-between pt-1">
+                                <p className="text-[11px] text-white/75">
+                                    Informational summary only &mdash; not medical advice.{' '}
+                                    <Link
+                                        href="/disclaimer"
+                                        className="text-[#e3fbb0] underline underline-offset-4"
+                                    >
+                                        Read disclaimer
+                                    </Link>
+                                </p>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="xs"
+                                    onClick={generateInsights}
+                                    disabled={isLoadingText}
+                                >
+                                    Refresh
+                                </Button>
+                            </div>
+                        </div>
+                    )}
                 </div>
+            </SectionCard>
+
+            {isLoadingCharts ? (
+                <LoadingSkeleton rows={2} />
+            ) : loadError ? (
+                <ErrorState message={loadError} onRetry={loadChartData} />
             ) : (
-                <>
-                    {/* Scores Chart */}
-                    <GlassCard gradient="blue">
-                        <h2 className="text-sm font-semibold text-[#2D4B3A] mb-4 flex items-center">
-                            <Activity className="w-4 h-4 text-[#445642] mr-2" /> Subjective Scores (14 Days)
-                        </h2>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <SectionCard
+                        title="Subjective Scores (14 Days)"
+                        icon={<Activity className="w-4 h-4" />}
+                    >
                         {scoreData.length === 0 ? (
-                            <p className="text-xs text-[#4A5D4D] text-center py-6">No scores logged yet.</p>
+                            <EmptyState
+                                icon={<Activity className="w-5 h-5" />}
+                                title="No scores logged yet"
+                                description="Log daily energy, focus, and sleep check-ins on your dashboard."
+                                action={
+                                    <Button asChild size="sm">
+                                        <Link href="/dashboard">Go to Dashboard</Link>
+                                    </Button>
+                                }
+                            />
                         ) : (
                             <div className="h-64 w-full min-w-0">
                                 {mounted && (
                                     <ResponsiveContainer width="100%" height={256} minWidth={0}>
-                                        <LineChart data={scoreData} margin={{ top: 5, right: 5, left: -25, bottom: 5 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(45, 75, 58, 0.10)" vertical={false} />
-                                            <XAxis dataKey="date" stroke="#4A5D4D" tick={{ fill: '#4A5D4D', fontSize: 10 }} tickLine={false} axisLine={false} />
-                                            <YAxis stroke="#4A5D4D" tick={{ fill: '#4A5D4D', fontSize: 10 }} tickLine={false} axisLine={false} domain={[0, 10]} />
+                                        <LineChart
+                                            data={scoreData}
+                                            margin={{ top: 5, right: 5, left: -25, bottom: 5 }}
+                                        >
+                                            <CartesianGrid
+                                                strokeDasharray="3 3"
+                                                stroke="rgba(255, 255, 255, 0.10)"
+                                                vertical={false}
+                                            />
+                                            <XAxis
+                                                dataKey="date"
+                                                stroke="#9fb8ad"
+                                                tick={{ fill: 'rgba(255, 255, 255, 0.78)', fontSize: 10 }}
+                                                tickLine={false}
+                                                axisLine={false}
+                                            />
+                                            <YAxis
+                                                stroke="#9fb8ad"
+                                                tick={{ fill: 'rgba(255, 255, 255, 0.78)', fontSize: 10 }}
+                                                tickLine={false}
+                                                axisLine={false}
+                                                domain={[0, 10]}
+                                            />
                                             <Tooltip
                                                 contentStyle={{
-                                                    backgroundColor: '#FCF9F2',
-                                                    border: '1px solid rgba(45, 75, 58, 0.2)',
-                                                    borderRadius: '10px',
-                                                    color: '#2D4B3A',
+                                                    backgroundColor: 'rgba(44, 47, 41, 0.96)',
+                                                    border: '1px solid rgba(255, 255, 255, 0.22)',
+                                                    borderRadius: '14px',
+                                                    color: '#ffffff',
                                                 }}
-                                                itemStyle={{ fontSize: '11px', color: '#2D4B3A' }}
-                                                labelStyle={{ fontSize: '12px', color: '#4A5D4D', fontWeight: 600, marginBottom: '4px' }}
+                                                itemStyle={{ fontSize: '11px', color: '#ffffff' }}
+                                                labelStyle={{
+                                                    fontSize: '12px',
+                                                    color: 'rgba(255, 255, 255, 0.8)',
+                                                    fontWeight: 600,
+                                                    marginBottom: '4px',
+                                                }}
                                             />
                                             <Legend
-                                                wrapperStyle={{ fontSize: '11px', paddingTop: '10px', color: '#2D4B3A' }}
-                                                formatter={(value) => <span style={{ color: '#2D4B3A', fontWeight: 600 }}>{value}</span>}
+                                                wrapperStyle={{
+                                                    fontSize: '11px',
+                                                    paddingTop: '10px',
+                                                    color: '#ffffff',
+                                                }}
+                                                formatter={(value) => (
+                                                    <span style={{ color: '#ffffff', fontWeight: 600 }}>
+                                                        {value}
+                                                    </span>
+                                                )}
                                             />
-                                            <Line type="monotone" dataKey="Energy" stroke="#925C37" strokeWidth={2.5} dot={{ r: 3, fill: '#925C37' }} connectNulls />
-                                            <Line type="monotone" dataKey="Focus" stroke="#2D4B3A" strokeWidth={2.5} dot={{ r: 3, fill: '#2D4B3A' }} connectNulls />
-                                            <Line type="monotone" dataKey="Sleep" stroke="#445642" strokeWidth={2.5} dot={{ r: 3, fill: '#445642' }} connectNulls />
+                                            <Line
+                                                type="monotone"
+                                                dataKey="Energy"
+                                                stroke="#e3fbb0"
+                                                strokeWidth={2.5}
+                                                dot={{ r: 3, fill: '#e3fbb0' }}
+                                                connectNulls
+                                            />
+                                            <Line
+                                                type="monotone"
+                                                dataKey="Focus"
+                                                stroke="#7ee8d0"
+                                                strokeWidth={2.5}
+                                                dot={{ r: 3, fill: '#7ee8d0' }}
+                                                connectNulls
+                                            />
+                                            <Line
+                                                type="monotone"
+                                                dataKey="Sleep"
+                                                stroke="#ffffff"
+                                                strokeWidth={2.5}
+                                                dot={{ r: 3, fill: '#ffffff' }}
+                                                connectNulls
+                                            />
                                         </LineChart>
                                     </ResponsiveContainer>
                                 )}
                             </div>
                         )}
-                    </GlassCard>
+                    </SectionCard>
 
-                    {/* Adherence Chart */}
-                    <GlassCard gradient="emerald">
-                        <h2 className="text-sm font-semibold text-[#2D4B3A] mb-4 flex items-center">
-                            <TrendingUp className="w-4 h-4 text-[#445642] mr-2" /> Log Adherence (14 Days)
-                        </h2>
+                    <SectionCard
+                        title="Log Adherence (14 Days)"
+                        icon={<TrendingUp className="w-4 h-4" />}
+                    >
                         {adherenceData.length === 0 ? (
-                            <p className="text-xs text-[#4A5D4D] text-center py-6">No logs recorded yet.</p>
+                            <EmptyState
+                                icon={<TrendingUp className="w-5 h-5" />}
+                                title="No logs recorded yet"
+                                description="Log your daily supplement doses to see 14-day adherence."
+                                action={
+                                    <Button asChild size="sm">
+                                        <Link href="/dashboard">Go to Dashboard</Link>
+                                    </Button>
+                                }
+                            />
                         ) : (
                             <div className="h-64 w-full min-w-0">
                                 {mounted && (
                                     <ResponsiveContainer width="100%" height={256} minWidth={0}>
-                                        <BarChart data={adherenceData} margin={{ top: 5, right: 5, left: -25, bottom: 5 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(45, 75, 58, 0.10)" vertical={false} />
-                                            <XAxis dataKey="date" stroke="#4A5D4D" tick={{ fill: '#4A5D4D', fontSize: 10 }} tickLine={false} axisLine={false} />
-                                            <YAxis stroke="#4A5D4D" tick={{ fill: '#4A5D4D', fontSize: 10 }} tickLine={false} axisLine={false} />
+                                        <BarChart
+                                            data={adherenceData}
+                                            margin={{ top: 5, right: 5, left: -25, bottom: 5 }}
+                                        >
+                                            <CartesianGrid
+                                                strokeDasharray="3 3"
+                                                stroke="rgba(255, 255, 255, 0.10)"
+                                                vertical={false}
+                                            />
+                                            <XAxis
+                                                dataKey="date"
+                                                stroke="#9fb8ad"
+                                                tick={{ fill: 'rgba(255, 255, 255, 0.78)', fontSize: 10 }}
+                                                tickLine={false}
+                                                axisLine={false}
+                                            />
+                                            <YAxis
+                                                stroke="#9fb8ad"
+                                                tick={{ fill: 'rgba(255, 255, 255, 0.78)', fontSize: 10 }}
+                                                tickLine={false}
+                                                axisLine={false}
+                                            />
                                             <Tooltip
                                                 contentStyle={{
-                                                    backgroundColor: '#FCF9F2',
-                                                    border: '1px solid rgba(45, 75, 58, 0.2)',
-                                                    borderRadius: '10px',
-                                                    color: '#2D4B3A',
+                                                    backgroundColor: 'rgba(44, 47, 41, 0.96)',
+                                                    border: '1px solid rgba(255, 255, 255, 0.22)',
+                                                    borderRadius: '14px',
+                                                    color: '#ffffff',
                                                 }}
-                                                itemStyle={{ fontSize: '11px', color: '#2D4B3A' }}
-                                                labelStyle={{ fontSize: '12px', color: '#4A5D4D', fontWeight: 600, marginBottom: '4px' }}
+                                                itemStyle={{ fontSize: '11px', color: '#ffffff' }}
+                                                labelStyle={{
+                                                    fontSize: '12px',
+                                                    color: 'rgba(255, 255, 255, 0.8)',
+                                                    fontWeight: 600,
+                                                    marginBottom: '4px',
+                                                }}
                                             />
                                             <Legend
-                                                wrapperStyle={{ fontSize: '11px', paddingTop: '10px', color: '#2D4B3A' }}
-                                                formatter={(value) => <span style={{ color: '#2D4B3A', fontWeight: 600 }}>{value}</span>}
+                                                wrapperStyle={{
+                                                    fontSize: '11px',
+                                                    paddingTop: '10px',
+                                                    color: '#ffffff',
+                                                }}
+                                                formatter={(value) => (
+                                                    <span style={{ color: '#ffffff', fontWeight: 600 }}>
+                                                        {value}
+                                                    </span>
+                                                )}
                                             />
-                                            <Bar dataKey="Taken" stackId="a" fill="#445642" radius={[0, 0, 4, 4]} />
-                                            <Bar dataKey="Missed" stackId="a" fill="#9A3422" radius={[4, 4, 0, 0]} />
+                                            <Bar
+                                                dataKey="Taken"
+                                                stackId="a"
+                                                fill="#3cc4b4"
+                                                radius={[0, 0, 4, 4]}
+                                            />
+                                            <Bar
+                                                dataKey="Missed"
+                                                stackId="a"
+                                                fill="#9fb8ad"
+                                                radius={[4, 4, 0, 0]}
+                                            />
                                         </BarChart>
                                     </ResponsiveContainer>
                                 )}
                             </div>
                         )}
-                    </GlassCard>
-                </>
+                    </SectionCard>
+                </div>
             )}
-        </div>
+        </Window>
     )
 }

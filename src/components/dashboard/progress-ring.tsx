@@ -13,13 +13,13 @@ export function ProgressRing({ completed, total }: ProgressRingProps) {
     const isPerfect = total > 0 && percentage === 100
 
     return (
-        <div className="bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-[0_6px_24px_rgba(45, 75, 58,0.06)] rounded-3xl p-6 flex flex-col items-center justify-center">
+        <div className="bg-white/[0.075] border border-white/14 rounded-[28px] p-6 flex flex-col items-center justify-center">
             <div className="relative flex items-center justify-center">
-                <div className="absolute w-[164px] h-[164px] rounded-full border border-[#2D4B3A]/10 bg-[#F6F1E5]/75 pointer-events-none" />
+                <div className="absolute w-[164px] h-[164px] rounded-full border border-white/12 bg-white/[0.04] pointer-events-none" />
 
                 <div className="absolute flex flex-col items-center justify-center">
                     <motion.span
-                        className={`text-4xl font-black tracking-tight ${isPerfect ? 'text-[#445642]' : 'text-[#2D4B3A]'}`}
+                        className={`text-4xl font-semibold tracking-tight tabular-nums ${isPerfect ? 'text-[#e3fbb0]' : 'text-white'}`}
                         key={completed}
                         initial={{ scale: 1.08, opacity: 0.7 }}
                         animate={{ scale: 1, opacity: 1 }}
@@ -27,20 +27,21 @@ export function ProgressRing({ completed, total }: ProgressRingProps) {
                     >
                         {Math.round(percentage)}%
                     </motion.span>
-                    <span className="text-[11px] text-[#4A5D4D] font-semibold uppercase tracking-wider mt-1">
+                    <span className="text-[11px] text-white/75 font-medium mt-1 tabular-nums">
                         {completed} of {total} Taken
                     </span>
                 </div>
 
-                <svg className="transform -rotate-90 w-44 h-44">
+                <svg className="transform -rotate-90 w-44 h-44" aria-hidden="true">
                     <defs>
                         <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" stopColor={isPerfect ? '#445642' : '#2D4B3A'} />
-                            <stop offset="100%" stopColor={isPerfect ? '#2B8A99' : '#9A3422'} />
+                            <stop offset="0%" stopColor="#3cc4b4" />
+                            <stop offset="55%" stopColor="#8ef0d6" />
+                            <stop offset="100%" stopColor="#e3fbb0" />
                         </linearGradient>
                     </defs>
                     <circle
-                        className="text-[#D5DFCE]/65"
+                        className="text-white/15"
                         strokeWidth="8"
                         stroke="currentColor"
                         fill="transparent"

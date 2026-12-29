@@ -4,7 +4,10 @@ import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import { Trophy, Users, Clock, Plus, X, Loader2, Check, History } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { cn } from '@/lib/utils'
 import { getLocalDateString } from '@/lib/stats-helpers'
 
@@ -24,13 +27,21 @@ type Challenge = ChallengeRow & {
     my_progress: number
 }
 
-export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?: () => void }) {
+export function CommunityChallenges({
+    onChallengeChange,
+    onCountChange,
+}: {
+    onChallengeChange?: () => void
+    onCountChange?: (count: number) => void
+}) {
     const [supabase] = useState(() => createClient())
+    const { showToast } = useHavenShell()
     const [nowMs] = useState(() => Date.now())
     const [challenges, setChallenges] = useState<Challenge[]>([])
     const [pastChallenges, setPastChallenges] = useState<Challenge[]>([])
     const [showPast, setShowPast] = useState(false)
     const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState<string | null>(null)
     const [showCreate, setShowCreate] = useState(false)
     const [newTitle, setNewTitle] = useState('')
     const [newDesc, setNewDesc] = useState('')
@@ -39,6 +50,7 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
     const [errorMsg, setErrorMsg] = useState('')
 
     const load = useCallback(async () => {
+        setLoadError(null)
         try {
             const {
                 data: { user },
@@ -47,13 +59,13 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
 
             const todayStr = getLocalDateString()
 
-            const [{ data: chals }, { data: pastRows }] = await Promise.all([
+            const [chalsRes, pastRes] = await Promise.all([
                 supabase
                     .from('challenges')
                     .select('*')
                     .gte('end_date', todayStr)
                     .order('created_at', { ascending: false })
-                    .limit(10),
+                    .limit(20),
                 supabase
                     .from('challenge_participants')
                     .select('progress, challenges!inner(*)')
@@ -62,9 +74,13 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
                     .limit(10),
             ])
 
-            if (Array.isArray(chals)) {
+            if (chalsRes.error) {
+                setLoadError('Unable to load community challenges.')
+                setChallenges([])
+                onCountChange?.(0)
+            } else if (Array.isArray(chalsRes.data)) {
                 const withParticipants = await Promise.all(
-                    (chals as ChallengeRow[]).map(async (c) => {
+                    (chalsRes.data as ChallengeRow[]).map(async (c) => {
                         const [{ count }, { data: myPart }] = await Promise.all([
                             supabase
                                 .from('challenge_participants')
@@ -87,13 +103,15 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
                     })
                 )
                 setChallenges(withParticipants)
+                onCountChange?.(withParticipants.length)
             } else {
                 setChallenges([])
+                onCountChange?.(0)
             }
 
-            if (Array.isArray(pastRows)) {
+            if (Array.isArray(pastRes.data)) {
                 const pastList: Challenge[] = []
-                for (const row of pastRows as Array<{
+                for (const row of pastRes.data as Array<{
                     progress?: number | null
                     challenges: ChallengeRow | ChallengeRow[] | null
                 }>) {
@@ -112,10 +130,11 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
             }
         } catch (err) {
             console.error('Failed to load challenges:', err)
+            setLoadError('Failed to load challenges.')
         } finally {
             setIsLoading(false)
         }
-    }, [supabase])
+    }, [supabase, onCountChange])
 
     useEffect(() => {
         load()
@@ -152,6 +171,7 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
             setNewTitle('')
             setNewDesc('')
             setShowCreate(false)
+            showToast('Challenge created')
             await load()
             onChallengeChange?.()
         } finally {
@@ -176,6 +196,7 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
                 c.id === chalId ? { ...c, joined: true, participant_count: c.participant_count + 1 } : c
             )
         )
+        showToast('Joined challenge')
         onChallengeChange?.()
     }
 
@@ -188,86 +209,94 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-[#2D4B3A]/12">
+            <div className="flex items-center justify-between pb-3 border-b border-white/14">
                 <div className="flex items-center space-x-2">
-                    <Trophy className="w-4 h-4 text-[#7D2A1B]" />
-                    <h3 className="text-sm font-semibold text-[#2D4B3A]">Challenges</h3>
+                    <Trophy className="w-4 h-4 text-[#e3fbb0]" aria-hidden="true" />
+                    <h3 className="text-sm font-semibold text-white">
+                        Challenges ({challenges.length})
+                    </h3>
                 </div>
                 <button
+                    type="button"
                     onClick={() => {
                         setShowCreate(!showCreate)
                         setErrorMsg('')
                     }}
-                    className="flex items-center space-x-1 text-xs font-semibold text-[#7D2A1B] hover:text-[#2D4B3A] cursor-pointer"
+                    className="inline-flex items-center space-x-1 text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] cursor-pointer"
                 >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Create</span>
                 </button>
             </div>
 
             {showCreate && (
-                <div className="bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-2xl p-4 space-y-3 mb-4">
+                <div className="bg-white/[0.06] border border-white/16 rounded-2xl p-4 space-y-3">
                     <div className="flex justify-between items-center">
-                        <h4 className="text-xs font-semibold text-[#2D4B3A]">New Challenge</h4>
+                        <h4 className="text-xs font-semibold text-white">New Challenge</h4>
                         <button
+                            type="button"
                             onClick={() => setShowCreate(false)}
-                            className="text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
+                            className="text-white/75 hover:text-white cursor-pointer"
                             aria-label="Close"
                         >
                             <X className="w-4 h-4" />
                         </button>
                     </div>
 
-                    <input
+                    <Input
                         value={newTitle}
                         onChange={(e) => setNewTitle(e.target.value)}
                         placeholder="Challenge name..."
-                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
+                        className="h-9 text-xs"
                     />
-                    <input
+                    <Input
                         value={newDesc}
                         onChange={(e) => setNewDesc(e.target.value)}
                         placeholder="Description (optional)"
-                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
+                        className="h-9 text-xs"
                     />
                     <div className="flex items-center justify-between text-xs">
-                        <span className="text-[#4A5D4D] font-medium">Duration</span>
+                        <span className="text-white/80 font-medium">Duration</span>
                         <select
                             value={newDays}
                             onChange={(e) => setNewDays(parseInt(e.target.value, 10))}
-                            className="bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3 py-1.5 text-xs text-[#2D4B3A] [color-scheme:light] focus:outline-none"
+                            className="bg-white/10 border border-white/24 rounded-full px-3 py-1.5 text-xs text-white [color-scheme:dark] focus:outline-none focus:border-[#e3fbb0]"
                         >
-                            <option value={3}>3 days</option>
-                            <option value={7}>7 days</option>
-                            <option value={14}>14 days</option>
-                            <option value={30}>30 days</option>
+                            <option value={3} className="bg-[#2c2f29]">3 days</option>
+                            <option value={7} className="bg-[#2c2f29]">7 days</option>
+                            <option value={14} className="bg-[#2c2f29]">14 days</option>
+                            <option value={30} className="bg-[#2c2f29]">30 days</option>
                         </select>
                     </div>
                     {errorMsg && (
-                        <p className="text-xs text-[#7D2A1B] text-center bg-[#9A3422]/10 border border-[#9A3422]/30 p-2 rounded-xl font-medium">
+                        <p
+                            role="alert"
+                            className="text-xs text-[#ffd0ca] text-center bg-[#e56b5e]/16 border border-[#ffd0ca]/35 p-2 rounded-xl font-medium"
+                        >
                             {errorMsg}
                         </p>
                     )}
                     <Button
+                        type="button"
                         onClick={create}
                         disabled={creating || !newTitle.trim()}
-                        className="w-full bg-[#9A3422] hover:bg-[#7D2A1B] text-white font-semibold text-xs h-9 rounded-xl cursor-pointer"
+                        className="w-full text-xs h-9"
                     >
-                        {creating ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Create Challenge'}
+                        {creating ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Create challenge'}
                     </Button>
                 </div>
             )}
 
             {isLoading ? (
-                <div className="flex justify-center py-10">
-                    <Loader2 className="w-6 h-6 animate-spin text-[#2D4B3A]" />
-                </div>
+                <LoadingSkeleton rows={2} />
+            ) : loadError ? (
+                <ErrorState message={loadError} onRetry={load} />
             ) : challenges.length === 0 ? (
                 <EmptyState
                     icon={<Trophy className="w-5 h-5" />}
                     title="No active challenges"
                     description="Start a consistency challenge to stay accountable with friends and squads."
-                    className="px-4 py-6 shadow-none bg-[#F6F1E5]/70"
+                    className="px-4 py-6"
                     action={
                         <Button
                             type="button"
@@ -276,10 +305,10 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
                                 setShowCreate(true)
                                 setErrorMsg('')
                             }}
-                            className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs"
+                            className="text-xs"
                         >
-                            <Plus className="w-3.5 h-3.5 mr-1" />
-                            Create Challenge
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Create challenge</span>
                         </Button>
                     }
                 />
@@ -293,40 +322,49 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
                                 className={cn(
                                     'p-4 rounded-2xl border transition-colors relative overflow-hidden',
                                     c.joined
-                                        ? 'bg-[#D5DFCE]/40 border-[#2D4B3A]/25'
-                                        : 'bg-[#F6F1E5] border-[#2D4B3A]/15 hover:border-[#2D4B3A]/30'
+                                        ? 'bg-[#3cc4b4]/14 border-[#7ee8d0]/35'
+                                        : 'bg-white/[0.06] border-white/14 hover:border-white/28'
                                 )}
                             >
                                 <div className="flex justify-between items-start mb-3 gap-2">
                                     <div className="min-w-0">
-                                        <h4 className="text-sm font-semibold text-[#2D4B3A] leading-tight">
+                                        <h4 className="text-sm font-semibold text-white leading-tight">
                                             {c.title || 'Challenge'}
                                         </h4>
                                         {c.description && (
-                                            <p className="text-xs text-[#4A5D4D] mt-1 line-clamp-2">{c.description}</p>
+                                            <p className="text-xs text-white/80 mt-1 line-clamp-2">
+                                                {c.description}
+                                            </p>
                                         )}
                                     </div>
-                                    <div className="flex items-center space-x-1 bg-[#FCF9F2] border border-[#2D4B3A]/15 px-2 py-0.5 rounded-full shrink-0">
-                                        <Clock className="w-3 h-3 text-[#4A5D4D]" />
-                                        <span className="text-[11px] text-[#2D4B3A] font-medium">{days}d left</span>
+                                    <div className="flex items-center space-x-1 bg-white/10 border border-white/16 px-2.5 py-0.5 rounded-full shrink-0">
+                                        <Clock className="w-3 h-3 text-[#7ee8d0]" aria-hidden="true" />
+                                        <span className="text-[11px] text-white font-medium tabular-nums">
+                                            {days}d left
+                                        </span>
                                     </div>
                                 </div>
 
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center space-x-1.5">
-                                        <Users className="w-3.5 h-3.5 text-[#4A5D4D]" />
-                                        <span className="text-xs text-[#4A5D4D]">{c.participant_count} joined</span>
+                                        <Users className="w-3.5 h-3.5 text-white/78" aria-hidden="true" />
+                                        <span className="text-xs text-white/80 tabular-nums">
+                                            {c.participant_count} joined
+                                        </span>
                                     </div>
 
                                     {c.joined ? (
-                                        <div className="flex items-center space-x-1 bg-[#E4EBE0] border border-[#445642]/25 px-2.5 py-1 rounded-xl">
-                                            <Check className="w-3 h-3 text-[#445642]" />
-                                            <span className="text-[11px] font-semibold text-[#445642]">Joined</span>
+                                        <div className="flex items-center space-x-1 bg-[#3cc4b4]/20 border border-[#7ee8d0]/35 px-2.5 py-1 rounded-full">
+                                            <Check className="w-3 h-3 text-[#e3fbb0]" aria-hidden="true" />
+                                            <span className="text-[11px] font-semibold text-[#e3fbb0]">
+                                                Joined
+                                            </span>
                                         </div>
                                     ) : (
                                         <button
+                                            type="button"
                                             onClick={() => join(c.id)}
-                                            className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold px-3 py-1.5 rounded-xl cursor-pointer"
+                                            className="bg-white hover:bg-[#e3fbb0] text-[#1b1d19] text-xs font-semibold px-3.5 py-1.5 rounded-full cursor-pointer transition-colors"
                                         >
                                             Join
                                         </button>
@@ -339,15 +377,15 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
             )}
 
             {!isLoading && pastChallenges.length > 0 && (
-                <div className="pt-2 border-t border-[#2D4B3A]/12 space-y-2.5">
+                <div className="pt-3 border-t border-white/14 space-y-2.5">
                     <button
                         type="button"
                         onClick={() => setShowPast((prev) => !prev)}
-                        className="flex items-center justify-between w-full text-xs font-semibold text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
+                        className="flex items-center justify-between w-full text-xs font-semibold text-white/80 hover:text-white cursor-pointer"
                     >
                         <span className="flex items-center gap-1.5">
-                            <History className="w-3.5 h-3.5" />
-                            <span>Past Joined Challenges ({pastChallenges.length})</span>
+                            <History className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Past joined challenges ({pastChallenges.length})</span>
                         </span>
                         <span>{showPast ? 'Hide' : 'Show'}</span>
                     </button>
@@ -357,17 +395,17 @@ export function CommunityChallenges({ onChallengeChange }: { onChallengeChange?:
                             {pastChallenges.map((c) => (
                                 <div
                                     key={c.id}
-                                    className="p-3 rounded-xl border border-[#2D4B3A]/12 bg-[#EFE2D6]/60 flex items-center justify-between gap-2"
+                                    className="p-3 rounded-2xl border border-white/12 bg-white/[0.05] flex items-center justify-between gap-2"
                                 >
                                     <div className="min-w-0">
-                                        <p className="text-xs font-semibold text-[#2D4B3A] truncate">
+                                        <p className="text-xs font-semibold text-white truncate">
                                             {c.title || 'Challenge'}
                                         </p>
-                                        <p className="text-[11px] text-[#4A5D4D]">
+                                        <p className="text-[11px] text-white/75">
                                             Ended {c.end_date}
                                         </p>
                                     </div>
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FCF9F2] border border-[#2D4B3A]/18 text-[#4A5D4D] shrink-0">
+                                    <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 border border-white/16 text-white/80 shrink-0">
                                         Ended
                                     </span>
                                 </div>

@@ -2,11 +2,13 @@
 
 import { useState, useRef } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { Camera, Loader2, X, ScanLine, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { motion, AnimatePresence } from 'framer-motion'
 import { createClient } from '@/utils/supabase/client'
 import { getLocalDateString } from '@/lib/stats-helpers'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 
 const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -27,6 +29,7 @@ export function HandfulScanner({ onLogsCompleted }: { onLogsCompleted: () => voi
     const [results, setResults] = useState<IdentifiedPill[]>([])
     const [scanError, setScanError] = useState<string | null>(null)
     const fileInputRef = useRef<HTMLInputElement>(null)
+    const { showToast } = useHavenShell()
 
     const supabase = createClient()
 
@@ -162,6 +165,7 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                 if (typeof window !== 'undefined') {
                     window.dispatchEvent(new CustomEvent('suppsync:logs-updated'))
                 }
+                showToast(`Logged ${validLogs.length} scanned ${validLogs.length === 1 ? 'dose' : 'doses'}`)
             }
 
             setIsOpen(false)
@@ -178,7 +182,9 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
     return (
         <>
             <Button
-                className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] border-none h-11 rounded-xl font-semibold"
+                type="button"
+                variant="mint"
+                className="w-full h-11 font-semibold"
                 onClick={() => setIsOpen(true)}
             >
                 <ScanLine className="w-4 h-4 mr-2" />
@@ -188,31 +194,35 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1A2E23]/55 backdrop-blur-sm px-4"
+                        className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1b1d19]/65 px-4"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                     >
                         <motion.div
-                            className="w-full max-w-md bg-[#FCF9F2] border border-[#2D4B3A]/20 rounded-3xl p-6 shadow-2xl relative overflow-hidden"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Handful Scanner"
+                            className="hv-glass hv-strong w-full max-w-md rounded-[28px] p-6 shadow-[var(--shadow-elevated)] relative overflow-hidden text-white"
                             initial={{ scale: 0.97, y: 12 }}
                             animate={{ scale: 1, y: 0 }}
                             exit={{ scale: 0.97, y: 12 }}
                         >
                             <div className="flex items-center justify-between mb-5">
                                 <div className="flex items-center space-x-3 min-w-0">
-                                    <div className="w-10 h-10 bg-[#E4EBE0] rounded-xl flex items-center justify-center border border-[#445642]/25 shrink-0">
-                                        <ScanLine className="w-5 h-5 text-[#445642]" />
+                                    <div className="w-10 h-10 bg-[#3cc4b4]/20 rounded-full flex items-center justify-center border border-[#7ee8d0]/30 shrink-0">
+                                        <ScanLine className="w-5 h-5 text-[#7ee8d0]" />
                                     </div>
                                     <div className="min-w-0">
-                                        <h3 className="font-bold text-[#2D4B3A] text-base leading-tight">Handful Scanner</h3>
-                                        <p className="text-xs text-[#4A5D4D] truncate">Match and log multiple pills from a photo</p>
+                                        <h3 className="font-semibold text-white text-base leading-tight">Handful Scanner</h3>
+                                        <p className="text-xs text-white/80 truncate">Match and log multiple pills from a photo</p>
                                     </div>
                                 </div>
                                 <button
+                                    type="button"
                                     onClick={() => { setIsOpen(false); setPreview(null); setResults([]); setScanError(null) }}
                                     aria-label="Close scanner"
-                                    className="p-2 text-[#2D4B3A] hover:bg-[#EFE2D6] transition-colors bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-full shrink-0 cursor-pointer"
+                                    className="p-2 text-white/80 hover:text-white hover:bg-white/14 transition-colors bg-white/10 border border-white/16 rounded-full shrink-0 cursor-pointer"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
@@ -221,17 +231,17 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                             {!preview ? (
                                 <div className="space-y-3">
                                     {scanError && (
-                                        <div role="alert" className="p-3 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-xs font-medium text-[#7D2A1B] flex items-start gap-2">
-                                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#7D2A1B]" />
+                                        <div role="alert" className="p-3 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca] flex items-start gap-2">
+                                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#ffd0ca]" />
                                             <span>{scanError}</span>
                                         </div>
                                     )}
-                                    <div className="text-center py-8 bg-[#F6F1E5] rounded-2xl border border-dashed border-[rgba(45, 75, 58,0.45)] px-4">
-                                        <div className="w-16 h-16 rounded-full bg-[#E4EBE0] border border-[#445642]/25 mx-auto mb-4 flex items-center justify-center">
-                                            <Camera className="w-7 h-7 text-[#445642]" />
+                                    <div className="text-center py-8 bg-white/[0.06] rounded-[24px] border border-dashed border-white/24 px-4">
+                                        <div className="w-16 h-16 rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 mx-auto mb-4 flex items-center justify-center">
+                                            <Camera className="w-7 h-7 text-[#7ee8d0]" />
                                         </div>
-                                        <h4 className="text-[#2D4B3A] font-semibold mb-1.5">Place supplements in your palm</h4>
-                                        <p className="text-xs text-[#4A5D4D] mb-6 max-w-[240px] mx-auto">
+                                        <h4 className="text-white font-semibold mb-1.5">Place supplements in your palm</h4>
+                                        <p className="text-xs text-white/80 mb-6 max-w-[240px] mx-auto">
                                             Upload a clear PNG, JPEG, or WebP photo (max 5 MB) to match pills against your active schedule.
                                         </p>
 
@@ -244,7 +254,8 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                                             onChange={handleCapture}
                                         />
                                         <Button
-                                            className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold px-6 h-11 rounded-xl"
+                                            type="button"
+                                            className="px-6 h-11"
                                             onClick={() => fileInputRef.current?.click()}
                                         >
                                             <Camera className="w-4 h-4 mr-2" /> Choose or Take Photo
@@ -253,45 +264,47 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                                 </div>
                             ) : (
                                 <div className="space-y-4">
-                                    <div className="relative rounded-2xl overflow-hidden border border-[#2D4B3A]/20 h-48">
+                                    <div className="relative rounded-2xl overflow-hidden border border-white/20 h-48">
                                         <Image src={preview} alt="Captured handful" fill className="object-cover" unoptimized />
                                         {isScanning && !results.length && (
-                                            <div className="absolute inset-0 bg-[#1A2E23]/75 backdrop-blur-sm flex flex-col items-center justify-center">
-                                                <Loader2 className="w-8 h-8 text-[#E4EBE0] animate-spin mb-2" />
-                                                <p className="text-xs font-semibold text-[#F6F1E5]">Matching against your stack...</p>
+                                            <div className="absolute inset-0 bg-[#1b1d19]/80 flex flex-col items-center justify-center">
+                                                <Loader2 className="w-8 h-8 text-[#7ee8d0] animate-spin mb-2" />
+                                                <p className="text-xs font-semibold text-white">Matching against your stack...</p>
                                             </div>
                                         )}
                                     </div>
 
                                     {scanError && (
-                                        <div role="alert" className="p-3 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-xs font-medium text-[#7D2A1B] flex items-center justify-between gap-2">
+                                        <div role="alert" className="p-3 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca] flex items-center justify-between gap-2">
                                             <span className="flex items-center gap-2">
-                                                <AlertCircle className="w-4 h-4 shrink-0 text-[#7D2A1B]" />
+                                                <AlertCircle className="w-4 h-4 shrink-0 text-[#ffd0ca]" />
                                                 <span>{scanError}</span>
                                             </span>
-                                            <button onClick={() => { setPreview(null); setScanError(null) }} className="underline font-semibold shrink-0 cursor-pointer">Retry</button>
+                                            <button type="button" onClick={() => { setPreview(null); setScanError(null) }} className="underline font-semibold shrink-0 cursor-pointer">Retry</button>
                                         </div>
                                     )}
 
                                     {results.length > 0 && (
-                                        <div className="bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-2xl p-4 max-h-[250px] overflow-y-auto">
-                                            <h4 className="text-xs font-semibold text-[#4A5D4D] uppercase tracking-wider mb-3">Identified ({results.length})</h4>
+                                        <div className="bg-white/[0.06] border border-white/14 rounded-2xl p-4 max-h-[250px] overflow-y-auto">
+                                            <h4 className="text-[11px] font-semibold text-white/80 mb-3">Identified ({results.length})</h4>
                                             <div className="space-y-2">
                                                 {results.map((pill, idx) => (
-                                                    <div key={idx} className="flex flex-col p-3 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/14">
+                                                    <div key={idx} className="flex flex-col p-3 rounded-xl bg-white/[0.075] border border-white/12">
                                                         <div className="flex justify-between items-start gap-2 mb-1">
-                                                            <span className="text-sm font-semibold text-[#2D4B3A] truncate">{pill.name || 'Supplement'}</span>
-                                                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded shrink-0 ${pill.confidence > 80 ? 'bg-[#E4EBE0] text-[#445642] border border-[#445642]/20' : 'bg-[#D5DFCE] text-[#1A2E23]'}`}>
+                                                            <span className="text-sm font-semibold text-white truncate">{pill.name || 'Supplement'}</span>
+                                                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums ${pill.confidence > 80 ? 'bg-[#8ef0d6] text-[#1d3a35]' : 'bg-white/14 text-white'}`}>
                                                                 {pill.confidence}% Match
                                                             </span>
                                                         </div>
-                                                        <span className="text-xs text-[#4A5D4D] truncate">{pill.reason}</span>
+                                                        <span className="text-xs text-white/75 truncate">{pill.reason}</span>
                                                     </div>
                                                 ))}
                                             </div>
 
                                             <Button
-                                                className="w-full mt-4 bg-[#445642] hover:bg-[#145560] text-white font-semibold h-11 rounded-xl"
+                                                type="button"
+                                                variant="mint"
+                                                className="w-full mt-4 h-11 font-semibold"
                                                 onClick={confirmAndLog}
                                                 disabled={isScanning}
                                             >
@@ -301,6 +314,13 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                                     )}
                                 </div>
                             )}
+
+                            <p className="text-[11px] text-white/75 mt-4 text-center">
+                                Verify pill identity before taking.{' '}
+                                <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                    Health disclaimer
+                                </Link>
+                            </p>
                         </motion.div>
                     </motion.div>
                 )}

@@ -3,11 +3,14 @@
 import { useState } from 'react'
 import { Check, Loader2, User2, Zap, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/haven/haven-controls'
 import { adoptProtocol } from '@/app/discover/actions'
+import { HAVEN_SUPPLEMENT_COLORS } from '@/lib/library-helpers'
 import { useRouter } from 'next/navigation'
 
 type ProtocolSupplement = {
     name?: string | null
+    brand?: string | null
     dosage_amount?: number
     dosage_unit?: string
     color_hex?: string
@@ -21,8 +24,6 @@ type Protocol = {
     tags?: string[] | null
     supplements?: ProtocolSupplement[] | null
 }
-
-const FALLBACK_COLORS = ['#2D4B3A', '#9A3422', '#445642', '#C79672', '#825130', '#7D2A1B']
 
 export function ProtocolCard({ protocol }: { protocol: Protocol }) {
     const [isAdopting, setIsAdopting] = useState(false)
@@ -55,44 +56,49 @@ export function ProtocolCard({ protocol }: { protocol: Protocol }) {
     }
 
     return (
-        <div className="bg-[#FCF9F2] border border-[#2D4B3A]/15 rounded-2xl p-6 shadow-[0_6px_24px_rgba(45, 75, 58,0.06)] relative overflow-hidden group">
-            <div className="flex justify-between items-start mb-3 relative z-10 gap-3">
-                <h3 className="font-bold text-xl text-[#2D4B3A] leading-tight">
-                    {protocol.title || 'Untitled Protocol'}
-                </h3>
-                <div className="w-8 h-8 rounded-full bg-[#E4EBE0] flex items-center justify-center border border-[#2D4B3A]/15 shrink-0">
-                    <User2 className="w-4 h-4 text-[#445642]" />
+        <Card className="p-6 space-y-4">
+            <div className="flex justify-between items-start gap-3">
+                <div className="space-y-1 min-w-0">
+                    <h3 className="font-semibold text-xl text-white leading-tight">
+                        {protocol.title || 'Untitled Protocol'}
+                    </h3>
+                    <p className="text-[#7ee8d0] text-xs font-semibold">
+                        {protocol.author || 'Community'}
+                    </p>
+                </div>
+                <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center border border-white/16 shrink-0">
+                    <User2 className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
                 </div>
             </div>
 
-            <p className="text-[#445642] text-xs font-semibold uppercase tracking-wider mb-3">
-                {protocol.author || 'Community'}
-            </p>
-
             {protocol.description && (
-                <p className="text-[#4A5D4D] text-sm mb-5 leading-relaxed">{protocol.description}</p>
+                <p className="text-white/82 text-sm leading-relaxed">{protocol.description}</p>
             )}
 
-            <div className="space-y-2 mb-6">
-                <p className="text-xs font-semibold text-[#4A5D4D] uppercase tracking-wider">
-                    Includes {supplements.length} {supplements.length === 1 ? 'Supplement' : 'Supplements'}
+            <div className="space-y-2">
+                <p className="text-xs font-semibold text-white/80">
+                    Includes {supplements.length} {supplements.length === 1 ? 'supplement' : 'supplements'}
                 </p>
                 <div className="flex flex-wrap gap-2">
                     {supplements.map((s, idx) => (
                         <span
                             key={idx}
-                            className="bg-[#F6F1E5] border border-[#2D4B3A]/15 text-[#2D4B3A] text-xs px-2.5 py-1 rounded-md font-medium flex items-center"
+                            className="bg-white/10 border border-white/16 text-white text-xs px-3 py-1 rounded-full font-medium flex items-center"
                         >
                             <span
-                                className="w-2 h-2 rounded-full mr-1.5 shrink-0"
+                                className="w-2 h-2 rounded-full mr-2 shrink-0"
                                 style={{
                                     backgroundColor:
-                                        s?.color_hex || FALLBACK_COLORS[idx % FALLBACK_COLORS.length],
+                                        s?.color_hex ||
+                                        HAVEN_SUPPLEMENT_COLORS[idx % HAVEN_SUPPLEMENT_COLORS.length],
                                 }}
                             />
-                            {s?.name || 'Supplement'}{' '}
+                            <span>{s?.name || 'Supplement'}</span>
+                            {s?.brand && s.brand.trim() && s.brand.trim().toLowerCase() !== 'generic' ? (
+                                <span className="text-white/75 ml-1">({s.brand.trim()})</span>
+                            ) : null}
                             {s?.dosage_amount !== undefined && s?.dosage_amount !== null && (
-                                <span className="text-[#4A5D4D] ml-1">
+                                <span className="text-white/80 ml-1.5 tabular-nums">
                                     {s.dosage_amount}
                                     {s.dosage_unit || ''}
                                 </span>
@@ -103,8 +109,11 @@ export function ProtocolCard({ protocol }: { protocol: Protocol }) {
             </div>
 
             {errorMsg && (
-                <div className="mb-3 p-2.5 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-[#7D2A1B] text-xs font-medium flex items-center space-x-2">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
+                <div
+                    role="alert"
+                    className="p-3 rounded-2xl bg-[#e56b5e]/20 border border-[#ffd0ca]/35 text-[#ffd0ca] text-xs font-medium flex items-center gap-2"
+                >
+                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{errorMsg}</span>
                 </div>
             )}
@@ -112,26 +121,23 @@ export function ProtocolCard({ protocol }: { protocol: Protocol }) {
             <Button
                 onClick={handleAdopt}
                 disabled={isAdopting || adopted}
-                className={`w-full h-11 rounded-xl font-semibold transition-colors cursor-pointer ${
-                    adopted
-                        ? 'bg-[#E4EBE0] text-[#445642] border border-[#445642]/30 hover:bg-[#E4EBE0]'
-                        : 'bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5]'
-                }`}
+                variant={adopted ? 'mint' : 'default'}
+                className="w-full h-11 font-semibold cursor-pointer"
             >
                 {isAdopting ? (
                     <Loader2 className="w-5 h-5 animate-spin mx-auto" />
                 ) : adopted ? (
-                    <span className="flex items-center justify-center">
-                        <Check className="w-5 h-5 mr-2" />
-                        Stack Adopted
+                    <span className="flex items-center justify-center gap-2">
+                        <Check className="w-5 h-5" aria-hidden="true" />
+                        <span>Stack adopted</span>
                     </span>
                 ) : (
-                    <span className="flex items-center justify-center">
-                        <Zap className="w-4 h-4 mr-2" />
-                        Adopt This Stack
+                    <span className="flex items-center justify-center gap-2">
+                        <Zap className="w-4 h-4" aria-hidden="true" />
+                        <span>Adopt this stack</span>
                     </span>
                 )}
             </Button>
-        </div>
+        </Card>
     )
 }

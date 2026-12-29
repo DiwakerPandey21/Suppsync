@@ -6,17 +6,19 @@ import { Dumbbell, Loader2, Plus, Check, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { motion } from 'framer-motion'
 
 const WORKOUT_TYPES = [
-    { id: 'strength', label: 'Strength', color: 'bg-[#9A3422] border-[#9A3422] text-white' },
-    { id: 'cardio', label: 'Cardio', color: 'bg-[#445642] border-[#445642] text-white' },
-    { id: 'flexibility', label: 'Mobility', color: 'bg-[#2D4B3A] border-[#2D4B3A] text-[#F6F1E5]' },
-    { id: 'sports', label: 'Sports', color: 'bg-[#C79672] border-[#925C37] text-[#1A2E23]' },
+    { id: 'strength', label: 'Strength', color: 'bg-white border-white text-[#1b1d19]' },
+    { id: 'cardio', label: 'Cardio', color: 'bg-[#8ef0d6] border-[#8ef0d6] text-[#1d3a35]' },
+    { id: 'flexibility', label: 'Mobility', color: 'bg-[#e3fbb0] border-[#e3fbb0] text-[#1d3a35]' },
+    { id: 'sports', label: 'Sports', color: 'bg-[#3cc4b4] border-[#3cc4b4] text-[#1d3a35]' },
 ]
 
 export function LogWorkout() {
     const supabase = createClient()
+    const { showToast } = useHavenShell()
     const [isOpen, setIsOpen] = useState(false)
     const [isSaving, setIsSaving] = useState(false)
     const [saved, setSaved] = useState(false)
@@ -40,6 +42,7 @@ export function LogWorkout() {
             })
 
             setSaved(true)
+            showToast('Workout logged')
             setTimeout(() => {
                 setIsOpen(false)
                 setSaved(false)
@@ -57,15 +60,16 @@ export function LogWorkout() {
             {!isOpen ? (
                 <div className="flex flex-col sm:flex-row gap-2">
                     <button
+                        type="button"
                         onClick={() => setIsOpen(true)}
-                        className="flex-1 flex items-center justify-center space-x-2 p-3 bg-[#D5DFCE]/45 border border-[#2D4B3A]/25 rounded-2xl text-[#2D4B3A] hover:bg-[#D5DFCE]/75 transition-colors cursor-pointer"
+                        className="flex-1 flex items-center justify-center space-x-2 p-3.5 bg-white/[0.075] border border-white/14 rounded-2xl text-white hover:bg-white/[0.12] transition-colors cursor-pointer"
                     >
-                        <Dumbbell className="w-4 h-4 text-[#445642]" />
+                        <Dumbbell className="w-4 h-4 text-[#7ee8d0]" />
                         <span className="text-sm font-semibold">Quick Log Workout</span>
                     </button>
                     <Link
                         href="/workouts"
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-3 bg-[#2D4B3A] border border-[#2D4B3A] rounded-2xl text-[#F6F1E5] hover:bg-[#20372A] transition-colors text-sm font-semibold shrink-0"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 bg-white text-[#1b1d19] hover:bg-[#e3fbb0] rounded-2xl transition-colors text-sm font-semibold shrink-0"
                     >
                         <span>Gym Split</span>
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -73,31 +77,32 @@ export function LogWorkout() {
                 </div>
             ) : (
                 <motion.div
-                    className="bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-[0_6px_24px_rgba(45, 75, 58,0.06)] rounded-2xl p-4"
+                    className="bg-white/[0.075] border border-white/14 rounded-[28px] p-4 text-white"
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                 >
                     {saved ? (
-                        <div className="flex items-center justify-center space-x-2 py-4 text-[#445642]">
+                        <div className="flex items-center justify-center space-x-2 py-4 text-[#e3fbb0]">
                             <Check className="w-5 h-5" />
                             <span className="text-sm font-semibold">Workout logged</span>
                         </div>
                     ) : (
                         <>
                             <div className="flex items-center justify-between mb-3">
-                                <h3 className="text-sm font-bold text-[#2D4B3A] flex items-center">
-                                    <Dumbbell className="w-4 h-4 text-[#7D2A1B] mr-2" /> Log Workout
+                                <h3 className="text-sm font-semibold text-white flex items-center">
+                                    <Dumbbell className="w-4 h-4 text-[#7ee8d0] mr-2" /> Log Workout
                                 </h3>
-                                <button onClick={() => setIsOpen(false)} className="text-xs font-medium text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer">Cancel</button>
+                                <button type="button" onClick={() => setIsOpen(false)} className="text-xs font-medium text-white/75 hover:text-white cursor-pointer">Cancel</button>
                             </div>
 
                             <div className="flex flex-wrap gap-2 mb-3">
                                 {WORKOUT_TYPES.map(wt => (
                                     <button
+                                        type="button"
                                         key={wt.id}
                                         onClick={() => setType(wt.id)}
                                         className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
-                                            type === wt.id ? wt.color : 'bg-[#F6F1E5] border-[#2D4B3A]/25 text-[#2D4B3A] hover:bg-[#EFE2D6]'
+                                            type === wt.id ? wt.color : 'bg-white/10 border-white/18 text-white hover:bg-white/16'
                                         }`}
                                     >
                                         {wt.label}
@@ -132,9 +137,11 @@ export function LogWorkout() {
                             </div>
 
                             <Button
+                                type="button"
                                 onClick={save}
                                 disabled={!type || isSaving}
-                                className="w-full bg-[#9A3422] hover:bg-[#7D2A1B] text-white h-9 text-xs font-semibold"
+                                variant="mint"
+                                className="w-full h-9 text-xs font-semibold"
                             >
                                 {isSaving ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Plus className="w-3 h-3 mr-1" />}
                                 Save Workout

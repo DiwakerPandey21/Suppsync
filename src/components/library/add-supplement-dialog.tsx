@@ -10,7 +10,8 @@ import { Label } from '@/components/ui/label'
 import { Plus, Loader2, ScanLine } from 'lucide-react'
 import { BarcodeScanner, type ScannedProduct } from './barcode-scanner'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DEFAULT_SUPPLEMENT_COLOR, VEXA_SUPPLEMENT_COLORS, isSafeHttpUrl } from '@/lib/library-helpers'
+import { DEFAULT_SUPPLEMENT_COLOR, HAVEN_SUPPLEMENT_COLORS, isSafeHttpUrl } from '@/lib/library-helpers'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 
 interface AddSupplementDialogProps {
     onSuccess?: () => void
@@ -22,6 +23,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
     const [isScanning, setIsScanning] = useState(false)
     const [errorMsg, setErrorMsg] = useState<string | null>(null)
     const router = useRouter()
+    const { showToast } = useHavenShell()
 
     // Form State
     const [name, setName] = useState('')
@@ -55,12 +57,13 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
             } = await supabase.auth.getUser()
             if (!user) throw new Error('Not authenticated')
 
+            const savedName = name.trim()
             const { data: newSupp, error } = await supabase
                 .from('supplements')
                 .insert([
                     {
                         user_id: user.id,
-                        name: name.trim(),
+                        name: savedName,
                         brand: brand.trim(),
                         category: category.trim(),
                         form,
@@ -98,6 +101,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
             setUnit('scoops')
             setOpen(false)
 
+            showToast(`${savedName || 'Supplement'} added`)
             if (typeof window !== 'undefined') {
                 window.dispatchEvent(new CustomEvent('suppsync:library-updated'))
             }
@@ -124,15 +128,15 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                 <Button
                     size="sm"
                     aria-label="Add Supplement"
-                    className="bg-[#2D4B3A] text-[#F6F1E5] hover:bg-[#20372A] rounded-xl h-9 px-3.5 flex items-center gap-1.5 shadow-sm"
+                    className="h-9 px-3.5 flex items-center gap-1.5"
                 >
                     <Plus className="w-4 h-4" />
                     <span className="text-xs font-semibold">Add Supplement</span>
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[440px] bg-[#FCF9F2] border-[rgba(45, 75, 58,0.25)] text-[#2D4B3A] max-h-[90vh] overflow-y-auto">
+            <DialogContent className="sm:max-w-[440px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle className="text-[#2D4B3A] font-bold">Add New Supplement</DialogTitle>
+                    <DialogTitle>Add New Supplement</DialogTitle>
                 </DialogHeader>
 
                 {isScanning ? (
@@ -143,17 +147,17 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                     <Button
                         type="button"
                         variant="outline"
-                        className="w-full mt-3 bg-[#E4EBE0] border-[rgba(45, 75, 58,0.35)] text-[#2D4B3A] hover:bg-[#EFE2D6] hover:text-[#2D4B3A] transition-colors flex items-center justify-center space-x-2"
+                        className="w-full mt-3 flex items-center justify-center space-x-2"
                         onClick={() => setIsScanning(true)}
                     >
-                        <ScanLine className="w-4 h-4 text-[#2D4B3A]" />
+                        <ScanLine className="w-4 h-4 text-[#7ee8d0]" />
                         <span className="font-semibold">Scan Barcode Quick Add</span>
                     </Button>
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4 mt-4">
                     <div className="space-y-1.5">
-                        <Label htmlFor="name" className="text-[#2D4B3A] font-semibold">
+                        <Label htmlFor="name" className="text-white font-semibold">
                             Name
                         </Label>
                         <Input
@@ -166,7 +170,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="brand" className="text-[#2D4B3A] font-semibold">
+                        <Label htmlFor="brand" className="text-white font-semibold">
                             Brand (Optional)
                         </Label>
                         <Input
@@ -179,7 +183,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="category" className="text-[#2D4B3A] font-semibold">
+                            <Label htmlFor="category" className="text-white font-semibold">
                                 Category
                             </Label>
                             <Input
@@ -191,7 +195,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label className="text-[#2D4B3A] font-semibold">Form</Label>
+                            <Label className="text-white font-semibold">Form</Label>
                             <Select value={form} onValueChange={setForm}>
                                 <SelectTrigger className="w-full">
                                     <SelectValue placeholder="Select form" />
@@ -207,7 +211,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="color" className="text-[#2D4B3A] font-semibold">
+                        <Label htmlFor="color" className="text-white font-semibold">
                             Accent Color
                         </Label>
                         <div className="flex items-center flex-wrap gap-2">
@@ -219,7 +223,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                                 onChange={(e) => setColor(e.target.value)}
                             />
                             <div className="flex items-center gap-1.5">
-                                {VEXA_SUPPLEMENT_COLORS.map((swatch) => (
+                                {HAVEN_SUPPLEMENT_COLORS.map((swatch) => (
                                     <button
                                         key={swatch}
                                         type="button"
@@ -227,19 +231,19 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                                         onClick={() => setColor(swatch)}
                                         className={`w-6 h-6 rounded-full border-2 transition-transform cursor-pointer ${
                                             color.toLowerCase() === swatch.toLowerCase()
-                                                ? 'border-[#1A2E23] scale-110'
-                                                : 'border-[rgba(45, 75, 58,0.25)]'
+                                                ? 'border-white scale-110 ring-2 ring-[#e3fbb0]'
+                                                : 'border-white/30'
                                         }`}
                                         style={{ backgroundColor: swatch }}
                                     />
                                 ))}
                             </div>
-                            <span className="text-xs font-mono text-[#4A5D4D] ml-auto">{color}</span>
+                            <span className="text-xs font-mono text-white/80 ml-auto">{color}</span>
                         </div>
                     </div>
 
-                    <div className="space-y-1.5 pt-3 border-t border-[rgba(45, 75, 58,0.16)]">
-                        <Label htmlFor="reorderUrl" className="text-[#2D4B3A] font-semibold">
+                    <div className="space-y-1.5 pt-3 border-t border-white/14">
+                        <Label htmlFor="reorderUrl" className="text-white font-semibold">
                             Reorder URL (Optional)
                         </Label>
                         <Input
@@ -253,7 +257,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="totalCapacity" className="text-[#2D4B3A] font-semibold">
+                            <Label htmlFor="totalCapacity" className="text-white font-semibold">
                                 Total Capacity
                             </Label>
                             <Input
@@ -267,7 +271,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label htmlFor="unit" className="text-[#2D4B3A] font-semibold">
+                            <Label htmlFor="unit" className="text-white font-semibold">
                                 Serving Unit
                             </Label>
                             <Input
@@ -282,7 +286,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                     {errorMsg && (
                         <div
                             role="alert"
-                            className="p-3 bg-[#9A3422]/10 border border-[#9A3422]/30 rounded-xl text-[#7D2A1B] text-xs font-semibold"
+                            className="p-3 bg-[#e56b5e]/16 border border-[#ffd0ca]/35 rounded-2xl text-[#ffd0ca] text-xs font-semibold"
                         >
                             {errorMsg}
                         </div>
@@ -290,7 +294,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
 
                     <Button
                         type="submit"
-                        className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold mt-4"
+                        className="w-full font-semibold mt-4"
                         disabled={isLoading}
                     >
                         {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Supplement'}

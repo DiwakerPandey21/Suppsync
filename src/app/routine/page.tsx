@@ -1,12 +1,17 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Check, X, Pill, Sun, Moon, Clock, Dumbbell, Loader2 } from 'lucide-react'
+import { Check, X, Pill, Sun, Moon, Clock, Dumbbell } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { getLocalDateString } from '@/lib/stats-helpers'
+import { Window } from '@/components/haven/haven-controls'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { GlassCard } from '@/components/dashboard/glass-card'
 import { ConfettiBurst } from '@/components/dashboard/confetti-burst'
+import { Button } from '@/components/ui/button'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
 
 interface SupplementJoin {
     id: string
@@ -76,113 +81,115 @@ function getTimeContext(timeOfDay: string, reminderTime: string | null) {
     const normalized = (timeOfDay || '').toLowerCase()
     if (reminderTime && /^\d{1,2}:\d{2}/.test(reminderTime)) {
         const hour = parseInt(reminderTime.split(':')[0], 10)
-        if (hour < 12) return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#925C37]" /> }
-        if (hour < 17) return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#445642]" /> }
-        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#2D4B3A]" /> }
+        if (hour < 12) return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#e3fbb0]" /> }
+        if (hour < 17) return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#7ee8d0]" /> }
+        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#8ef0d6]" /> }
     }
     if (normalized.includes('workout')) {
-        return { text: `${formatTimeOfDayLabel(normalized)} Routine`, icon: <Dumbbell className="w-6 h-6 text-[#445642]" /> }
+        return { text: `${formatTimeOfDayLabel(normalized)} Routine`, icon: <Dumbbell className="w-6 h-6 text-[#7ee8d0]" /> }
     }
     if (normalized === 'evening' || normalized === 'night') {
-        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#2D4B3A]" /> }
+        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#8ef0d6]" /> }
     }
     if (normalized === 'afternoon') {
-        return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#445642]" /> }
+        return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#7ee8d0]" /> }
     }
-    return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#925C37]" /> }
+    return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#e3fbb0]" /> }
 }
 
 export default function RoutinePlayer() {
     const [supabase] = useState(() => createClient())
     const router = useRouter()
+    const { showToast } = useHavenShell()
     const [doses, setDoses] = useState<ScheduledDose[]>([])
     const [currentIndex, setCurrentIndex] = useState(0)
     const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState<string | null>(null)
     const [isFinished, setIsFinished] = useState(false)
     const [showConfetti, setShowConfetti] = useState(false)
 
-    useEffect(() => {
-        const client = createClient()
-        let active = true
+    const loadTodayRoutine = useCallback(async () => {
+        setIsLoading(true)
+        setLoadError(null)
+        try {
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) return
 
-        async function loadTodayRoutine() {
-            setIsLoading(true)
-            try {
-                const { data: { user } } = await client.auth.getUser()
-                if (!user || !active) return
+            const { data: schedules, error } = await supabase
+                .from('schedules')
+                .select(`
+                    id, time_of_day, reminder_time, dosage_amount, dosage_unit,
+                    supplement_id,
+                    supplements (id, name, form)
+                `)
+                .eq('user_id', user.id)
+                .eq('is_active', true)
 
-                const { data: schedules } = await client
-                    .from('schedules')
-                    .select(`
-                        id, time_of_day, reminder_time, dosage_amount, dosage_unit,
-                        supplement_id,
-                        supplements (id, name, form)
-                    `)
-                    .eq('user_id', user.id)
-                    .eq('is_active', true)
+            if (error) throw error
 
-                if (schedules && active) {
-                    const groupedMap = new Map<string, ScheduledDose>()
+            if (schedules) {
+                const groupedMap = new Map<string, ScheduledDose>()
 
-                    for (const row of schedules as ScheduleRow[]) {
-                        const supp = Array.isArray(row.supplements) ? row.supplements[0] : row.supplements
-                        if (!supp) continue
+                for (const row of schedules as ScheduleRow[]) {
+                    const supp = Array.isArray(row.supplements) ? row.supplements[0] : row.supplements
+                    if (!supp) continue
 
-                        const timeOfDay = row.time_of_day || 'anytime'
-                        const reminderTime = row.reminder_time || null
-                        const groupKey = reminderTime ? `time:${reminderTime}` : `slot:${timeOfDay.toLowerCase()}`
-                        const numericDosage = Number(row.dosage_amount ?? 0)
+                    const timeOfDay = row.time_of_day || 'anytime'
+                    const reminderTime = row.reminder_time || null
+                    const groupKey = reminderTime ? `time:${reminderTime}` : `slot:${timeOfDay.toLowerCase()}`
+                    const numericDosage = Number(row.dosage_amount ?? 0)
 
-                        const item: DoseItem = {
-                            scheduleId: row.id,
-                            supplementId: supp.id || row.supplement_id,
-                            name: supp.name || 'Supplement',
-                            form: supp.form || 'Serving',
-                            dosageAmount: Number.isFinite(numericDosage) ? numericDosage : 0,
-                            dosageUnit: row.dosage_unit || '',
-                        }
-
-                        const existing = groupedMap.get(groupKey)
-                        if (existing) {
-                            existing.items.push(item)
-                        } else {
-                            groupedMap.set(groupKey, {
-                                key: groupKey,
-                                timeOfDay,
-                                reminderTime,
-                                items: [item],
-                            })
-                        }
+                    const item: DoseItem = {
+                        scheduleId: row.id,
+                        supplementId: supp.id || row.supplement_id,
+                        name: supp.name || 'Supplement',
+                        form: supp.form || 'Serving',
+                        dosageAmount: Number.isFinite(numericDosage) ? numericDosage : 0,
+                        dosageUnit: row.dosage_unit || '',
                     }
 
-                    const grouped = Array.from(groupedMap.values()).sort((a, b) => {
-                        if (a.reminderTime && b.reminderTime) {
-                            return a.reminderTime.localeCompare(b.reminderTime)
-                        }
-                        const orderA = TIME_ORDER[a.timeOfDay.toLowerCase()] ?? 99
-                        const orderB = TIME_ORDER[b.timeOfDay.toLowerCase()] ?? 99
-                        return orderA - orderB
-                    })
-
-                    setDoses(grouped)
+                    const existing = groupedMap.get(groupKey)
+                    if (existing) {
+                        existing.items.push(item)
+                    } else {
+                        groupedMap.set(groupKey, {
+                            key: groupKey,
+                            timeOfDay,
+                            reminderTime,
+                            items: [item],
+                        })
+                    }
                 }
-            } catch (err) {
-                console.error('Failed to load routine:', err)
-            } finally {
-                if (active) setIsLoading(false)
-            }
-        }
 
-        loadTodayRoutine()
-        return () => { active = false }
-    }, [])
+                const grouped = Array.from(groupedMap.values()).sort((a, b) => {
+                    if (a.reminderTime && b.reminderTime) {
+                        return a.reminderTime.localeCompare(b.reminderTime)
+                    }
+                    const orderA = TIME_ORDER[a.timeOfDay.toLowerCase()] ?? 99
+                    const orderB = TIME_ORDER[b.timeOfDay.toLowerCase()] ?? 99
+                    return orderA - orderB
+                })
+
+                setDoses(grouped)
+            }
+        } catch (err) {
+            console.error('Failed to load routine:', err)
+            setLoadError('Unable to load your scheduled routine.')
+        } finally {
+            setIsLoading(false)
+        }
+    }, [supabase])
+
+    useEffect(() => {
+        void loadTodayRoutine()
+    }, [loadTodayRoutine])
 
     const logDose = async (status: 'taken' | 'missed') => {
         const dose = doses[currentIndex]
         const { data: { user } } = await supabase.auth.getUser()
 
         if (user && dose) {
-            const todayStr = new Date().toLocaleDateString('en-CA')
+            const todayStr = getLocalDateString()
             const logEntries = dose.items.map(item => ({
                 user_id: user.id,
                 log_date: todayStr,
@@ -190,6 +197,10 @@ export default function RoutinePlayer() {
                 schedule_id: item.scheduleId,
             }))
             await supabase.from('logs').insert(logEntries)
+            if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('suppsync:logs-updated'))
+            }
+            showToast(status === 'taken' ? 'Step logged' : 'Step skipped')
         }
 
         if (currentIndex < doses.length - 1) {
@@ -205,61 +216,69 @@ export default function RoutinePlayer() {
 
     if (isLoading) {
         return (
-            <div className="min-h-screen flex-1 flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-[#2D4B3A]" />
-            </div>
+            <Window strong>
+                <LoadingSkeleton rows={2} />
+            </Window>
+        )
+    }
+
+    if (loadError) {
+        return (
+            <Window strong>
+                <ErrorState
+                    title="Unable to load routine"
+                    message={loadError}
+                    onRetry={() => void loadTodayRoutine()}
+                />
+            </Window>
         )
     }
 
     if (doses.length === 0) {
         return (
-            <div className="min-h-screen flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4">
-                <div className="w-16 h-16 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/16 flex items-center justify-center">
-                    <Pill className="w-8 h-8 text-[#2D4B3A]" />
+            <Window strong>
+                <div className="flex flex-col items-center justify-center py-10 px-4 text-center space-y-4">
+                    <div className="w-16 h-16 rounded-full bg-white/10 border border-white/18 flex items-center justify-center">
+                        <Pill className="w-8 h-8 text-[#7ee8d0]" />
+                    </div>
+                    <h1 className="text-2xl font-semibold text-white">No stack scheduled</h1>
+                    <p className="text-sm text-white/80 max-w-xs">
+                        Add supplements and schedules in your library to start a guided routine.
+                    </p>
+                    <div className="flex space-x-3 pt-2">
+                        <Button type="button" onClick={() => router.push('/library')}>
+                            Go to Library
+                        </Button>
+                        <Button type="button" variant="outline" onClick={() => router.push('/dashboard')}>
+                            Back
+                        </Button>
+                    </div>
                 </div>
-                <h1 className="text-2xl font-black text-[#2D4B3A]">No stack scheduled</h1>
-                <p className="text-sm text-[#4A5D4D] max-w-xs">
-                    Add supplements and schedules in your library to start a guided routine.
-                </p>
-                <div className="flex space-x-3 pt-4">
-                    <button
-                        type="button"
-                        onClick={() => router.push('/library')}
-                        className="px-5 py-2.5 bg-[#2D4B3A] hover:bg-[#20372A] rounded-xl text-sm font-semibold text-[#F6F1E5] transition-colors cursor-pointer"
-                    >
-                        Go to Library
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => router.push('/dashboard')}
-                        className="px-5 py-2.5 bg-[#FCF9F2] border border-[#2D4B3A]/20 hover:bg-[#E4EBE0] rounded-xl text-sm font-semibold text-[#2D4B3A] transition-colors cursor-pointer"
-                    >
-                        Back
-                    </button>
-                </div>
-            </div>
+            </Window>
         )
     }
 
     if (isFinished) {
         return (
-            <div className="min-h-screen flex-1 flex flex-col items-center justify-center p-6 text-center">
-                <ConfettiBurst trigger={showConfetti} />
-                <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                    <div className="w-20 h-20 rounded-full bg-[#E4EBE0] border border-[#445642]/25 flex items-center justify-center mx-auto mb-6">
-                        <Check className="w-10 h-10 text-[#445642]" />
-                    </div>
-                </motion.div>
-                <h1 className="text-3xl font-black text-[#2D4B3A] mb-2">Routine Complete</h1>
-                <p className="text-[#4A5D4D] mb-10 text-sm">You&apos;ve finished all scheduled steps for today.</p>
-                <button
-                    type="button"
-                    onClick={() => router.push('/dashboard')}
-                    className="w-full max-w-xs py-3.5 rounded-2xl bg-[#2D4B3A] hover:bg-[#20372A] font-semibold text-[#F6F1E5] transition-colors cursor-pointer"
-                >
-                    Back to Dashboard
-                </button>
-            </div>
+            <Window strong>
+                <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
+                    <ConfettiBurst trigger={showConfetti} />
+                    <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+                        <div className="w-20 h-20 rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/35 flex items-center justify-center mx-auto mb-6">
+                            <Check className="w-10 h-10 text-[#e3fbb0]" />
+                        </div>
+                    </motion.div>
+                    <h1 className="text-3xl font-semibold text-white mb-2">Routine Complete</h1>
+                    <p className="text-white/80 mb-8 text-sm">You&apos;ve finished all scheduled steps for today.</p>
+                    <Button
+                        type="button"
+                        onClick={() => router.push('/dashboard')}
+                        className="w-full max-w-xs h-11"
+                    >
+                        Back to Dashboard
+                    </Button>
+                </div>
+            </Window>
         )
     }
 
@@ -268,23 +287,23 @@ export default function RoutinePlayer() {
     const timeFormatted = formatTimeSlot(currentDose.timeOfDay, currentDose.reminderTime)
 
     return (
-        <div className="min-h-screen flex-1 flex flex-col">
-            <div className="px-6 pt-8 pb-4 flex justify-between items-center">
-                <button
-                    type="button"
-                    onClick={() => router.push('/dashboard')}
-                    aria-label="Exit routine player"
-                    className="text-[#4A5D4D] hover:text-[#2D4B3A] p-2 rounded-xl hover:bg-[#FCF9F2] transition-colors cursor-pointer"
-                >
-                    <X className="w-6 h-6" />
-                </button>
-                <span className="text-xs font-bold text-[#4A5D4D] tracking-wider uppercase">
-                    Step {currentIndex + 1} of {doses.length}
-                </span>
-                <div className="w-10" />
-            </div>
+        <Window strong>
+            <div className="flex flex-col gap-5">
+                <div className="flex justify-between items-center">
+                    <button
+                        type="button"
+                        onClick={() => router.push('/dashboard')}
+                        aria-label="Exit routine player"
+                        className="text-white/80 hover:text-white p-2 rounded-full hover:bg-white/12 transition-colors cursor-pointer"
+                    >
+                        <X className="w-5 h-5" />
+                    </button>
+                    <span className="text-xs font-semibold text-white/80 tabular-nums">
+                        Step {currentIndex + 1} of {doses.length}
+                    </span>
+                    <div className="w-9" />
+                </div>
 
-            <div className="flex-1 flex flex-col justify-center px-6 pb-10 gap-6">
                 <AnimatePresence mode="wait">
                     <motion.div
                         key={currentDose.key}
@@ -292,36 +311,36 @@ export default function RoutinePlayer() {
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: -40 }}
                         transition={{ duration: 0.2 }}
-                        className="w-full"
+                        className="w-full space-y-5"
                     >
-                        <div className="text-center mb-6">
-                            <div className="flex justify-center mb-3">{context.icon}</div>
-                            <h2 className="text-xs font-bold text-[#4A5D4D] uppercase tracking-widest">{context.text}</h2>
-                            <h1 className="text-4xl font-black text-[#2D4B3A] mt-2">{timeFormatted}</h1>
+                        <div className="text-center">
+                            <div className="flex justify-center mb-2">{context.icon}</div>
+                            <h2 className="text-xs font-semibold text-white/80">{context.text}</h2>
+                            <h1 className="text-3xl font-semibold text-white mt-1.5 tabular-nums">{timeFormatted}</h1>
                         </div>
 
-                        <GlassCard gradient="blue" className="mb-4">
-                            <h3 className="text-xs font-bold uppercase tracking-wider text-[#4A5D4D] mb-4">
+                        <GlassCard gradient="blue" className="p-5">
+                            <h3 className="text-xs font-semibold text-white/80 mb-3">
                                 Scheduled Supplements
                             </h3>
-                            <div className="space-y-3">
+                            <div className="space-y-2.5">
                                 {currentDose.items.map((item) => (
                                     <div
                                         key={item.scheduleId}
-                                        className="flex items-center justify-between bg-[#F6F1E5] p-3.5 rounded-xl border border-[#2D4B3A]/14"
+                                        className="flex items-center justify-between bg-white/[0.08] p-3.5 rounded-2xl border border-white/14"
                                     >
                                         <div className="flex items-center space-x-3 min-w-0">
-                                            <div className="bg-[#E4EBE0] border border-[#445642]/20 p-2 rounded-lg shrink-0">
-                                                <Pill className="w-4 h-4 text-[#445642]" />
+                                            <div className="bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 p-2 rounded-full shrink-0">
+                                                <Pill className="w-4 h-4 text-[#7ee8d0]" />
                                             </div>
                                             <div className="min-w-0">
-                                                <span className="font-semibold text-[#2D4B3A] text-sm block truncate">
+                                                <span className="font-semibold text-white text-sm block truncate">
                                                     {item.name}
                                                 </span>
-                                                <span className="text-[11px] text-[#4A5D4D] block">{item.form}</span>
+                                                <span className="text-[11px] text-white/75 block">{item.form}</span>
                                             </div>
                                         </div>
-                                        <span className="text-sm font-bold text-[#445642] shrink-0 ml-2">
+                                        <span className="text-sm font-bold text-[#e3fbb0] shrink-0 ml-2 tabular-nums">
                                             {item.dosageAmount} {item.dosageUnit}
                                         </span>
                                     </div>
@@ -331,25 +350,27 @@ export default function RoutinePlayer() {
                     </motion.div>
                 </AnimatePresence>
 
-                <div className="grid grid-cols-2 gap-4 mt-auto pt-2">
-                    <button
+                <div className="grid grid-cols-2 gap-3 pt-2">
+                    <Button
                         type="button"
-                        onClick={() => logDose('missed')}
-                        className="py-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/20 text-[#2D4B3A] font-semibold hover:bg-[#9A3422]/10 hover:text-[#7D2A1B] hover:border-[#9A3422]/35 transition-colors flex flex-col items-center cursor-pointer"
+                        variant="outline"
+                        onClick={() => void logDose('missed')}
+                        className="py-6 rounded-2xl flex flex-col items-center h-auto"
                     >
                         <X className="w-5 h-5 mb-1" />
-                        Skip
-                    </button>
-                    <button
+                        <span>Skip</span>
+                    </Button>
+                    <Button
                         type="button"
-                        onClick={() => logDose('taken')}
-                        className="py-4 rounded-2xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold transition-colors flex flex-col items-center cursor-pointer"
+                        variant="mint"
+                        onClick={() => void logDose('taken')}
+                        className="py-6 rounded-2xl flex flex-col items-center h-auto"
                     >
                         <Check className="w-5 h-5 mb-1" />
-                        Take All
-                    </button>
+                        <span>Take All</span>
+                    </Button>
                 </div>
             </div>
-        </div>
+        </Window>
     )
 }

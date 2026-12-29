@@ -2,11 +2,14 @@
 
 import { useState } from 'react'
 import { createClient } from '@/utils/supabase/client'
+import { getLocalDateString } from '@/lib/stats-helpers'
 import { Shield, Snowflake } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 
 export function StreakFreeze({ currentStreak, userId }: { currentStreak: number; userId: string }) {
     const supabase = createClient()
+    const { showToast } = useHavenShell()
     const [freezeCount, setFreezeCount] = useState(2)
     const [isUsing, setIsUsing] = useState(false)
     const [used, setUsed] = useState(false)
@@ -16,7 +19,7 @@ export function StreakFreeze({ currentStreak, userId }: { currentStreak: number;
         setIsUsing(true)
 
         try {
-            const today = new Date().toLocaleDateString('en-CA')
+            const today = getLocalDateString()
 
             const { data: profile } = await supabase
                 .from('profiles')
@@ -39,6 +42,7 @@ export function StreakFreeze({ currentStreak, userId }: { currentStreak: number;
                 if (!error) {
                     setFreezeCount(remaining - 1)
                     setUsed(true)
+                    showToast('Streak freeze activated for today')
                 }
             }
         } catch (err) {
@@ -51,10 +55,10 @@ export function StreakFreeze({ currentStreak, userId }: { currentStreak: number;
     if (used) {
         return (
             <div className="w-full">
-                <div className="bg-[#E4EBE0] border border-[#445642]/25 rounded-2xl p-4 text-center">
-                    <Snowflake className="w-7 h-7 text-[#445642] mx-auto mb-2" />
-                    <p className="text-sm font-bold text-[#2D4B3A]">Streak Frozen</p>
-                    <p className="text-xs text-[#4A5D4D] mt-1">Your {currentStreak}-day streak is protected for today.</p>
+                <div className="bg-[#3cc4b4]/16 border border-[#7ee8d0]/35 rounded-[24px] p-4 text-center">
+                    <Snowflake className="w-6 h-6 text-[#e3fbb0] mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-white">Streak Frozen</p>
+                    <p className="text-xs text-white/80 mt-1">Your {currentStreak}-day streak is protected for today.</p>
                 </div>
             </div>
         )
@@ -64,19 +68,20 @@ export function StreakFreeze({ currentStreak, userId }: { currentStreak: number;
 
     return (
         <div className="w-full">
-            <div className="bg-[#D5DFCE]/35 border border-[#825130]/35 rounded-2xl p-4">
+            <div className="bg-white/[0.075] border border-white/14 rounded-[24px] p-4">
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center space-x-2.5 min-w-0">
-                        <Shield className="w-5 h-5 text-[#2D4B3A] shrink-0" />
+                        <Shield className="w-5 h-5 text-[#7ee8d0] shrink-0" />
                         <div className="min-w-0">
-                            <p className="text-xs font-bold text-[#2D4B3A]">Streak Protection</p>
-                            <p className="text-[11px] text-[#4A5D4D]">{freezeCount} freeze{freezeCount !== 1 ? 's' : ''} available</p>
+                            <p className="text-xs font-semibold text-white">Streak Protection</p>
+                            <p className="text-[11px] text-white/75 tabular-nums">{freezeCount} freeze{freezeCount !== 1 ? 's' : ''} available</p>
                         </div>
                     </div>
                     <Button
+                        type="button"
                         size="sm"
                         variant="outline"
-                        className="border-[#2D4B3A]/45 bg-[#FCF9F2] text-[#2D4B3A] h-8 text-xs hover:bg-[#2D4B3A] hover:text-[#F6F1E5] shrink-0"
+                        className="h-8 text-xs shrink-0"
                         onClick={useFreeze}
                         disabled={isUsing || freezeCount <= 0}
                     >

@@ -6,21 +6,24 @@ import {
     Layers, Loader2, Plus, CheckCircle2, ArrowLeft, Zap, Moon, Brain,
     Dumbbell, Shield, Wind, HeartPulse, Sun, Activity, Library
 } from 'lucide-react'
+import { Window } from '@/components/haven/haven-controls'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { Button } from '@/components/ui/button'
+import { DEFAULT_SUPPLEMENT_COLOR } from '@/lib/library-helpers'
 import { createClient } from '@/utils/supabase/client'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 
 const GOALS = [
-    { id: 'energy', label: 'Energy', icon: Zap, color: 'bg-[#D5DFCE]/65 border-[#2D4B3A]/35 text-[#1A2E23]' },
-    { id: 'sleep', label: 'Better Sleep', icon: Moon, color: 'bg-[#E4EBE0] border-[#445642]/40 text-[#445642]' },
-    { id: 'focus', label: 'Focus & Clarity', icon: Brain, color: 'bg-[#2D4B3A] border-[#2D4B3A] text-[#F6F1E5]' },
-    { id: 'muscle', label: 'Muscle & Recovery', icon: Dumbbell, color: 'bg-[#9A3422]/15 border-[#9A3422]/40 text-[#7D2A1B]' },
-    { id: 'immunity', label: 'Immunity', icon: Shield, color: 'bg-[#E4EBE0] border-[#445642]/40 text-[#445642]' },
-    { id: 'stress', label: 'Stress Relief', icon: Wind, color: 'bg-[#EFE2D6] border-[#2D4B3A]/35 text-[#2D4B3A]' },
-    { id: 'longevity', label: 'Longevity', icon: HeartPulse, color: 'bg-[#D5DFCE]/65 border-[#2D4B3A]/35 text-[#1A2E23]' },
-    { id: 'skin', label: 'Skin & Hair', icon: Sun, color: 'bg-[#C79672]/20 border-[#925C37]/45 text-[#2D4B3A]' },
-    { id: 'gut', label: 'Gut Health', icon: Activity, color: 'bg-[#E4EBE0] border-[#445642]/40 text-[#445642]' },
+    { id: 'energy', label: 'Energy', icon: Zap },
+    { id: 'sleep', label: 'Better Sleep', icon: Moon },
+    { id: 'focus', label: 'Focus & Clarity', icon: Brain },
+    { id: 'muscle', label: 'Muscle & Recovery', icon: Dumbbell },
+    { id: 'immunity', label: 'Immunity', icon: Shield },
+    { id: 'stress', label: 'Stress Relief', icon: Wind },
+    { id: 'longevity', label: 'Longevity', icon: HeartPulse },
+    { id: 'skin', label: 'Skin & Hair', icon: Sun },
+    { id: 'gut', label: 'Gut Health', icon: Activity },
 ]
 
 type Recommendation = {
@@ -33,17 +36,18 @@ type Recommendation = {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-    Vitamin: '#925C37',
-    Mineral: '#445642',
-    'Amino Acid': '#2D4B3A',
-    Herb: '#445642',
-    'Fatty Acid': '#825130',
-    Performance: '#7D2A1B',
-    General: '#2D4B3A',
+    Vitamin: '#e3fbb0',
+    Mineral: '#7ee8d0',
+    'Amino Acid': '#3cc4b4',
+    Herb: '#8ef0d6',
+    'Fatty Acid': '#9fb8ad',
+    Performance: '#3cc4b4',
+    General: DEFAULT_SUPPLEMENT_COLOR,
 }
 
 export default function StackBuilderPage() {
     const [supabase] = useState(() => createClient())
+    const { showToast } = useHavenShell()
     const [selectedGoals, setSelectedGoals] = useState<string[]>([])
     const [recommendations, setRecommendations] = useState<Recommendation[]>([])
     const [isLoading, setIsLoading] = useState(false)
@@ -121,12 +125,12 @@ No markdown, no backticks, just the JSON array.`
 
             const category = rec.category || 'General'
             const form = ['Powder', 'Pill', 'Liquid', 'Gummy'].includes(rec.form || '') ? rec.form! : 'Pill'
-            const colorHex = CATEGORY_COLORS[category] || '#2D4B3A'
+            const colorHex = CATEGORY_COLORS[category] || DEFAULT_SUPPLEMENT_COLOR
 
             const { error } = await supabase.from('supplements').insert({
                 user_id: user.id,
                 name: rec.name,
-                brand: 'Recommended',
+                brand: '',
                 category,
                 form,
                 color_hex: colorHex,
@@ -135,6 +139,7 @@ No markdown, no backticks, just the JSON array.`
             if (error) throw error
 
             setAddedSupps(prev => new Set(prev).add(rec.name))
+            showToast(`${rec.name} added to library`)
         } catch (err) {
             console.error('Error adding supplement to library:', err)
             setErrorMsg(`Failed to add ${rec.name} to your library.`)
@@ -144,164 +149,179 @@ No markdown, no backticks, just the JSON array.`
     }
 
     return (
-        <div className="flex min-h-screen flex-col pt-8 pb-32 text-[#2D4B3A]">
-            {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#2D4B3A]/14 pb-5 mb-8">
-                <div>
-                    <Link href="/dashboard" className="text-[#4A5D4D] text-xs font-semibold inline-flex items-center mb-3 hover:text-[#2D4B3A] transition-colors">
-                        <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Back to Dashboard
-                    </Link>
-                    <div className="flex items-center space-x-2.5">
-                        <Layers className="w-6 h-6 text-[#925C37]" />
-                        <h1 className="text-2xl sm:text-3xl font-black text-[#2D4B3A] tracking-tight">Stack Builder</h1>
+        <Window strong>
+            <div className="flex flex-col space-y-6 text-white">
+                {/* Header */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/14 pb-5">
+                    <div>
+                        <Link href="/dashboard" className="text-white/75 text-xs font-semibold inline-flex items-center mb-2.5 hover:text-white transition-colors">
+                            <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Back to Dashboard
+                        </Link>
+                        <div className="flex items-center space-x-2.5">
+                            <Layers className="w-6 h-6 text-[#7ee8d0]" />
+                            <h1 className="text-[26px] font-semibold text-white tracking-tight">Stack Builder</h1>
+                        </div>
+                        <p className="text-white/80 text-sm mt-1">
+                            Select your health and training priorities to draft a tailored supplement list.
+                        </p>
                     </div>
-                    <p className="text-[#4A5D4D] text-sm mt-1">
-                        Select your health and training priorities to draft a tailored supplement list.
-                    </p>
+
+                    <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
+                        <Link href="/library" className="inline-flex items-center space-x-2">
+                            <Library className="w-4 h-4 text-[#7ee8d0]" />
+                            <span>Open Library</span>
+                        </Link>
+                    </Button>
                 </div>
 
-                <Link
-                    href="/library"
-                    className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/16 hover:border-[#2D4B3A]/35 hover:bg-[#E4EBE0] text-xs font-semibold text-[#2D4B3A] transition-colors self-start sm:self-auto"
-                >
-                    <Library className="w-4 h-4 text-[#445642]" />
-                    <span>Open Library</span>
-                </Link>
-            </div>
+                {errorMsg && (
+                    <div role="alert" className="p-3.5 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca]">
+                        {errorMsg}
+                    </div>
+                )}
 
-            {errorMsg && (
-                <div className="mb-6 p-3.5 rounded-2xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-xs font-medium text-[#7D2A1B]">
-                    {errorMsg}
-                </div>
-            )}
+                {/* Goal Picker */}
+                <AnimatePresence>
+                    {recommendations.length === 0 && (
+                        <motion.div exit={{ opacity: 0, height: 0 }} className="bg-white/[0.06] border border-white/14 rounded-[28px] p-6 sm:p-8 space-y-6">
+                            <div>
+                                <h2 className="text-base font-semibold text-white">1. Choose your priorities</h2>
+                                <p className="text-xs text-white/75 mt-1">Pick one or more areas to focus on.</p>
+                            </div>
 
-            {/* Goal Picker */}
-            <AnimatePresence>
-                {recommendations.length === 0 && (
-                    <motion.div exit={{ opacity: 0, height: 0 }} className="bg-[#FCF9F2] border border-[#2D4B3A]/14 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
-                        <div>
-                            <h2 className="text-base font-bold text-[#2D4B3A]">1. Choose your priorities</h2>
-                            <p className="text-xs text-[#4A5D4D] mt-1">Pick one or more areas to focus on.</p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                                {GOALS.map(goal => {
+                                    const selected = selectedGoals.includes(goal.id)
+                                    const Icon = goal.icon
+                                    return (
+                                        <button
+                                            type="button"
+                                            key={goal.id}
+                                            onClick={() => toggleGoal(goal.id)}
+                                            aria-pressed={selected}
+                                            className={cn(
+                                                'flex items-center space-x-3 px-4 py-3.5 rounded-2xl border text-sm font-semibold transition-colors text-left cursor-pointer',
+                                                selected
+                                                    ? 'bg-[#8ef0d6] border-[#8ef0d6] text-[#1d3a35]'
+                                                    : 'bg-white/[0.06] border-white/14 text-white hover:border-white/28 hover:bg-white/[0.11]'
+                                            )}
+                                        >
+                                            <Icon className="w-4 h-4 shrink-0" />
+                                            <span>{goal.label}</span>
+                                        </button>
+                                    )
+                                })}
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <Button
+                                    type="button"
+                                    onClick={generateStack}
+                                    disabled={selectedGoals.length === 0 || isLoading}
+                                    className="w-full sm:w-auto px-8 h-11 font-semibold"
+                                >
+                                    {isLoading ? (
+                                        <>
+                                            <Loader2 className="w-4 h-4 animate-spin mr-2" /> Building stack...
+                                        </>
+                                    ) : (
+                                        <>Build Stack ({selectedGoals.length} selected)</>
+                                    )}
+                                </Button>
+
+                                <p className="text-[11px] text-white/75">
+                                    AI-assisted ideas, not medical advice.{' '}
+                                    <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                        Health disclaimer
+                                    </Link>
+                                </p>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                {/* Results */}
+                {recommendations.length > 0 && (
+                    <div className="space-y-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 className="text-xl font-semibold text-white">Suggested Stack</h2>
+                                <p className="text-xs text-white/75 mt-0.5">
+                                    Add items directly to your library, then configure schedules there.{' '}
+                                    <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                        Health disclaimer
+                                    </Link>
+                                </p>
+                            </div>
+                            <div className="flex items-center space-x-3">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => { setRecommendations([]); setAddedSupps(new Set()); setErrorMsg(null) }}
+                                >
+                                    Start Over
+                                </Button>
+                                <Button asChild size="sm">
+                                    <Link href="/library">View in Library</Link>
+                                </Button>
+                            </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                            {GOALS.map(goal => {
-                                const selected = selectedGoals.includes(goal.id)
-                                const Icon = goal.icon
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {recommendations.map((rec, i) => {
+                                const isAdded = addedSupps.has(rec.name)
+                                const isAdding = addingName === rec.name
                                 return (
-                                    <button
-                                        key={goal.id}
-                                        onClick={() => toggleGoal(goal.id)}
-                                        className={cn(
-                                            'flex items-center space-x-3 px-4 py-3.5 rounded-2xl border text-sm font-semibold transition-colors text-left cursor-pointer',
-                                            selected
-                                                ? goal.color
-                                                : 'bg-[#F6F1E5] border-[#2D4B3A]/14 text-[#2D4B3A] hover:border-[#2D4B3A]/35 hover:bg-[#E4EBE0]/60'
-                                        )}
+                                    <motion.div
+                                        key={rec.name}
+                                        className="bg-white/[0.06] border border-white/14 rounded-[24px] p-5 flex flex-col justify-between space-y-4"
+                                        initial={{ opacity: 0, y: 12 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ delay: i * 0.05 }}
                                     >
-                                        <Icon className="w-4 h-4 shrink-0" />
-                                        <span>{goal.label}</span>
-                                    </button>
+                                        <div>
+                                            <div className="flex items-start justify-between gap-3 mb-2">
+                                                <div>
+                                                    <h3 className="font-semibold text-white text-base">{rec.name}</h3>
+                                                    <div className="flex flex-wrap items-center gap-2 mt-1">
+                                                        <span className="text-xs text-[#7ee8d0] font-semibold">{rec.dosage}</span>
+                                                        <span className="text-xs text-white/50">•</span>
+                                                        <span className="text-xs text-[#e3fbb0] font-semibold">{rec.timing}</span>
+                                                        {rec.form && (
+                                                            <>
+                                                                <span className="text-xs text-white/50">•</span>
+                                                                <span className="text-xs text-white/75 font-medium">{rec.form}</span>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant={isAdded ? 'mint' : 'default'}
+                                                    className="h-8 text-xs shrink-0"
+                                                    onClick={() => void addToLibrary(rec)}
+                                                    disabled={isAdded || isAdding}
+                                                >
+                                                    {isAdding ? (
+                                                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                    ) : isAdded ? (
+                                                        <><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Added</>
+                                                    ) : (
+                                                        <><Plus className="w-3.5 h-3.5 mr-1" /> Add</>
+                                                    )}
+                                                </Button>
+                                            </div>
+                                            <p className="text-xs text-white/80 leading-relaxed">{rec.reason}</p>
+                                        </div>
+                                    </motion.div>
                                 )
                             })}
                         </div>
-
-                        <Button
-                            onClick={generateStack}
-                            disabled={selectedGoals.length === 0 || isLoading}
-                            className="w-full sm:w-auto px-8 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-bold h-11 rounded-xl cursor-pointer"
-                        >
-                            {isLoading ? (
-                                <>
-                                    <Loader2 className="w-4 h-4 animate-spin mr-2" /> Building stack...
-                                </>
-                            ) : (
-                                <>Build Stack ({selectedGoals.length} selected)</>
-                            )}
-                        </Button>
-                    </motion.div>
+                    </div>
                 )}
-            </AnimatePresence>
-
-            {/* Results */}
-            {recommendations.length > 0 && (
-                <div className="space-y-6">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h2 className="text-xl font-bold text-[#2D4B3A]">Suggested Stack</h2>
-                            <p className="text-xs text-[#4A5D4D] mt-0.5">Add items directly to your library, then configure schedules there.</p>
-                        </div>
-                        <div className="flex items-center space-x-3">
-                            <button
-                                onClick={() => { setRecommendations([]); setAddedSupps(new Set()); setErrorMsg(null) }}
-                                className="text-xs font-semibold text-[#2D4B3A] hover:bg-[#E4EBE0] px-3 py-2 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/20 cursor-pointer transition-colors"
-                            >
-                                Start Over
-                            </button>
-                            <Link
-                                href="/library"
-                                className="text-xs font-semibold text-[#F6F1E5] px-4 py-2 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] transition-colors"
-                            >
-                                View in Library
-                            </Link>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {recommendations.map((rec, i) => {
-                            const isAdded = addedSupps.has(rec.name)
-                            const isAdding = addingName === rec.name
-                            return (
-                                <motion.div
-                                    key={rec.name}
-                                    className="bg-[#FCF9F2] border border-[#2D4B3A]/14 rounded-2xl p-5 flex flex-col justify-between space-y-4 shadow-xs"
-                                    initial={{ opacity: 0, y: 12 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: i * 0.05 }}
-                                >
-                                    <div>
-                                        <div className="flex items-start justify-between gap-3 mb-2">
-                                            <div>
-                                                <h3 className="font-bold text-[#2D4B3A] text-base">{rec.name}</h3>
-                                                <div className="flex flex-wrap items-center gap-2 mt-1">
-                                                    <span className="text-xs text-[#445642] font-semibold">{rec.dosage}</span>
-                                                    <span className="text-xs text-[#4A5D4D]">•</span>
-                                                    <span className="text-xs text-[#7D2A1B] font-semibold">{rec.timing}</span>
-                                                    {rec.form && (
-                                                        <>
-                                                            <span className="text-xs text-[#4A5D4D]">•</span>
-                                                            <span className="text-xs text-[#4A5D4D] font-medium">{rec.form}</span>
-                                                        </>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <Button
-                                                size="sm"
-                                                variant={isAdded ? 'outline' : 'default'}
-                                                className={isAdded
-                                                    ? 'border-[#445642]/40 bg-[#E4EBE0] text-[#445642] h-8 text-xs shrink-0'
-                                                    : 'bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] h-8 text-xs shrink-0 cursor-pointer'
-                                                }
-                                                onClick={() => addToLibrary(rec)}
-                                                disabled={isAdded || isAdding}
-                                            >
-                                                {isAdding ? (
-                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                                ) : isAdded ? (
-                                                    <><CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Added</>
-                                                ) : (
-                                                    <><Plus className="w-3.5 h-3.5 mr-1" /> Add</>
-                                                )}
-                                            </Button>
-                                        </div>
-                                        <p className="text-xs text-[#4A5D4D] leading-relaxed">{rec.reason}</p>
-                                    </div>
-                                </motion.div>
-                            )
-                        })}
-                    </div>
-                </div>
-            )}
-        </div>
+            </div>
+        </Window>
     )
 }

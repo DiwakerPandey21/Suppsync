@@ -4,33 +4,49 @@ import * as React from 'react'
 import Link from 'next/link'
 import {
   Activity,
+  AlertTriangle,
+  ArrowDownRight,
   ArrowLeft,
+  ArrowUpRight,
   Brain,
-  Check,
   CheckCircle2,
   FlaskConical,
+  Heart,
   Home,
+  Minus,
+  Moon,
   RotateCcw,
   Send,
   ShieldAlert,
   Sparkles,
+  Sun,
+  Sunrise,
+  Sunset,
   TrendingUp,
 } from 'lucide-react'
 import { signInWithGoogle } from '@/app/login/actions'
-import { ConsistencyHeatmap } from '@/components/dashboard/consistency-heatmap'
 import { DayDial, type DayDialSlot } from '@/components/day-dial/day-dial'
-import { BiomarkerCard } from '@/components/labs/biomarker-card'
+import {
+  Card,
+  GradientTile,
+  PillSlider,
+  PillTabs,
+  ScenePill,
+  Toggle,
+  Window,
+  type Item,
+} from '@/components/haven/haven-controls'
+import { HavenShell } from '@/components/haven/haven-shell'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { Footer } from '@/components/layout/footer'
 import { PublicHeader } from '@/components/layout/public-header'
 import { Button } from '@/components/ui/button'
-import { PageContainer } from '@/components/ui/page-container'
-import { SectionCard } from '@/components/ui/section-card'
+import { Input } from '@/components/ui/input'
 import { StatTile } from '@/components/ui/stat-tile'
 import {
   DEMO_BIOMARKERS,
   DEMO_COACH_QA,
   DEMO_DOSES,
-  DEMO_SLOT_ORDER,
   buildDemoDayDialSlots,
   buildDemoHeatmapData,
   createInitialDemoTakenMap,
@@ -45,21 +61,28 @@ interface DemoCoachMessage {
   badge?: string
 }
 
+const SLOT_TABS: Item[] = [
+  { id: 'All', label: 'All day', icon: <Heart className="w-4 h-4" aria-hidden="true" /> },
+  { id: 'Morning', label: 'Morning', icon: <Sun className="w-4 h-4" aria-hidden="true" /> },
+  { id: 'Afternoon', label: 'Afternoon', icon: <Sunrise className="w-4 h-4" aria-hidden="true" /> },
+  { id: 'Evening', label: 'Evening', icon: <Sunset className="w-4 h-4" aria-hidden="true" /> },
+  { id: 'Night', label: 'Night', icon: <Moon className="w-4 h-4" aria-hidden="true" /> },
+]
+
 export default function DemoPage() {
+  const { toast, showToast, dismissToast } = useHavenShell()
   const [takenMap, setTakenMap] = React.useState<Record<string, boolean>>(() =>
     createInitialDemoTakenMap()
   )
   const [activeSlot, setActiveSlot] = React.useState<DayDialSlot | 'All'>('All')
-  const [lastUndoId, setLastUndoId] = React.useState<string | null>(null)
-  const [timeRanges, setTimeRanges] = React.useState<
-    Record<string, 'W' | 'M' | 'Q' | 'Y' | 'ALL'>
-  >({})
+  const [energy, setEnergy] = React.useState(8)
+  const [focus, setFocus] = React.useState(7)
   const [coachInput, setCoachInput] = React.useState('')
   const [coachMessages, setCoachMessages] = React.useState<DemoCoachMessage[]>(() => [
     {
       id: 'demo-welcome',
       sender: 'coach',
-      badge: 'Local Fixture',
+      badge: 'Local fixture',
       text: 'Ask about timing windows, mineral spacing, or overlap in this sample stack. Responses are generated locally from demo fixtures with zero AI or database calls.',
     },
   ])
@@ -96,57 +119,62 @@ export default function DemoPage() {
     [activeSlot]
   )
 
-  const lastUndoDose = React.useMemo(
-    () => DEMO_DOSES.find((d) => d.id === lastUndoId) ?? null,
-    [lastUndoId]
+  const nextPendingDose = React.useMemo(
+    () => visibleDoses.find((d) => !takenMap[d.id]) ?? DEMO_DOSES.find((d) => !takenMap[d.id]) ?? null,
+    [takenMap, visibleDoses]
   )
+
+  const omegaTaken = Boolean(takenMap['demo-omega-3'])
+  const magnesiumTaken = Boolean(takenMap['demo-magnesium'])
+
+  const handleToggleDose = (doseId: string, nextValue?: boolean) => {
+    const dose = DEMO_DOSES.find((d) => d.id === doseId)
+    const prevValue = Boolean(takenMap[doseId])
+    const resolved = nextValue !== undefined ? nextValue : !prevValue
+    setTakenMap((prev) => ({ ...prev, [doseId]: resolved }))
+
+    if (dose) {
+      showToast(
+        resolved ? `${dose.name} logged` : `${dose.name} unmarked`,
+        {
+          label: 'Undo',
+          onUndo: () => {
+            setTakenMap((prev) => ({ ...prev, [doseId]: prevValue }))
+          },
+        }
+      )
+    }
+  }
+
+  const handleQuickLog = (doseId: string) => {
+    handleToggleDose(doseId, true)
+  }
 
   const handleSelectSlot = (slot: DayDialSlot) => {
     setActiveSlot((prev) => (prev === slot ? 'All' : slot))
   }
 
-  const handleQuickLog = (doseId: string) => {
-    setTakenMap((prev) => ({ ...prev, [doseId]: true }))
-    setLastUndoId(doseId)
-  }
-
-  const handleToggleDose = (doseId: string) => {
-    setTakenMap((prev) => {
-      const nextTaken = !prev[doseId]
-      if (nextTaken) {
-        setLastUndoId(doseId)
-      } else if (lastUndoId === doseId) {
-        setLastUndoId(null)
-      }
-      return { ...prev, [doseId]: nextTaken }
-    })
-  }
-
-  const handleUndoLast = () => {
-    if (!lastUndoId) return
-    setTakenMap((prev) => ({ ...prev, [lastUndoId]: false }))
-    setLastUndoId(null)
-  }
-
   const handleResetDemo = () => {
     setTakenMap(createInitialDemoTakenMap())
     setActiveSlot('All')
-    setLastUndoId(null)
+    setEnergy(8)
+    setFocus(7)
     setCoachMessages([
       {
         id: 'demo-welcome',
         sender: 'coach',
-        badge: 'Local Fixture',
+        badge: 'Local fixture',
         text: 'Ask about timing windows, mineral spacing, or overlap in this sample stack. Responses are generated locally from demo fixtures with zero AI or database calls.',
       },
     ])
+    showToast('Demo state reset')
   }
 
   const handleCoachSubmit = (preset?: { prompt: string; answer: string; badge: string }) => {
     const text = (preset?.prompt ?? coachInput).trim()
     if (!text) return
     const reply = preset?.answer ?? resolveDemoCoachReply(text)
-    const badge = preset?.badge ?? 'Local Fixture'
+    const badge = preset?.badge ?? 'Local fixture'
 
     setCoachMessages((prev) => {
       const seq = prev.length + 1
@@ -163,36 +191,53 @@ export default function DemoPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F1E5] text-[#2D4B3A] flex flex-col justify-between overflow-x-clip">
-      <PublicHeader />
+    <HavenShell
+      roomImage="/haven/room.webp"
+      toast={toast}
+      onDismissToast={dismissToast}
+    >
+      <div className="w-full min-w-0 flex flex-col gap-5">
+        <PublicHeader />
 
-      <main className="flex-1">
-        <PageContainer className="space-y-6">
-          {/* Read-only demo banner */}
+        <div className="flex justify-center">
+          <PillTabs
+            label="Time of day"
+            items={SLOT_TABS}
+            value={activeSlot}
+            onChange={(id) => setActiveSlot(id as DayDialSlot | 'All')}
+          />
+        </div>
+
+        {/* Main Haven Glass Workspace Window */}
+        <Window className="space-y-5">
+          {/* Read-only demo notice */}
           <div
             role="region"
             aria-label="Demo mode notice"
-            className="rounded-[var(--radius-card)] border border-[#445642]/30 bg-[#E4EBE0] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs"
+            className="rounded-[24px] border border-white/16 bg-white/[0.08] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
           >
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2D4B3A] px-2.5 py-0.5 text-[11px] font-bold text-[#F6F1E5]">
-                  <Sparkles className="w-3 h-3" aria-hidden="true" />
-                  Read-Only Interactive Demo
+                <span className="hv-chip text-[#e3fbb0]">
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Read-only interactive demo</span>
                 </span>
-                <span className="text-xs font-semibold text-[#445642]">
+                <span className="text-xs font-medium text-white/80">
                   Local fixture mode · Zero database or AI calls
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-[#2D4B3A] leading-relaxed">
-                Tap doses below to see the 24-hour Day Dial, adherence stats, and today&apos;s Consistency Heatmap cell update live in local browser state. Changes are not saved to a database.
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white pt-1">
+                SuppSync Demo Workspace
+              </h1>
+              <p className="text-xs text-white/82 leading-relaxed">
+                Tap doses below to see the 24-hour Day Dial, adherence stats, and today&apos;s consistency heatmap update live in local state.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link
                 href="/"
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border border-[rgba(45, 75, 58,0.45)] bg-[#FCF9F2] hover:bg-[#EFE2D6] text-xs font-semibold text-[#2D4B3A] transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full border border-white/24 bg-white/10 hover:bg-white/18 text-xs font-semibold text-white transition-colors"
               >
                 <Home className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Home</span>
@@ -201,7 +246,7 @@ export default function DemoPage() {
               <button
                 type="button"
                 onClick={handleResetDemo}
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border border-[rgba(45, 75, 58,0.45)] bg-[#FCF9F2] hover:bg-[#EFE2D6] text-xs font-semibold text-[#2D4B3A] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full border border-white/24 bg-white/10 hover:bg-white/18 text-xs font-semibold text-white transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Reset Demo</span>
@@ -210,7 +255,8 @@ export default function DemoPage() {
               <form action={signInWithGoogle} className="inline-flex">
                 <Button
                   type="submit"
-                  className="h-10 px-4 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                  size="default"
+                  className="h-10 px-4 rounded-full text-xs font-semibold cursor-pointer"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -241,326 +287,471 @@ export default function DemoPage() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#2D4B3A]">
-                SuppSync Demo Workspace
-              </h1>
-              <p className="text-sm text-[#4A5D4D]">
-                Sample athlete protocol: 8 daily supplements, 28-day consistency log, and 3 lab panels.
-              </p>
+          {/* Reference Haven Grid */}
+          <div className="hv-grid">
+            <div className="hv-col">
+              <Card index={0} className="min-h-[190px] flex flex-col justify-between gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="hv-chip text-[#8ef0d6]">Next dose</span>
+                  {nextPendingDose ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleQuickLog(nextPendingDose.id)}
+                      className="cursor-pointer"
+                    >
+                      Log dose
+                    </Button>
+                  ) : (
+                    <span className="text-xs font-semibold text-[#e3fbb0]">All caught up</span>
+                  )}
+                </div>
+                <div>
+                  <div className="hv-title text-2xl">
+                    {nextPendingDose ? nextPendingDose.name : 'All sample doses logged'}
+                  </div>
+                  <div className="hv-label">
+                    {nextPendingDose
+                      ? `${nextPendingDose.dosage} · ${nextPendingDose.timingLabel}`
+                      : 'Tap any toggle below to test undo or reset the sample stack.'}
+                  </div>
+                </div>
+              </Card>
+
+              <div className="hv-split">
+                <div className="hv-col">
+                  <ScenePill
+                    icon={<Sun className="w-5 h-5" aria-hidden="true" />}
+                    title="Morning stack"
+                    subtitle="Routine preview"
+                    playLabel="Log next morning dose"
+                    onPlay={() => {
+                      if (nextPendingDose) handleQuickLog(nextPendingDose.id)
+                      else showToast('All sample doses already logged')
+                    }}
+                  />
+                  <Card index={3} className="min-h-[178px] flex flex-col justify-between gap-4">
+                    <div>
+                      <div className="hv-title">Magnesium glycinate</div>
+                      <div className="hv-label">300 mg · 7:30 PM with dinner</div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-white/82 font-medium">
+                        {magnesiumTaken ? 'Logged' : 'Due'}
+                      </span>
+                      <Toggle
+                        label="Magnesium glycinate taken"
+                        checked={magnesiumTaken}
+                        onChange={(v) => handleToggleDose('demo-magnesium', v)}
+                      />
+                    </div>
+                  </Card>
+                </div>
+
+                <div className="hv-col">
+                  <GradientTile on={omegaTaken} index={4}>
+                    <div className="hv-row">
+                      <span className="hv-chip">Omega-3</span>
+                      <span className="text-sm font-semibold">
+                        {omegaTaken ? 'Taken' : 'Due'}
+                      </span>
+                    </div>
+                    <div>
+                      <div className="hv-title">Omega-3 EPA/DHA</div>
+                      <div className="hv-label mb-3">1000 mg · Morning meal</div>
+                      <Toggle
+                        label="Omega-3 taken"
+                        checked={omegaTaken}
+                        onChange={(v) => handleToggleDose('demo-omega-3', v)}
+                      />
+                    </div>
+                  </GradientTile>
+                  <PillSlider name="Energy" value={energy} onChange={setEnergy} />
+                </div>
+              </div>
             </div>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2D4B3A] hover:text-[#7D2A1B] transition-colors shrink-0"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Back to landing page</span>
-            </Link>
-          </div>
 
-          {/* Live Stat Tiles */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <StatTile
-              label="Today's Adherence"
-              value={`${adherencePct}%`}
-              sublabel={`${takenCount} of ${totalDoses} doses logged`}
-              icon={<CheckCircle2 className="w-4 h-4" />}
-              tone={adherencePct === 100 ? 'teal' : 'default'}
-            />
-            <StatTile
-              label="28-Day Average"
-              value={`${avg28dPct}%`}
-              sublabel="Updates live with today's log"
-              icon={<TrendingUp className="w-4 h-4" />}
-              tone="teal"
-            />
-            <StatTile
-              label="Lab Markers"
-              value={DEMO_BIOMARKERS.length}
-              sublabel="2 in range · 1 below range"
-              icon={<FlaskConical className="w-4 h-4" />}
-            />
-            <StatTile
-              label="Stack Coach"
-              value="Fixture Q&A"
-              sublabel="Instant offline timing checks"
-              icon={<Activity className="w-4 h-4" />}
-            />
-          </div>
-
-          {/* Day Dial + Today's Stack Interactive Checklist */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-5">
+            <div className="hv-col">
               <DayDial
                 slots={dialSlots}
                 activeSlot={activeSlot}
                 onSelectSlot={handleSelectSlot}
                 onQuickLog={handleQuickLog}
               />
-            </div>
 
-            <div className="lg:col-span-7 space-y-6">
-              <SectionCard
-                title="Today's Stack"
-                subtitle={
-                  activeSlot === 'All'
-                    ? 'Tap any supplement to log or undo in local state.'
-                    : `Showing ${activeSlot} window (${visibleDoses.length} items).`
-                }
-                action={
-                  <div className="flex flex-wrap items-center gap-2">
-                    {lastUndoDose && takenMap[lastUndoDose.id] ? (
-                      <button
-                        type="button"
-                        onClick={handleUndoLast}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#445642]/35 bg-[#E4EBE0] px-2.5 py-1 text-[11px] font-semibold text-[#445642] hover:bg-[#EFE2D6] transition-colors cursor-pointer"
-                      >
-                        <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                        <span>Undo {lastUndoDose.name}</span>
-                      </button>
-                    ) : null}
-                    <span className="inline-flex items-center rounded-full bg-[#EFE2D6] border border-[#2D4B3A]/15 px-2.5 py-1 text-xs font-bold text-[#2D4B3A] tabular-nums">
-                      {takenCount}/{totalDoses}
-                    </span>
-                  </div>
-                }
-              >
-                <div className="space-y-4">
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter doses by time slot">
-                    <button
-                      type="button"
-                      onClick={() => setActiveSlot('All')}
-                      aria-pressed={activeSlot === 'All'}
-                      className={cn(
-                        'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer',
-                        activeSlot === 'All'
-                          ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
-                          : 'bg-[#F6F1E5] text-[#2D4B3A] border-[#2D4B3A]/16 hover:bg-[#E4EBE0]'
-                      )}
-                    >
-                      All ({totalDoses})
-                    </button>
-                    {DEMO_SLOT_ORDER.map((slot) => (
-                      <button
-                        key={slot}
-                        type="button"
-                        onClick={() => handleSelectSlot(slot)}
-                        aria-pressed={activeSlot === slot}
-                        className={cn(
-                          'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer',
-                          activeSlot === slot
-                            ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
-                            : 'bg-[#F6F1E5] text-[#2D4B3A] border-[#2D4B3A]/16 hover:bg-[#E4EBE0]'
-                        )}
-                      >
-                        {slot}
-                      </button>
-                    ))}
-                  </div>
+              <PillSlider name="Focus" value={focus} onChange={setFocus} />
 
-                  <div className="space-y-2.5">
-                    {visibleDoses.map((dose) => {
-                      const isTaken = Boolean(takenMap[dose.id])
-                      return (
-                        <button
-                          key={dose.id}
-                          type="button"
-                          onClick={() => handleToggleDose(dose.id)}
-                          aria-pressed={isTaken}
-                          className={cn(
-                            'w-full flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left relative overflow-hidden transition-colors cursor-pointer',
-                            isTaken
-                              ? 'bg-[#EFE2D6]/75 border-[#2D4B3A]/16'
-                              : 'bg-[#F6F1E5] border-[#2D4B3A]/16 hover:border-[#2D4B3A]/35'
-                          )}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="absolute left-0 top-0 bottom-0 w-1"
-                            style={{ backgroundColor: dose.colorHex }}
-                          />
-                          <div className="min-w-0 pl-1.5 space-y-0.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span
-                                className={cn(
-                                  'text-sm font-semibold',
-                                  isTaken ? 'line-through text-[#4A5D4D]' : 'text-[#2D4B3A]'
-                                )}
-                              >
-                                {dose.name}
-                              </span>
-                              <span className="rounded-full bg-[#FCF9F2] border border-[#2D4B3A]/15 px-2 py-0.5 text-[10px] font-semibold text-[#2D4B3A]">
-                                {dose.dosage}
-                              </span>
-                              <span className="rounded-full bg-[#E4EBE0] border border-[#445642]/25 px-2 py-0.5 text-[10px] font-semibold text-[#445642]">
-                                {dose.slot}
-                              </span>
-                            </div>
-                            <p className="text-xs text-[#4A5D4D]">
-                              {dose.timingLabel} · {dose.note}
-                            </p>
-                          </div>
-
-                          <span
-                            className={cn(
-                              'inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold shrink-0 border transition-colors',
-                              isTaken
-                                ? 'bg-[#2D4B3A] border-[#2D4B3A] text-[#F6F1E5]'
-                                : 'bg-[#FFFFFF] border-[rgba(45, 75, 58,0.45)] text-[#2D4B3A]'
-                            )}
-                          >
-                            {isTaken ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 stroke-[3px]" aria-hidden="true" />
-                                <span>Logged</span>
-                              </>
-                            ) : (
-                              <span>Log</span>
-                            )}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              </SectionCard>
-
-              <ConsistencyHeatmap data={heatmapData} />
+              <div className="grid grid-cols-2 gap-3">
+                <StatTile
+                  label="Today's adherence"
+                  value={`${adherencePct}%`}
+                  sublabel={`${takenCount} of ${totalDoses} doses logged`}
+                  icon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+                  tone={adherencePct === 100 ? 'teal' : 'default'}
+                />
+                <StatTile
+                  label="28-day average"
+                  value={`${avg28dPct}%`}
+                  sublabel="Updates live with today"
+                  icon={<TrendingUp className="w-4 h-4" aria-hidden="true" />}
+                  tone="teal"
+                />
+              </div>
             </div>
           </div>
+        </Window>
 
-          {/* Lab Markers Section */}
-          <section aria-labelledby="demo-labs-heading" className="space-y-4 pt-2">
+        {/* Strong Glass Data Window: Checklist, Heatmap, Lab Markers, Stack Coach */}
+        <Window strong className="space-y-8 py-6 sm:py-8">
+          {/* Full Interactive Checklist + Heatmap */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <Card className="lg:col-span-7 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-semibold text-white">Today&apos;s Stack</h2>
+                  <p className="text-xs text-white/80">
+                    {activeSlot === 'All'
+                      ? 'Tap any supplement toggle to log or undo in local state.'
+                      : `Showing ${activeSlot} window (${visibleDoses.length} items).`}
+                  </p>
+                </div>
+                <span className="hv-chip tabular-nums">
+                  {takenCount}/{totalDoses}
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {visibleDoses.map((dose) => {
+                  const isTaken = Boolean(takenMap[dose.id])
+                  return (
+                    <div
+                      key={dose.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/14 bg-white/[0.06] px-4 py-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="size-2 rounded-full shrink-0"
+                            style={{ backgroundColor: dose.colorHex }}
+                          />
+                          <span
+                            className={cn(
+                              'text-sm font-semibold',
+                              isTaken ? 'line-through text-white/65' : 'text-white'
+                            )}
+                          >
+                            {dose.name}
+                          </span>
+                          <span className="rounded-full bg-white/10 border border-white/14 px-2 py-0.5 text-[11px] font-medium text-white/90">
+                            {dose.dosage}
+                          </span>
+                          <span className="rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 px-2 py-0.5 text-[11px] font-medium text-[#7ee8d0]">
+                            {dose.slot}
+                          </span>
+                        </div>
+                        <p className="text-xs text-white/80 pl-4">
+                          {dose.timingLabel} · {dose.note}
+                        </p>
+                      </div>
+
+                      <Toggle
+                        label={`Toggle ${dose.name}`}
+                        checked={isTaken}
+                        onChange={(v) => handleToggleDose(dose.id, v)}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            </Card>
+
+            <Card className="lg:col-span-5 space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-semibold text-white flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
+                    <span>28-Day Consistency</span>
+                  </h2>
+                  <p className="text-xs text-white/80">
+                    Last cell updates live as you log doses today.
+                  </p>
+                </div>
+                <span className="text-xl font-bold text-[#7ee8d0] tabular-nums">
+                  {avg28dPct}%
+                </span>
+              </div>
+
+              <div className="grid grid-cols-7 gap-2" aria-label="28-day consistency grid">
+                {heatmapData.map((day, idx) => {
+                  const isToday = idx === heatmapData.length - 1
+                  const toneClass =
+                    day.percentage === 0
+                      ? 'bg-white/10 border-white/14'
+                      : day.percentage < 50
+                        ? 'bg-[#3cc4b4]/35 border-[#3cc4b4]/50'
+                        : day.percentage < 90
+                          ? 'bg-[#7ee8d0]/60 border-[#7ee8d0]/70'
+                          : 'bg-[#e3fbb0] border-[#e3fbb0]'
+
+                  return (
+                    <div
+                      key={day.date}
+                      title={`${day.date}: ${day.percentage}%`}
+                      className={cn(
+                        'aspect-square rounded-lg border transition-colors',
+                        toneClass,
+                        isToday && 'ring-2 ring-white ring-offset-1 ring-offset-[#2c2f29]'
+                      )}
+                    />
+                  )
+                })}
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-white/80 pt-1">
+                <span>4 weeks ago</span>
+                <span>Today: {adherencePct}%</span>
+              </div>
+            </Card>
+          </div>
+
+          {/* Sample Lab Markers */}
+          <section aria-labelledby="demo-labs-heading" className="space-y-4 pt-6 border-t border-white/14">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
                 <h2
                   id="demo-labs-heading"
-                  className="text-xl font-bold tracking-tight text-[#2D4B3A]"
+                  className="text-xl font-bold tracking-tight text-white flex items-center gap-2"
                 >
-                  Sample Lab Markers &amp; Reference Ranges
+                  <FlaskConical className="w-5 h-5 text-[#7ee8d0]" aria-hidden="true" />
+                  <span>Sample Lab Markers &amp; Reference Ranges</span>
                 </h2>
-                <p className="text-xs sm:text-sm text-[#4A5D4D]">
-                  Switch time scales (W / M / Q / Y / ALL) on each card to inspect trend history.
+                <p className="text-xs sm:text-sm text-white/80">
+                  Track values against printed lab reference bounds and review trends over time.
                 </p>
               </div>
+              <Link
+                href="/disclaimer"
+                className="text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2 shrink-0"
+              >
+                Medical disclaimer
+              </Link>
             </div>
 
             <div
               role="note"
-              className="p-3.5 rounded-2xl bg-[#E4EBE0] border border-[#445642]/25 flex items-start gap-2.5 text-xs text-[#2D4B3A]"
+              className="p-3.5 rounded-2xl bg-white/[0.06] border border-white/16 flex items-start gap-2.5 text-xs text-white/85"
             >
-              <ShieldAlert className="w-4 h-4 text-[#445642] shrink-0 mt-0.5" aria-hidden="true" />
+              <ShieldAlert className="w-4 h-4 text-[#e3fbb0] shrink-0 mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed">
-                <strong className="font-bold">Informational tracking only:</strong> Sample biomarker readings and reference ranges are fixture data for demonstration and not medical advice.
+                <strong className="font-semibold text-white">Informational tracking only:</strong> Sample biomarker readings and reference ranges are fixture data for demonstration and not medical advice.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              {DEMO_BIOMARKERS.map((marker) => (
-                <BiomarkerCard
-                  key={marker.id}
-                  name={marker.name}
-                  history={marker.history}
-                  rangeInfo={marker.rangeInfo}
-                  evaluation={marker.evaluation}
-                  formattedLatestDate={marker.formattedLatestDate}
-                  timeRange={timeRanges[marker.id] ?? 'Y'}
-                  onTimeRangeChange={(scale) =>
-                    setTimeRanges((prev) => ({ ...prev, [marker.id]: scale }))
-                  }
-                />
-              ))}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {DEMO_BIOMARKERS.map((marker) => {
+                const latest = marker.history[0]
+                const prev = marker.history[1]
+                const latestVal = latest?.value ?? 0
+                const prevVal = prev?.value
+                const pctChange =
+                  prevVal && prevVal !== 0
+                    ? Math.round(((latestVal - prevVal) / prevVal) * 100)
+                    : null
+                const min = marker.rangeInfo.min ?? 0
+                const max = marker.rangeInfo.max ?? 100
+                const span = Math.max(1, max - min)
+                const scaleMin = Math.max(0, min - span * 0.4)
+                const scaleMax = max + span * 0.4
+                const totalSpan = Math.max(1, scaleMax - scaleMin)
+                const zoneLeft = Math.max(0, Math.min(100, ((min - scaleMin) / totalSpan) * 100))
+                const zoneWidth = Math.max(8, Math.min(100 - zoneLeft, ((max - min) / totalSpan) * 100))
+                const dotPos = Math.max(4, Math.min(96, ((latestVal - scaleMin) / totalSpan) * 100))
+                const isWarning = marker.evaluation.tone === 'warning'
+
+                return (
+                  <Card key={marker.id} className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-base font-semibold text-white truncate">
+                          {marker.name}
+                        </h3>
+                        <p className="text-xs text-white/80">
+                          Latest draw: {marker.formattedLatestDate}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-xl font-bold text-white tabular-nums">
+                          {latestVal}{' '}
+                          <span className="text-xs font-medium text-white/80">
+                            {marker.rangeInfo.unit}
+                          </span>
+                        </div>
+                        {pctChange !== null ? (
+                          <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#7ee8d0]">
+                            {pctChange === 0 ? (
+                              <Minus className="w-3 h-3" aria-hidden="true" />
+                            ) : pctChange > 0 ? (
+                              <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                            ) : (
+                              <ArrowDownRight className="w-3 h-3" aria-hidden="true" />
+                            )}
+                            {pctChange > 0 ? '+' : ''}
+                            {pctChange}% vs previous
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5 rounded-2xl border border-white/14 bg-white/[0.05] p-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-white/80">Reference range</span>
+                        <span className="font-mono font-semibold text-white">
+                          {marker.rangeInfo.range} {marker.rangeInfo.unit}
+                        </span>
+                      </div>
+                      <div className="relative h-2.5 w-full rounded-full bg-white/12">
+                        <div
+                          className="absolute top-0 bottom-0 rounded-full bg-[#3cc4b4]/45 border border-[#7ee8d0]/60"
+                          style={{ left: `${zoneLeft}%`, width: `${zoneWidth}%` }}
+                        />
+                        <div
+                          className={cn(
+                            'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-3.5 rounded-full border-2 border-[#1b1d19]',
+                            isWarning ? 'bg-[#ffd0ca]' : 'bg-[#e3fbb0]'
+                          )}
+                          style={{ left: `${dotPos}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    {isWarning ? (
+                      <div className="flex items-start gap-2 rounded-2xl border border-[#ffd0ca]/35 bg-[#e56b5e]/18 px-3 py-2 text-xs text-[#ffd0ca]">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>Outside the reference range. Discuss it with a doctor.</span>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-white/80 leading-relaxed">
+                        {marker.rangeInfo.desc}
+                      </p>
+                    )}
+                  </Card>
+                )
+              })}
             </div>
           </section>
 
-          {/* Interactive Stack Coach Panel */}
-          <SectionCard
-            title="Interactive Stack Coach (Local Fixture Mode)"
-            subtitle="Choose a preset prompt or ask about timing, zinc/magnesium spacing, creatine, vitamin D, or sleep overlap."
-            icon={<Brain className="w-4 h-4 text-[#445642]" />}
-            action={
-              <span className="inline-flex items-center rounded-full bg-[#E4EBE0] border border-[#445642]/25 px-2.5 py-1 text-[11px] font-semibold text-[#445642]">
-                Zero AI Network Calls
-              </span>
-            }
-          >
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-2">
-                {DEMO_COACH_QA.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleCoachSubmit(item)}
-                    className="rounded-xl border border-[#445642]/25 bg-[#E4EBE0] hover:bg-[#D5DFCE]/60 px-3 py-1.5 text-xs font-semibold text-[#2D4B3A] transition-colors cursor-pointer"
-                  >
-                    {item.prompt}
-                  </button>
-                ))}
+          {/* Interactive Stack Coach */}
+          <Card className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex size-9 items-center justify-center rounded-full bg-white/10 border border-white/16 text-[#7ee8d0]">
+                  <Brain className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h2 className="text-base font-semibold text-white">
+                    Interactive Stack Coach (Local Fixture Mode)
+                  </h2>
+                  <p className="text-xs text-white/80">
+                    Choose a preset prompt or ask about timing, zinc/magnesium spacing, creatine, or sleep overlap.
+                  </p>
+                </div>
               </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <Link
+                  href="/disclaimer"
+                  className="text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2"
+                >
+                  Medical disclaimer
+                </Link>
+                <span className="hv-chip text-[#8ef0d6]">Zero AI network calls</span>
+              </div>
+            </div>
 
-              <div className="rounded-2xl border border-[#2D4B3A]/14 bg-[#F6F1E5] p-4 space-y-3 max-h-72 overflow-y-auto">
-                {coachMessages.map((msg) => (
-                  <div
-                    key={msg.id}
+            <div className="flex flex-wrap gap-2">
+              {DEMO_COACH_QA.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleCoachSubmit(item)}
+                  className="rounded-full border border-white/18 bg-white/10 hover:bg-white/18 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer"
+                >
+                  {item.prompt}
+                </button>
+              ))}
+            </div>
+
+            <div className="rounded-2xl border border-white/14 bg-white/[0.05] p-4 space-y-3 max-h-72 overflow-y-auto">
+              {coachMessages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={cn(
+                    'p-3.5 rounded-2xl max-w-[90%] text-xs leading-relaxed',
+                    msg.sender === 'user'
+                      ? 'bg-white text-[#1b1d19] ml-auto font-medium'
+                      : 'bg-white/[0.08] border border-white/14 text-white mr-auto'
+                  )}
+                >
+                  <p
                     className={cn(
-                      'p-3.5 rounded-2xl max-w-[90%] text-xs leading-relaxed',
-                      msg.sender === 'user'
-                        ? 'bg-[#2D4B3A] text-[#F6F1E5] ml-auto'
-                        : 'bg-[#FCF9F2] border border-[#2D4B3A]/16 text-[#2D4B3A] mr-auto'
+                      'font-semibold text-[11px] mb-1 flex items-center gap-1',
+                      msg.sender === 'user' ? 'text-[#1d3a35]' : 'text-[#7ee8d0]'
                     )}
                   >
-                    <p
-                      className={cn(
-                        'font-bold text-[10px] uppercase tracking-wider mb-1 flex items-center gap-1',
-                        msg.sender === 'user' ? 'text-[#D5DFCE]' : 'text-[#4A5D4D]'
-                      )}
-                    >
-                      {msg.sender === 'coach' && (
-                        <Sparkles className="w-3 h-3 text-[#445642]" aria-hidden="true" />
-                      )}
-                      <span>{msg.sender === 'user' ? 'You' : 'Stack Coach'}</span>
-                      {msg.badge ? <span>· {msg.badge}</span> : null}
-                    </p>
-                    <p>{msg.text}</p>
-                  </div>
-                ))}
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  handleCoachSubmit()
-                }}
-                className="flex flex-col sm:flex-row gap-2"
-              >
-                <label htmlFor="demo-coach-input" className="sr-only">
-                  Ask demo Stack Coach a question
-                </label>
-                <input
-                  id="demo-coach-input"
-                  name="demoCoachQuestion"
-                  type="text"
-                  value={coachInput}
-                  onChange={(e) => setCoachInput(e.target.value)}
-                  placeholder="Ask about Zinc & Magnesium, Vitamin D3, Creatine, or Evening stack..."
-                  className="flex-1 min-w-0 h-11 rounded-xl border border-[rgba(45, 75, 58,0.55)] bg-[#FFFFFF] px-3.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:border-[#9A3422]"
-                />
-                <Button
-                  type="submit"
-                  disabled={!coachInput.trim()}
-                  className="h-11 px-5 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Ask Fixture Coach</span>
-                </Button>
-              </form>
+                    {msg.sender === 'coach' && (
+                      <Sparkles className="w-3 h-3" aria-hidden="true" />
+                    )}
+                    <span>{msg.sender === 'user' ? 'You' : 'Stack Coach'}</span>
+                    {msg.badge ? <span>· {msg.badge}</span> : null}
+                  </p>
+                  <p>{msg.text}</p>
+                </div>
+              ))}
             </div>
-          </SectionCard>
-        </PageContainer>
-      </main>
 
-      <Footer />
-    </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                handleCoachSubmit()
+              }}
+              className="flex flex-col sm:flex-row gap-2"
+            >
+              <label htmlFor="demo-coach-input" className="sr-only">
+                Ask demo Stack Coach a question
+              </label>
+              <Input
+                id="demo-coach-input"
+                name="demoCoachQuestion"
+                type="text"
+                value={coachInput}
+                onChange={(e) => setCoachInput(e.target.value)}
+                placeholder="Ask about Zinc & Magnesium, Vitamin D3, Creatine, or Evening stack..."
+                className="flex-1 min-w-0 h-11"
+              />
+              <Button
+                type="submit"
+                disabled={!coachInput.trim()}
+                className="h-11 px-5 text-xs font-semibold cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Ask Fixture Coach</span>
+              </Button>
+            </form>
+
+            <div className="pt-2 flex justify-end">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Back to landing page</span>
+              </Link>
+            </div>
+          </Card>
+        </Window>
+
+        <Footer />
+      </div>
+    </HavenShell>
   )
 }

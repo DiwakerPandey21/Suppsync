@@ -15,12 +15,15 @@ interface Particle {
     isCircle: boolean
 }
 
-const COLORS = ['#2D4B3A', '#9A3422', '#C79672', '#D5DFCE', '#E4EBE0', '#445642']
+const COLORS = ['#e3fbb0', '#8ef0d6', '#7ee8d0', '#3cc4b4', '#ffffff', '#9fb8ad']
 
 export function ConfettiBurst({ trigger }: { trigger: boolean }) {
     const [particles, setParticles] = useState<Particle[]>([])
 
     const createParticles = useCallback(() => {
+        if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return
+        }
         const newParticles: Particle[] = []
         for (let i = 0; i < 50; i++) {
             newParticles.push({
@@ -70,7 +73,7 @@ export function ConfettiBurst({ trigger }: { trigger: boolean }) {
     if (particles.length === 0) return null
 
     return (
-        <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
+        <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden" aria-hidden="true">
             {particles.map(p => (
                 <div
                     key={p.id}

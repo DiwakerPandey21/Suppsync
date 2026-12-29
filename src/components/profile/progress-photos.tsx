@@ -2,7 +2,10 @@
 
 import { useState, useRef } from 'react'
 import { Camera, Image as ImageIcon, Trash2 } from 'lucide-react'
-import { GlassCard } from '@/components/dashboard/glass-card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { EmptyState } from '@/components/ui/empty-state'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 
 type ProgressPhoto = {
     id: string
@@ -26,19 +29,23 @@ function readStoredPhotos(): ProgressPhoto[] {
 }
 
 export function ProgressPhotos() {
+    const { showToast } = useHavenShell()
     const [photos, setPhotos] = useState<ProgressPhoto[]>(readStoredPhotos)
     const [isCapturing, setIsCapturing] = useState(false)
     const [label, setLabel] = useState('')
     const [storageError, setStorageError] = useState<string | null>(null)
     const fileRef = useRef<HTMLInputElement>(null)
 
-    const savePhotos = (updated: ProgressPhoto[]) => {
+    const savePhotos = (updated: ProgressPhoto[], toastMsg?: string) => {
         setStorageError(null)
         try {
             localStorage.setItem('suppsync-progress-photos', JSON.stringify(updated))
             setPhotos(updated)
+            if (toastMsg) showToast(toastMsg)
         } catch {
-            setStorageError('Browser storage quota exceeded. Remove an older photo before adding a new one.')
+            setStorageError(
+                'Browser storage quota exceeded. Remove an older photo before adding a new one.'
+            )
         }
     }
 
@@ -62,45 +69,56 @@ export function ProgressPhotos() {
                     }),
                 created_at: new Date().toISOString(),
             }
-            savePhotos([newPhoto, ...photos])
+            savePhotos([newPhoto, ...photos], 'Progress photo saved')
             setIsCapturing(false)
             setLabel('')
         }
         reader.readAsDataURL(file)
+        e.target.value = ''
     }
 
     const deletePhoto = (id: string) => {
-        savePhotos(photos.filter((p) => p.id !== id))
+        savePhotos(
+            photos.filter((p) => p.id !== id),
+            'Progress photo removed'
+        )
     }
 
     return (
-        <div className="space-y-3">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                    <Camera className="w-4 h-4 text-[#7D2A1B]" />
-                    <p className="text-sm font-semibold text-[#2D4B3A]">Progress Photos</p>
+        <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                    <Camera className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
+                    <h3 className="text-[17.5px] font-semibold tracking-tight text-white">
+                        Progress Photos
+                    </h3>
                 </div>
-                <button
-                    onClick={() => setIsCapturing(!isCapturing)}
-                    className="bg-[#D5DFCE]/60 hover:bg-[#D5DFCE] text-[#1A2E23] border border-[#2D4B3A]/20 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setIsCapturing((prev) => !prev)}
                 >
-                    + Add Photo
-                </button>
+                    {isCapturing ? 'Cancel' : '+ Add photo'}
+                </Button>
             </div>
 
             {storageError && (
-                <p className="text-xs text-[#7D2A1B] bg-[#9A3422]/10 border border-[#9A3422]/30 rounded-xl p-2.5 font-medium">
+                <div
+                    role="alert"
+                    className="rounded-[20px] border border-[#ffd0ca]/35 bg-[#e56b5e]/16 px-3.5 py-2.5 text-xs font-medium text-[#ffd0ca]"
+                >
                     {storageError}
-                </p>
+                </div>
             )}
 
             {isCapturing && (
-                <GlassCard gradient="rose">
-                    <input
+                <div className="rounded-[24px] border border-white/16 bg-white/[0.06] p-4 space-y-3">
+                    <Input
                         value={label}
                         onChange={(e) => setLabel(e.target.value)}
                         placeholder="Label (e.g. Week 4 Front)"
-                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-lg px-3 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40 mb-2"
+                        aria-label="Progress photo label"
                     />
                     <input
                         ref={fileRef}
@@ -110,15 +128,20 @@ export function ProgressPhotos() {
                         onChange={handleFile}
                         className="hidden"
                     />
-                    <div className="grid grid-cols-2 gap-2">
-                        <button
+                    <div className="grid grid-cols-2 gap-2.5">
+                        <Button
+                            type="button"
+                            variant="mint"
+                            size="sm"
                             onClick={() => fileRef.current?.click()}
-                            className="flex items-center justify-center space-x-1 bg-[#9A3422] hover:bg-[#7D2A1B] text-white rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer"
                         >
-                            <Camera className="w-3.5 h-3.5" />
+                            <Camera className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Camera</span>
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={() => {
                                 if (fileRef.current) {
                                     fileRef.current.removeAttribute('capture')
@@ -126,32 +149,51 @@ export function ProgressPhotos() {
                                     fileRef.current.setAttribute('capture', 'environment')
                                 }
                             }}
-                            className="flex items-center justify-center space-x-1 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer"
                         >
-                            <ImageIcon className="w-3.5 h-3.5" />
+                            <ImageIcon className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Gallery</span>
-                        </button>
+                        </Button>
                     </div>
-                </GlassCard>
+                </div>
             )}
 
             {photos.length === 0 ? (
-                <div className="text-center py-6">
-                    <Camera className="w-8 h-8 text-[#4A5D4D] mx-auto mb-2" />
-                    <p className="text-xs text-[#4A5D4D]">Save local progress photos here.</p>
-                </div>
+                <EmptyState
+                    icon={<Camera className="w-5 h-5" />}
+                    title="No progress photos yet"
+                    description="Save local check-in photos in this browser to compare changes over time."
+                    className="py-7"
+                    action={
+                        !isCapturing ? (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setIsCapturing(true)}
+                            >
+                                Add first photo
+                            </Button>
+                        ) : undefined
+                    }
+                />
             ) : (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-3">
                     {photos.map((photo) => (
                         <div
                             key={photo.id}
-                            className="relative group rounded-xl overflow-hidden border border-[#2D4B3A]/15"
+                            className="relative group rounded-[22px] overflow-hidden border border-white/14 bg-white/[0.06]"
                         >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={photo.url} alt={photo.label} className="w-full h-32 object-cover" />
-                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1A2E23]/90 to-transparent p-2">
-                                <p className="text-[11px] text-[#F6F1E5] font-semibold">{photo.label}</p>
-                                <p className="text-[10px] text-[#D5DFCE]">
+                            <img
+                                src={photo.url}
+                                alt={photo.label}
+                                className="w-full h-32 object-cover"
+                            />
+                            <div className="inset-x-0 bottom-0 bg-[#1b1d19]/85 border-t border-white/12 px-2.5 py-2">
+                                <p className="text-xs text-white font-semibold truncate">
+                                    {photo.label}
+                                </p>
+                                <p className="text-[11px] text-white/75">
                                     {new Date(photo.created_at).toLocaleDateString('en-US', {
                                         month: 'short',
                                         day: 'numeric',
@@ -159,11 +201,12 @@ export function ProgressPhotos() {
                                 </p>
                             </div>
                             <button
+                                type="button"
                                 onClick={() => deletePhoto(photo.id)}
-                                className="absolute top-1.5 right-1.5 bg-[#1A2E23]/85 p-1.5 rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+                                className="absolute top-2 right-2 bg-[#1b1d19]/85 hover:bg-[#e56b5e] text-white hover:text-[#1b1d19] border border-white/20 p-1.5 rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
                                 aria-label={`Delete ${photo.label}`}
                             >
-                                <Trash2 className="w-3 h-3 text-[#E4EBE0]" />
+                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                         </div>
                     ))}

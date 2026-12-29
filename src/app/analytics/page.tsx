@@ -14,7 +14,6 @@ import {
     Flame,
     Pill,
     FlaskConical,
-    Loader2,
 } from 'lucide-react'
 import {
     LineChart,
@@ -28,6 +27,15 @@ import {
     AreaChart,
 } from 'recharts'
 import Link from 'next/link'
+import { Window } from '@/components/haven/haven-controls'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
+import { PageHeader } from '@/components/ui/page-header'
+import { SectionCard } from '@/components/ui/section-card'
+import { StatTile } from '@/components/ui/stat-tile'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
+import { Button } from '@/components/ui/button'
+import { computeCurrentStreak, getLocalDateString } from '@/lib/stats-helpers'
 import { cn } from '@/lib/utils'
 
 type DayData = {
@@ -81,40 +89,44 @@ function ChartTooltip({
 }) {
     if (!active || !payload?.length) return null
     return (
-        <div className="bg-[#FCF9F2] border border-[#2D4B3A]/20 rounded-xl p-3 text-xs shadow-lg shadow-[#2D4B3A]/10 space-y-1">
-            <p className="text-[#4A5D4D] font-semibold border-b border-[#2D4B3A]/12 pb-1 mb-1">{label}</p>
-            {payload.map((p, idx) => {
-                const valueColor = p.color === '#925C37' ? '#7D2A1B' : (p.color || '#2D4B3A')
-                return (
-                    <div key={p.name ?? idx} className="flex justify-between items-center space-x-3">
-                        <span className="flex items-center space-x-1.5">
-                            <span
-                                className="w-2 h-2 rounded-full"
-                                style={{ backgroundColor: p.color || '#2D4B3A' }}
-                            />
-                            <span className="text-[#2D4B3A] font-medium">{p.name}:</span>
-                        </span>
-                        <span className="font-bold text-[#2D4B3A]" style={{ color: valueColor }}>
-                            {p.value ?? '—'}
-                            {p.name === 'Adherence' ? '%' : '/10'}
-                        </span>
-                    </div>
-                )
-            })}
+        <div className="bg-[#2c2f29]/95 border border-white/22 rounded-2xl p-3 text-xs shadow-lg space-y-1 text-white">
+            <p className="text-white/80 font-semibold border-b border-white/14 pb-1 mb-1">{label}</p>
+            {payload.map((p, idx) => (
+                <div key={p.name ?? idx} className="flex justify-between items-center space-x-3">
+                    <span className="flex items-center space-x-1.5">
+                        <span
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: p.color || '#7ee8d0' }}
+                        />
+                        <span className="text-white/90 font-medium">{p.name}:</span>
+                    </span>
+                    <span
+                        className="font-bold tabular-nums"
+                        style={{ color: p.color || '#e3fbb0' }}
+                    >
+                        {p.value ?? '—'}
+                        {p.name === 'Adherence' ? '%' : '/10'}
+                    </span>
+                </div>
+            ))}
         </div>
     )
 }
 
 export default function AnalyticsPage() {
     const [supabase] = useState(() => createClient())
+    const { showToast } = useHavenShell()
     const [mounted, setMounted] = useState(false)
     const [data, setData] = useState<DayData[]>([])
     const [supplements, setSupplements] = useState<SupplementRow[]>([])
     const [biomarkers, setBiomarkers] = useState<BiomarkerRow[]>([])
-    const [streak, setStreak] = useState<{ current: number; longest: number }>({ current: 0, longest: 0 })
+    const [streak, setStreak] = useState<{ current: number; longest: number }>({
+        current: 0,
+        longest: 0,
+    })
     const [selectedDays, setSelectedDays] = useState<number>(30)
     const [isLoading, setIsLoading] = useState(true)
-    const [exportNotice, setExportNotice] = useState<string | null>(null)
+    const [loadError, setLoadError] = useState<string | null>(null)
 
     useEffect(() => {
         setMounted(true)
@@ -122,22 +134,35 @@ export default function AnalyticsPage() {
 
     const fetchData = useCallback(async () => {
         setIsLoading(true)
+        setLoadError(null)
         try {
             const {
                 data: { user },
             } = await supabase.auth.getUser()
             if (!user) return
 
-            const startDate = new Date()
-            startDate.setDate(startDate.getDate() - selectedDays)
-            const startStr = startDate.toLocaleDateString('en-CA')
+            const today = new Date()
+            const todayStr = getLocalDateString(today)
+            const startDate = new Date(
+                today.getFullYear(),
+                today.getMonth(),
+                today.getDate() - selectedDays
+            )
+            const startStr = getLocalDateString(startDate)
+
+            const streakStartDate = new Date(
+                today.getFullYear(),
+                today.getMonth(),
+                today.getDate() - Math.max(selectedDays, 60)
+            )
+            const streakStartStr = getLocalDateString(streakStartDate)
 
             const [logsRes, scoresRes, suppsRes, bioRes, profileRes] = await Promise.all([
                 supabase
                     .from('logs')
                     .select('log_date, status')
                     .eq('user_id', user.id)
-                    .gte('log_date', startStr),
+                    .gte('log_date', streakStartStr),
                 supabase
                     .from('subjective_scores')
                     .select('record_date, energy_score, focus_score, sleep_score')
@@ -155,15 +180,19 @@ export default function AnalyticsPage() {
                     .order('record_date', { ascending: false }),
                 supabase
                     .from('profiles')
-                    .select('current_streak, longest_streak')
+                    .select('longest_streak')
                     .eq('id', user.id)
                     .maybeSingle(),
             ])
 
+            if (logsRes.error) {
+                setLoadError('Unable to load analytics data. Please try again.')
+                return
+            }
+
             const dayMap = new Map<string, DayData>()
-            const end = new Date()
-            for (let d = new Date(startDate); d <= end; d.setDate(d.getDate() + 1)) {
-                const dateStr = d.toLocaleDateString('en-CA')
+            for (let d = new Date(startDate); d <= today; d.setDate(d.getDate() + 1)) {
+                const dateStr = getLocalDateString(d)
                 dayMap.set(dateStr, {
                     date: dateStr,
                     adherence: 0,
@@ -175,8 +204,10 @@ export default function AnalyticsPage() {
                 })
             }
 
+            const takenDates: string[] = []
             logsRes.data?.forEach((l) => {
                 if (!l?.log_date) return
+                if (l.status === 'taken') takenDates.push(l.log_date)
                 const day = dayMap.get(l.log_date)
                 if (!day) return
                 day.total += 1
@@ -191,24 +222,35 @@ export default function AnalyticsPage() {
                 if (!s?.record_date) return
                 const day = dayMap.get(s.record_date)
                 if (!day) return
-                const e = s.energy_score !== null && s.energy_score !== undefined ? Number(s.energy_score) : null
-                const f = s.focus_score !== null && s.focus_score !== undefined ? Number(s.focus_score) : null
-                const sl = s.sleep_score !== null && s.sleep_score !== undefined ? Number(s.sleep_score) : null
+                const e =
+                    s.energy_score !== null && s.energy_score !== undefined
+                        ? Number(s.energy_score)
+                        : null
+                const f =
+                    s.focus_score !== null && s.focus_score !== undefined
+                        ? Number(s.focus_score)
+                        : null
+                const sl =
+                    s.sleep_score !== null && s.sleep_score !== undefined
+                        ? Number(s.sleep_score)
+                        : null
                 day.energy = e !== null && Number.isFinite(e) ? e : null
                 day.focus = f !== null && Number.isFinite(f) ? f : null
                 day.sleep = sl !== null && Number.isFinite(sl) ? sl : null
             })
 
             const sorted = Array.from(dayMap.values()).sort((a, b) => a.date.localeCompare(b.date))
+            const computedCurrentStreak = computeCurrentStreak(takenDates, todayStr)
             setData(sorted)
             setSupplements((suppsRes.data as SupplementRow[]) || [])
             setBiomarkers((bioRes.data as BiomarkerRow[]) || [])
             setStreak({
-                current: profileRes.data?.current_streak || 0,
-                longest: profileRes.data?.longest_streak || 0,
+                current: computedCurrentStreak,
+                longest: Math.max(computedCurrentStreak, profileRes.data?.longest_streak || 0),
             })
         } catch (err) {
             console.error('Failed to load analytics:', err)
+            setLoadError('Failed to load analytics.')
         } finally {
             setIsLoading(false)
         }
@@ -258,12 +300,12 @@ export default function AnalyticsPage() {
 
     const handleExportCsv = () => {
         if (!stats.hasLogs && !stats.hasScores && biomarkers.length === 0) {
-            setExportNotice('No logged data available to export for this range yet.')
-            setTimeout(() => setExportNotice(null), 4000)
+            showToast('No logged data available to export')
             return
         }
 
-        const header = 'date,taken_doses,scheduled_doses,adherence_pct,energy_score,focus_score,sleep_score'
+        const header =
+            'date,taken_doses,scheduled_doses,adherence_pct,energy_score,focus_score,sleep_score'
         const rows = data
             .filter((d) => d.total > 0 || d.energy !== null || d.focus !== null || d.sleep !== null)
             .map((d) =>
@@ -288,8 +330,7 @@ export default function AnalyticsPage() {
         a.click()
         document.body.removeChild(a)
         URL.revokeObjectURL(url)
-        setExportNotice(`Exported ${rows.length} daily records to CSV.`)
-        setTimeout(() => setExportNotice(null), 4000)
+        showToast(`Exported ${rows.length} daily records`)
     }
 
     const scoreChartData = useMemo(
@@ -298,40 +339,37 @@ export default function AnalyticsPage() {
     )
 
     return (
-        <div className="min-h-screen text-[#2D4B3A] pb-32 max-w-6xl mx-auto w-full">
-            <div className="space-y-8 pt-6">
-                {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#2D4B3A]/14 pb-5">
-                    <div className="flex items-center space-x-3">
-                        <Link
-                            href="/dashboard"
-                            aria-label="Back to Dashboard"
-                            className="p-2.5 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/16 text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#E4EBE0] transition-colors"
-                        >
-                            <ArrowLeft className="w-4 h-4" />
-                        </Link>
-                        <div>
-                            <div className="flex items-center space-x-2">
-                                <Activity className="w-5 h-5 text-[#445642]" />
-                                <h1 className="text-2xl font-bold text-[#2D4B3A] tracking-tight">Analytics</h1>
-                            </div>
-                            <p className="text-xs text-[#4A5D4D] mt-0.5">
-                                Adherence, subjective check-ins, and lab trends from your logged history.
-                            </p>
-                        </div>
-                    </div>
-
+        <Window strong className="space-y-6">
+            <PageHeader
+                eyebrow={
+                    <Link
+                        href="/dashboard"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/78 hover:text-[#e3fbb0] transition-colors"
+                    >
+                        <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Back to Dashboard</span>
+                    </Link>
+                }
+                title={
+                    <span className="inline-flex items-center gap-2.5">
+                        <Activity className="w-6 h-6 text-[#7ee8d0]" aria-hidden="true" />
+                        <span>Analytics</span>
+                    </span>
+                }
+                subtitle="Adherence, subjective check-ins, and lab trends from your logged history."
+                actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex flex-wrap items-center bg-[#FCF9F2] p-1 rounded-xl border border-[#2D4B3A]/16">
+                        <div className="flex flex-wrap items-center bg-white/10 p-1 rounded-full border border-white/16">
                             {TIMELINE_OPTIONS.map((opt) => (
                                 <button
                                     key={opt.days}
+                                    type="button"
                                     onClick={() => setSelectedDays(opt.days)}
                                     className={cn(
-                                        'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
+                                        'px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer',
                                         selectedDays === opt.days
-                                            ? 'bg-[#2D4B3A] text-[#F6F1E5]'
-                                            : 'text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#E4EBE0]/70'
+                                            ? 'bg-white text-[#1b1d19]'
+                                            : 'text-white/82 hover:text-white'
                                     )}
                                 >
                                     {opt.label}
@@ -339,328 +377,325 @@ export default function AnalyticsPage() {
                             ))}
                         </div>
 
-                        <button
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={handleExportCsv}
-                            className="px-4 py-2 rounded-xl bg-[#FCF9F2] hover:bg-[#E4EBE0] border border-[#2D4B3A]/20 text-[#2D4B3A] font-semibold text-xs transition-colors flex items-center space-x-2 cursor-pointer"
+                            className="rounded-full text-xs"
                         >
                             <Download className="w-4 h-4" />
                             <span>Export CSV</span>
-                        </button>
+                        </Button>
                     </div>
-                </div>
+                }
+            />
 
-                {exportNotice && (
-                    <div className="p-3 rounded-xl bg-[#E4EBE0] border border-[#445642]/25 text-xs font-medium text-[#445642] flex items-center justify-between">
-                        <span>{exportNotice}</span>
+            {isLoading ? (
+                <LoadingSkeleton rows={4} />
+            ) : loadError ? (
+                <ErrorState message={loadError} onRetry={fetchData} />
+            ) : (
+                <>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                        <StatTile
+                            label="Adherence"
+                            value={stats.adherencePct !== null ? `${stats.adherencePct}%` : '—'}
+                            sublabel={
+                                stats.totalDoses > 0
+                                    ? `${stats.totalTaken}/${stats.totalDoses} doses`
+                                    : 'No logs yet'
+                            }
+                            icon={<CheckCircle2 className="w-4 h-4" />}
+                            tone="teal"
+                        />
+                        <StatTile
+                            label="Streak"
+                            value={`${streak.current} ${streak.current === 1 ? 'Day' : 'Days'}`}
+                            sublabel={`Best: ${streak.longest}d`}
+                            icon={<Flame className="w-4 h-4" />}
+                            tone="ember"
+                        />
+                        <StatTile
+                            label="Avg Energy"
+                            value={stats.avgEnergy ? `${stats.avgEnergy}/10` : '—'}
+                            sublabel="Check-in average"
+                            icon={<Zap className="w-4 h-4" />}
+                        />
+                        <StatTile
+                            label="Avg Focus"
+                            value={stats.avgFocus ? `${stats.avgFocus}/10` : '—'}
+                            sublabel="Check-in average"
+                            icon={<Brain className="w-4 h-4" />}
+                        />
+                        <StatTile
+                            label="Avg Sleep"
+                            value={stats.avgSleep ? `${stats.avgSleep}/10` : '—'}
+                            sublabel="Check-in average"
+                            icon={<Moon className="w-4 h-4" />}
+                        />
+                        <StatTile
+                            label="Active Stack"
+                            value={supplements.length}
+                            sublabel={`${latestBiomarkers.length} biomarkers`}
+                            icon={<Pill className="w-4 h-4" />}
+                        />
                     </div>
-                )}
 
-                {isLoading ? (
-                    <div className="flex items-center justify-center py-24">
-                        <Loader2 className="w-6 h-6 animate-spin text-[#2D4B3A]" />
-                    </div>
-                ) : (
-                    <>
-                        {/* KPI Strip */}
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-[#445642]" />
-                                    <span>Adherence</span>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <SectionCard
+                            title="Daily Adherence"
+                            icon={<TrendingUp className="w-4 h-4" />}
+                            action={
+                                <span className="text-xs font-semibold text-[#7ee8d0] tabular-nums">
+                                    {stats.adherencePct !== null ? `${stats.adherencePct}% mean` : 'No data'}
                                 </span>
-                                <span className="text-2xl font-bold text-[#2D4B3A] block">
-                                    {stats.adherencePct !== null ? `${stats.adherencePct}%` : '—'}
-                                </span>
-                                <span className="text-[11px] text-[#4A5D4D] block">
-                                    {stats.totalDoses > 0 ? `${stats.totalTaken}/${stats.totalDoses} doses` : 'No logs yet'}
-                                </span>
-                            </div>
-
-                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
-                                    <Flame className="w-3.5 h-3.5 text-[#925C37]" />
-                                    <span>Streak</span>
-                                </span>
-                                <span className="text-2xl font-bold text-[#2D4B3A] block">
-                                    {streak.current} {streak.current === 1 ? 'Day' : 'Days'}
-                                </span>
-                                <span className="text-[11px] text-[#4A5D4D] block">
-                                    Best: {streak.longest}d
-                                </span>
-                            </div>
-
-                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
-                                    <Zap className="w-3.5 h-3.5 text-[#925C37]" />
-                                    <span>Avg Energy</span>
-                                </span>
-                                <span className="text-2xl font-bold text-[#2D4B3A] block">
-                                    {stats.avgEnergy ? `${stats.avgEnergy}/10` : '—'}
-                                </span>
-                                <span className="text-[11px] text-[#4A5D4D] block">Check-in average</span>
-                            </div>
-
-                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
-                                    <Brain className="w-3.5 h-3.5 text-[#2D4B3A]" />
-                                    <span>Avg Focus</span>
-                                </span>
-                                <span className="text-2xl font-bold text-[#2D4B3A] block">
-                                    {stats.avgFocus ? `${stats.avgFocus}/10` : '—'}
-                                </span>
-                                <span className="text-[11px] text-[#4A5D4D] block">Check-in average</span>
-                            </div>
-
-                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
-                                    <Moon className="w-3.5 h-3.5 text-[#445642]" />
-                                    <span>Avg Sleep</span>
-                                </span>
-                                <span className="text-2xl font-bold text-[#2D4B3A] block">
-                                    {stats.avgSleep ? `${stats.avgSleep}/10` : '—'}
-                                </span>
-                                <span className="text-[11px] text-[#4A5D4D] block">Check-in average</span>
-                            </div>
-
-                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
-                                    <Pill className="w-3.5 h-3.5 text-[#7D2A1B]" />
-                                    <span>Active Stack</span>
-                                </span>
-                                <span className="text-2xl font-bold text-[#2D4B3A] block">{supplements.length}</span>
-                                <span className="text-[11px] text-[#4A5D4D] block">
-                                    {latestBiomarkers.length} biomarkers
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* Charts */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            {/* Adherence Chart */}
-                            <div className="p-6 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-4 min-w-0">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center space-x-2">
-                                        <TrendingUp className="w-4 h-4 text-[#445642]" />
-                                        <h2 className="text-sm font-semibold text-[#2D4B3A]">Daily Adherence</h2>
-                                    </div>
-                                    <span className="text-xs font-semibold text-[#445642]">
-                                        {stats.adherencePct !== null ? `${stats.adherencePct}% mean` : 'No data'}
-                                    </span>
+                            }
+                        >
+                            {!stats.hasLogs ? (
+                                <EmptyState
+                                    icon={<TrendingUp className="w-5 h-5" />}
+                                    title="No supplement logs in this period"
+                                    description="Mark doses as taken on your dashboard to build adherence history."
+                                    action={
+                                        <Button asChild size="sm">
+                                            <Link href="/dashboard">Go to Dashboard</Link>
+                                        </Button>
+                                    }
+                                />
+                            ) : (
+                                <div className="h-[260px] w-full min-w-0">
+                                    {mounted && (
+                                        <ResponsiveContainer width="100%" height={260} minWidth={0}>
+                                            <AreaChart data={data}>
+                                                <defs>
+                                                    <linearGradient
+                                                        id="havenAdherenceGrad"
+                                                        x1="0"
+                                                        y1="0"
+                                                        x2="0"
+                                                        y2="1"
+                                                    >
+                                                        <stop offset="5%" stopColor="#3cc4b4" stopOpacity={0.38} />
+                                                        <stop offset="95%" stopColor="#3cc4b4" stopOpacity={0.02} />
+                                                    </linearGradient>
+                                                </defs>
+                                                <CartesianGrid
+                                                    stroke="rgba(255, 255, 255, 0.10)"
+                                                    strokeDasharray="3 3"
+                                                    vertical={false}
+                                                />
+                                                <XAxis
+                                                    dataKey="date"
+                                                    tick={{ fontSize: 10, fill: 'rgba(255, 255, 255, 0.78)' }}
+                                                    tickLine={false}
+                                                    axisLine={false}
+                                                    tickFormatter={(d: string) => d.slice(5)}
+                                                />
+                                                <YAxis
+                                                    domain={[0, 100]}
+                                                    tick={{ fontSize: 10, fill: 'rgba(255, 255, 255, 0.78)' }}
+                                                    tickLine={false}
+                                                    axisLine={false}
+                                                />
+                                                <Tooltip content={<ChartTooltip />} />
+                                                <Area
+                                                    type="monotone"
+                                                    dataKey="adherence"
+                                                    stroke="#7ee8d0"
+                                                    fill="url(#havenAdherenceGrad)"
+                                                    strokeWidth={2.25}
+                                                    name="Adherence"
+                                                />
+                                            </AreaChart>
+                                        </ResponsiveContainer>
+                                    )}
                                 </div>
+                            )}
+                        </SectionCard>
 
-                                {!stats.hasLogs ? (
-                                    <div className="h-[260px] flex flex-col items-center justify-center text-center space-y-2 border border-dashed border-[#2D4B3A]/20 rounded-xl p-6 bg-[#F6F1E5]/60">
-                                        <p className="text-sm text-[#2D4B3A] font-semibold">No supplement logs in this period</p>
-                                        <p className="text-xs text-[#4A5D4D]">
-                                            Mark doses as taken on your dashboard to build adherence history.
-                                        </p>
-                                        <Link
-                                            href="/dashboard"
-                                            className="mt-2 px-3.5 py-1.5 rounded-lg bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold transition-colors"
+                        <SectionCard
+                            title="Subjective Check-ins"
+                            icon={<Activity className="w-4 h-4" />}
+                            action={
+                                <div className="flex items-center space-x-3 text-xs font-semibold">
+                                    <span className="text-[#e3fbb0]">Energy</span>
+                                    <span className="text-[#7ee8d0]">Focus</span>
+                                    <span className="text-white">Sleep</span>
+                                </div>
+                            }
+                        >
+                            {!stats.hasScores ? (
+                                <EmptyState
+                                    icon={<Activity className="w-5 h-5" />}
+                                    title="No check-ins recorded yet"
+                                    description="Log daily energy, focus, and sleep scores on the dashboard to see trends."
+                                    action={
+                                        <Button asChild size="sm">
+                                            <Link href="/dashboard">Log check-in</Link>
+                                        </Button>
+                                    }
+                                />
+                            ) : (
+                                <div className="h-[260px] w-full min-w-0">
+                                    {mounted && (
+                                        <ResponsiveContainer width="100%" height={260} minWidth={0}>
+                                            <LineChart data={scoreChartData}>
+                                                <CartesianGrid
+                                                    stroke="rgba(255, 255, 255, 0.10)"
+                                                    strokeDasharray="3 3"
+                                                    vertical={false}
+                                                />
+                                                <XAxis
+                                                    dataKey="date"
+                                                    tick={{ fontSize: 10, fill: 'rgba(255, 255, 255, 0.78)' }}
+                                                    tickLine={false}
+                                                    axisLine={false}
+                                                    tickFormatter={(d: string) => d.slice(5)}
+                                                />
+                                                <YAxis
+                                                    domain={[0, 10]}
+                                                    tick={{ fontSize: 10, fill: 'rgba(255, 255, 255, 0.78)' }}
+                                                    tickLine={false}
+                                                    axisLine={false}
+                                                />
+                                                <Tooltip content={<ChartTooltip />} />
+                                                <Line
+                                                    type="monotone"
+                                                    dataKey="energy"
+                                                    stroke="#e3fbb0"
+                                                    strokeWidth={2.25}
+                                                    dot={{ r: 3, fill: '#e3fbb0' }}
+                                                    connectNulls
+                                                    name="Energy"
+                                                />
+                                                <Line
+                                                    type="monotone"
+                                                    dataKey="focus"
+                                                    stroke="#7ee8d0"
+                                                    strokeWidth={2.25}
+                                                    dot={{ r: 3, fill: '#7ee8d0' }}
+                                                    connectNulls
+                                                    name="Focus"
+                                                />
+                                                <Line
+                                                    type="monotone"
+                                                    dataKey="sleep"
+                                                    stroke="#ffffff"
+                                                    strokeWidth={2.25}
+                                                    dot={{ r: 3, fill: '#ffffff' }}
+                                                    connectNulls
+                                                    name="Sleep"
+                                                />
+                                            </LineChart>
+                                        </ResponsiveContainer>
+                                    )}
+                                </div>
+                            )}
+                        </SectionCard>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <SectionCard
+                            title="Current Stack"
+                            icon={<Pill className="w-4 h-4" />}
+                            action={
+                                <Link
+                                    href="/library"
+                                    className="text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] transition-colors"
+                                >
+                                    Manage
+                                </Link>
+                            }
+                        >
+                            {supplements.length === 0 ? (
+                                <EmptyState
+                                    icon={<Pill className="w-5 h-5" />}
+                                    title="No supplements added yet"
+                                    description="Visit the Library to add supplements to your daily stack."
+                                    action={
+                                        <Button asChild size="sm">
+                                            <Link href="/library">Open Library</Link>
+                                        </Button>
+                                    }
+                                />
+                            ) : (
+                                <div className="divide-y divide-white/12">
+                                    {supplements.slice(0, 8).map((s) => (
+                                        <div
+                                            key={s.id}
+                                            className="py-2.5 flex items-center justify-between gap-2 text-xs"
                                         >
-                                            Go to Dashboard
-                                        </Link>
-                                    </div>
-                                ) : (
-                                    <div className="h-[260px] w-full min-w-0">
-                                        {mounted && (
-                                            <ResponsiveContainer width="100%" height={260} minWidth={0}>
-                                                <AreaChart data={data}>
-                                                    <defs>
-                                                        <linearGradient id="adherenceGradReal" x1="0" y1="0" x2="0" y2="1">
-                                                            <stop offset="5%" stopColor="#445642" stopOpacity={0.28} />
-                                                            <stop offset="95%" stopColor="#445642" stopOpacity={0.02} />
-                                                        </linearGradient>
-                                                    </defs>
-                                                    <CartesianGrid stroke="rgba(45, 75, 58, 0.10)" strokeDasharray="3 3" vertical={false} />
-                                                    <XAxis
-                                                        dataKey="date"
-                                                        tick={{ fontSize: 10, fill: '#4A5D4D' }}
-                                                        tickLine={false}
-                                                        axisLine={false}
-                                                        tickFormatter={(d: string) => d.slice(5)}
-                                                    />
-                                                    <YAxis
-                                                        domain={[0, 100]}
-                                                        tick={{ fontSize: 10, fill: '#4A5D4D' }}
-                                                        tickLine={false}
-                                                        axisLine={false}
-                                                    />
-                                                    <Tooltip content={<ChartTooltip />} />
-                                                    <Area
-                                                        type="monotone"
-                                                        dataKey="adherence"
-                                                        stroke="#445642"
-                                                        fill="url(#adherenceGradReal)"
-                                                        strokeWidth={2.25}
-                                                        name="Adherence"
-                                                    />
-                                                </AreaChart>
-                                            </ResponsiveContainer>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Subjective Scores Chart */}
-                            <div className="p-6 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-4 min-w-0">
-                                <div className="flex items-center justify-between flex-wrap gap-2">
-                                    <div className="flex items-center space-x-2">
-                                        <Activity className="w-4 h-4 text-[#2D4B3A]" />
-                                        <h2 className="text-sm font-semibold text-[#2D4B3A]">Subjective Check-ins</h2>
-                                    </div>
-                                    <div className="flex items-center space-x-3 text-xs font-semibold">
-                                        <span className="text-[#7D2A1B]">Energy</span>
-                                        <span className="text-[#2D4B3A]">Focus</span>
-                                        <span className="text-[#445642]">Sleep</span>
-                                    </div>
+                                            <div className="min-w-0">
+                                                <span className="font-semibold text-white block truncate">
+                                                    {s.name || 'Unnamed Supplement'}
+                                                </span>
+                                                <span className="text-white/75">
+                                                    {s.brand || 'Personal stack'}
+                                                    {s.form ? ` • ${s.form}` : ''}
+                                                </span>
+                                            </div>
+                                            {s.category && (
+                                                <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-white/90 border border-white/16 text-[11px] font-medium shrink-0">
+                                                    {s.category}
+                                                </span>
+                                            )}
+                                        </div>
+                                    ))}
                                 </div>
+                            )}
+                        </SectionCard>
 
-                                {!stats.hasScores ? (
-                                    <div className="h-[260px] flex flex-col items-center justify-center text-center space-y-2 border border-dashed border-[#2D4B3A]/20 rounded-xl p-6 bg-[#F6F1E5]/60">
-                                        <p className="text-sm text-[#2D4B3A] font-semibold">No check-ins recorded yet</p>
-                                        <p className="text-xs text-[#4A5D4D]">
-                                            Log daily energy, focus, and sleep scores on the dashboard to see trends.
-                                        </p>
-                                        <Link
-                                            href="/dashboard"
-                                            className="mt-2 px-3.5 py-1.5 rounded-lg bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold transition-colors"
+                        <SectionCard
+                            title="Latest Biomarkers"
+                            icon={<FlaskConical className="w-4 h-4" />}
+                            action={
+                                <Link
+                                    href="/labs"
+                                    className="text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] transition-colors"
+                                >
+                                    View Labs
+                                </Link>
+                            }
+                        >
+                            {latestBiomarkers.length === 0 ? (
+                                <EmptyState
+                                    icon={<FlaskConical className="w-5 h-5" />}
+                                    title="No biomarkers logged yet"
+                                    description="Add bloodwork readings in Labs to track changes over time."
+                                    action={
+                                        <Button asChild size="sm">
+                                            <Link href="/labs">Open Labs</Link>
+                                        </Button>
+                                    }
+                                />
+                            ) : (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {latestBiomarkers.slice(0, 6).map((b) => (
+                                        <div
+                                            key={b.id}
+                                            className="p-3.5 rounded-2xl bg-white/[0.06] border border-white/14 space-y-1"
                                         >
-                                            Log Check-in
-                                        </Link>
-                                    </div>
-                                ) : (
-                                    <div className="h-[260px] w-full min-w-0">
-                                        {mounted && (
-                                            <ResponsiveContainer width="100%" height={260} minWidth={0}>
-                                                <LineChart data={scoreChartData}>
-                                                    <CartesianGrid stroke="rgba(45, 75, 58, 0.10)" strokeDasharray="3 3" vertical={false} />
-                                                    <XAxis
-                                                        dataKey="date"
-                                                        tick={{ fontSize: 10, fill: '#4A5D4D' }}
-                                                        tickLine={false}
-                                                        axisLine={false}
-                                                        tickFormatter={(d: string) => d.slice(5)}
-                                                    />
-                                                    <YAxis
-                                                        domain={[0, 10]}
-                                                        tick={{ fontSize: 10, fill: '#4A5D4D' }}
-                                                        tickLine={false}
-                                                        axisLine={false}
-                                                    />
-                                                    <Tooltip content={<ChartTooltip />} />
-                                                    <Line
-                                                        type="monotone"
-                                                        dataKey="energy"
-                                                        stroke="#925C37"
-                                                        strokeWidth={2.25}
-                                                        dot={{ r: 3, fill: '#925C37' }}
-                                                        connectNulls
-                                                        name="Energy"
-                                                    />
-                                                    <Line
-                                                        type="monotone"
-                                                        dataKey="focus"
-                                                        stroke="#2D4B3A"
-                                                        strokeWidth={2.25}
-                                                        dot={{ r: 3, fill: '#2D4B3A' }}
-                                                        connectNulls
-                                                        name="Focus"
-                                                    />
-                                                    <Line
-                                                        type="monotone"
-                                                        dataKey="sleep"
-                                                        stroke="#445642"
-                                                        strokeWidth={2.25}
-                                                        dot={{ r: 3, fill: '#445642' }}
-                                                        connectNulls
-                                                        name="Sleep"
-                                                    />
-                                                </LineChart>
-                                            </ResponsiveContainer>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Stack & Biomarkers Summary */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            <div className="p-6 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center space-x-2">
-                                        <Pill className="w-4 h-4 text-[#2D4B3A]" />
-                                        <h2 className="text-sm font-semibold text-[#2D4B3A]">Current Stack</h2>
-                                    </div>
-                                    <Link href="/library" className="text-xs font-semibold text-[#445642] hover:text-[#2D4B3A] transition-colors">
-                                        Manage
-                                    </Link>
-                                </div>
-
-                                {supplements.length === 0 ? (
-                                    <p className="text-xs text-[#4A5D4D] py-6 text-center">
-                                        No supplements added yet. Visit the Library to add your stack.
-                                    </p>
-                                ) : (
-                                    <div className="divide-y divide-[#2D4B3A]/10">
-                                        {supplements.slice(0, 8).map((s) => (
-                                            <div key={s.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
-                                                <div className="min-w-0">
-                                                    <span className="font-semibold text-[#2D4B3A] block truncate">{s.name || 'Unnamed Supplement'}</span>
-                                                    <span className="text-[#4A5D4D]">
-                                                        {s.brand || 'Unbranded'}
-                                                        {s.form ? ` • ${s.form}` : ''}
-                                                    </span>
-                                                </div>
-                                                {s.category && (
-                                                    <span className="px-2.5 py-0.5 rounded-md bg-[#EFE2D6] text-[#2D4B3A] border border-[#2D4B3A]/15 text-[11px] font-medium shrink-0">
-                                                        {s.category}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="p-6 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center space-x-2">
-                                        <FlaskConical className="w-4 h-4 text-[#445642]" />
-                                        <h2 className="text-sm font-semibold text-[#2D4B3A]">Latest Biomarkers</h2>
-                                    </div>
-                                    <Link href="/labs" className="text-xs font-semibold text-[#445642] hover:text-[#2D4B3A] transition-colors">
-                                        View Labs
-                                    </Link>
-                                </div>
-
-                                {latestBiomarkers.length === 0 ? (
-                                    <p className="text-xs text-[#4A5D4D] py-6 text-center">
-                                        No biomarkers logged yet. Add bloodwork readings in Labs to track changes over time.
-                                    </p>
-                                ) : (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        {latestBiomarkers.slice(0, 6).map((b) => (
-                                            <div
-                                                key={b.id}
-                                                className="p-3 rounded-xl bg-[#F6F1E5] border border-[#2D4B3A]/12 space-y-1"
-                                            >
-                                                <span className="text-xs font-semibold text-[#2D4B3A] block truncate">
-                                                    {b.name}
+                                            <span className="text-xs font-semibold text-white block truncate">
+                                                {b.name}
+                                            </span>
+                                            <span className="text-lg font-bold text-white block tabular-nums">
+                                                {b.value}{' '}
+                                                <span className="text-xs font-medium text-[#7ee8d0]">
+                                                    {b.unit}
                                                 </span>
-                                                <span className="text-lg font-bold text-[#2D4B3A] block">
-                                                    {b.value} <span className="text-xs font-medium text-[#4A5D4D]">{b.unit}</span>
-                                                </span>
-                                                <span className="text-[11px] text-[#4A5D4D] block">{b.record_date}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </>
-                )}
-            </div>
-        </div>
+                                            </span>
+                                            <span className="text-[11px] text-white/75 block">
+                                                {b.record_date}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </SectionCard>
+                    </div>
+                </>
+            )}
+        </Window>
     )
 }

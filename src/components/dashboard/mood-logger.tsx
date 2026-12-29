@@ -2,8 +2,12 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/utils/supabase/client'
+import { getLocalDateString } from '@/lib/stats-helpers'
 import { motion, AnimatePresence } from 'framer-motion'
 import { SmilePlus, Check, Loader2 } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { GlassCard } from './glass-card'
 
 const MOODS = [
@@ -27,6 +31,7 @@ const SYMPTOMS = [
 
 export function MoodLogger() {
     const supabase = createClient()
+    const { showToast } = useHavenShell()
     const [selectedMood, setSelectedMood] = useState<string | null>(null)
     const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([])
     const [notes, setNotes] = useState('')
@@ -41,7 +46,7 @@ export function MoodLogger() {
         async function checkExisting() {
             const { data: { user } } = await client.auth.getUser()
             if (!user || !active) return
-            const todayStr = new Date().toLocaleDateString('en-CA')
+            const todayStr = getLocalDateString()
             const { data } = await client
                 .from('mood_logs')
                 .select('id')
@@ -70,7 +75,7 @@ export function MoodLogger() {
 
             await supabase.from('mood_logs').insert({
                 user_id: user.id,
-                log_date: new Date().toLocaleDateString('en-CA'),
+                log_date: getLocalDateString(),
                 mood: selectedMood,
                 symptoms: selectedSymptoms,
                 notes: notes || null,
@@ -78,6 +83,7 @@ export function MoodLogger() {
 
             setSaved(true)
             setAlreadyLogged(true)
+            showToast('Mood logged')
         } finally {
             setSaving(false)
         }
@@ -89,8 +95,8 @@ export function MoodLogger() {
             <div className="w-full">
                 <GlassCard gradient="emerald">
                     <div className="flex items-center space-x-2">
-                        <Check className="w-4 h-4 text-[#445642]" />
-                        <p className="text-xs font-semibold text-[#445642]">Mood logged for today</p>
+                        <Check className="w-4 h-4 text-[#e3fbb0]" />
+                        <p className="text-xs font-semibold text-white">Mood logged for today</p>
                     </div>
                 </GlassCard>
             </div>
@@ -101,23 +107,24 @@ export function MoodLogger() {
         <div className="w-full">
             <GlassCard gradient="purple">
                 <div className="flex items-center space-x-2 mb-3">
-                    <SmilePlus className="w-4 h-4 text-[#2D4B3A]" />
-                    <p className="text-xs font-bold text-[#2D4B3A]">How are you feeling?</p>
+                    <SmilePlus className="w-4 h-4 text-[#7ee8d0]" />
+                    <p className="text-xs font-semibold text-white">How are you feeling?</p>
                 </div>
 
                 <div className="grid grid-cols-5 gap-1.5 mb-4">
                     {MOODS.map(mood => (
                         <button
+                            type="button"
                             key={mood.value}
                             onClick={() => setSelectedMood(mood.value)}
-                            className={`flex flex-col items-center justify-center py-2 px-1 rounded-xl border text-center transition-colors cursor-pointer ${
+                            className={`flex flex-col items-center justify-center py-2 px-1 rounded-2xl border text-center transition-colors cursor-pointer ${
                                 selectedMood === mood.value
-                                    ? 'bg-[#2D4B3A] border-[#2D4B3A] text-[#F6F1E5]'
-                                    : 'bg-[#F6F1E5] border-[#2D4B3A]/16 text-[#2D4B3A] hover:bg-[#EFE2D6]'
+                                    ? 'bg-white border-white text-[#1b1d19]'
+                                    : 'bg-white/[0.07] border-white/14 text-white hover:bg-white/[0.14]'
                             }`}
                         >
-                            <span className="text-xs font-bold">{mood.label}</span>
-                            <span className={`text-[10px] mt-0.5 ${selectedMood === mood.value ? 'text-[#D5DFCE]' : 'text-[#4A5D4D]'}`}>{mood.score}</span>
+                            <span className="text-xs font-semibold">{mood.label}</span>
+                            <span className={`text-[10px] mt-0.5 tabular-nums ${selectedMood === mood.value ? 'text-[#1b1d19]/75' : 'text-white/70'}`}>{mood.score}</span>
                         </button>
                     ))}
                 </div>
@@ -129,16 +136,17 @@ export function MoodLogger() {
                             animate={{ opacity: 1, height: 'auto' }}
                             exit={{ opacity: 0, height: 0 }}
                         >
-                            <p className="text-[11px] text-[#4A5D4D] font-semibold uppercase tracking-wider mb-2">Any symptoms?</p>
+                            <p className="text-[11px] text-white/75 font-semibold mb-2">Any symptoms?</p>
                             <div className="flex flex-wrap gap-1.5 mb-3">
                                 {SYMPTOMS.map(s => (
                                     <button
+                                        type="button"
                                         key={s}
                                         onClick={() => toggleSymptom(s)}
                                         className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
                                             selectedSymptoms.includes(s)
-                                                ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
-                                                : 'bg-[#F6F1E5] text-[#2D4B3A] border-[#2D4B3A]/20 hover:bg-[#EFE2D6]'
+                                                ? 'bg-[#8ef0d6] text-[#1d3a35] border-[#8ef0d6] font-semibold'
+                                                : 'bg-white/[0.07] text-white border-white/16 hover:bg-white/[0.14]'
                                         }`}
                                     >
                                         {s}
@@ -147,23 +155,24 @@ export function MoodLogger() {
                             </div>
 
                             <label htmlFor="mood-notes" className="sr-only">Mood notes (optional)</label>
-                            <input
+                            <Input
                                 id="mood-notes"
                                 type="text"
                                 aria-label="Mood notes (optional)"
                                 value={notes}
                                 onChange={e => setNotes(e.target.value)}
                                 placeholder="Notes (optional)"
-                                className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:border-[#9A3422] mb-3"
+                                className="text-xs h-9 mb-3"
                             />
 
-                            <button
+                            <Button
+                                type="button"
                                 onClick={save}
                                 disabled={saving}
-                                className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] rounded-xl py-2.5 text-xs font-semibold transition-colors cursor-pointer"
+                                className="w-full h-9 text-xs"
                             >
                                 {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" /> : 'Log Mood'}
-                            </button>
+                            </Button>
                         </motion.div>
                     )}
                 </AnimatePresence>

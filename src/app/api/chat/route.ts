@@ -147,11 +147,17 @@ export async function POST(req: Request) {
 
         const { messages: validMessages, context } = parsed.data
 
-        let systemPrompt = `You are SyncBot, the supplement and fitness assistant for SuppSync.
-      Help users with questions about their fitness, supplements, and general wellness.
+        let systemPrompt = `You are SyncBot, the Stack Coach and supplement tracking assistant for SuppSync.
+      Help users with questions about supplement timing, adherence, and general wellness tracking.
       Keep answers concise, factual, and formatted with clean markdown.
 
-      IMPORTANT: Use the user's logged data below when relevant to personalize your guidance.`
+      STRICT HEALTH SAFETY RULES:
+      - You do not diagnose, treat, cure, or prescribe. Never give a medical diagnosis.
+      - Never recommend doses beyond the product label.
+      - Refer the user to a doctor or pharmacist for prescription medicines, medical conditions, pregnancy or nursing, and any abnormal lab results.
+      - If the user describes urgent or severe symptoms (e.g. chest pain, shortness of breath, swelling/anaphylaxis, fainting, severe abdominal pain, or sudden neurological symptoms), tell them to seek emergency medical care immediately.
+
+      IMPORTANT: Use the user's logged data below when relevant to personalize your educational tracking guidance.`
 
         if (context) {
             systemPrompt += `\n\n--- USER DATA CONTEXT ---\n`

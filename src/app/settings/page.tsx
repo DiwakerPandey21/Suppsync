@@ -1,60 +1,63 @@
 'use client'
 
-import React, { useState, useEffect, useMemo, useRef, useCallback, useSyncExternalStore } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createClient } from '@/utils/supabase/client'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import {
-    Settings,
-    Search,
-    User,
-    Palette,
-    Brain,
-    Bell,
-    Smartphone,
-    Download,
-    Upload,
-    Lock,
-    Shield,
-    FlaskConical,
-    RefreshCw,
     Activity,
-    Wifi,
-    Check,
+    Bell,
+    Brain,
     CheckCircle2,
-    X,
-    LogOut,
+    Download,
+    Droplets,
     Eye,
     EyeOff,
-    Save,
-    RefreshCcw,
-    ShieldAlert,
-    Target,
-    Info,
-    Heart,
-    TrendingUp,
-    Moon,
-    Zap,
+    FlaskConical,
     Footprints,
-    Droplets,
+    Heart,
+    Info,
+    Lock,
+    LogOut,
+    Moon,
+    Palette,
+    RefreshCcw,
+    RefreshCw,
+    Save,
+    Search,
+    Settings,
+    Shield,
+    ShieldAlert,
+    Smartphone,
+    Target,
+    TrendingUp,
+    Upload,
+    User,
+    Wifi,
     Wrench,
+    X,
+    Zap,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import Link from 'next/link'
+import { Toggle, Window } from '@/components/haven/haven-controls'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionCard } from '@/components/ui/section-card'
 import { StatTile } from '@/components/ui/stat-tile'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { ensureUserProfile, resolveProfileIdentity } from '@/lib/profile-helpers'
 import { syncUserStatsToProfileAndLeaderboard } from '@/lib/stats-helpers'
 
 import { getDeviceCatalog } from '@/lib/wearables/registry'
 import {
-    WearableDevice,
     ConnectionStatus,
     DeviceHealthState,
     SyncLogEntry,
+    WearableDevice,
 } from '@/lib/wearables/types'
 import {
     DemoDeviceSimulator,
@@ -63,11 +66,11 @@ import {
 } from '@/lib/wearables/adapters'
 
 const ACCENT_COLORS = [
-    { name: 'Wine', class: 'text-[#2D4B3A]', color: '#2D4B3A' },
-    { name: 'Ember', class: 'text-[#7D2A1B]', color: '#9A3422' },
-    { name: 'DeepEmber', class: 'text-[#7D2A1B]', color: '#7D2A1B' },
-    { name: 'GlacierTeal', class: 'text-[#445642]', color: '#445642' },
-    { name: 'BlushDeep', class: 'text-[#825130]', color: '#825130' },
+    { name: 'Mint', textClass: 'text-[#7ee8d0]', color: '#7ee8d0' },
+    { name: 'Teal', textClass: 'text-[#3cc4b4]', color: '#3cc4b4' },
+    { name: 'Lime', textClass: 'text-[#e3fbb0]', color: '#e3fbb0' },
+    { name: 'Aqua', textClass: 'text-[#8ef0d6]', color: '#8ef0d6' },
+    { name: 'Sage', textClass: 'text-[#9fb8ad]', color: '#9fb8ad' },
 ]
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || ''
@@ -120,12 +123,15 @@ function makeLogId(): string {
 
 export default function SettingsPage() {
     const [supabase] = useState(() => createClient())
+    const { showToast } = useHavenShell()
     const router = useRouter()
     const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
     const [activeSection, setActiveSection] = useState('account')
     const [searchQuery, setSearchQuery] = useState('')
     const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'failed'>('saved')
+    const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState<string | null>(null)
 
     // Account details
     const [displayName, setDisplayName] = useState('')
@@ -137,8 +143,8 @@ export default function SettingsPage() {
     const [showPassword, setShowPassword] = useState(false)
     const [newPassword, setNewPassword] = useState('')
 
-    // Aesthetics
-    const [accentColor, setAccentColor] = useState('Wine')
+    // Appearance
+    const [accentColor, setAccentColor] = useState('Mint')
     const [fontScale, setFontScale] = useState(1.0)
 
     // Health & Biological Goals
@@ -168,7 +174,6 @@ export default function SettingsPage() {
 
     // Export & Feedback
     const [isExporting, setIsExporting] = useState<string | null>(null)
-    const [toastMessage, setToastMessage] = useState<string | null>(null)
     const [isSigningOut, setIsSigningOut] = useState(false)
     const [dangerZoneAction, setDangerZoneAction] = useState<'reset' | 'clear_cache' | null>(null)
 
@@ -180,11 +185,6 @@ export default function SettingsPage() {
     const [wearablesTab, setWearablesTab] = useState<'active' | 'marketplace' | 'metrics' | 'logs'>('active')
     const [syncLogs, setSyncLogs] = useState<SyncLogEntry[]>([])
 
-    const triggerToast = useCallback((msg: string) => {
-        setToastMessage(msg)
-        setTimeout(() => setToastMessage(null), 3000)
-    }, [])
-
     const checkPushSubscription = useCallback(async () => {
         try {
             const registration = await navigator.serviceWorker.ready
@@ -195,35 +195,46 @@ export default function SettingsPage() {
         }
     }, [])
 
+    const loadUserSettings = useCallback(async () => {
+        setIsLoading(true)
+        setLoadError(null)
+        try {
+            const {
+                data: { user },
+                error,
+            } = await supabase.auth.getUser()
+            if (error) throw error
+            if (!user) {
+                setLoadError('Sign in to manage your account preferences and exports.')
+                return
+            }
+
+            setUserId(user.id)
+            setEmail(user.email || '')
+
+            const profile = await ensureUserProfile(supabase, user)
+            const identity = resolveProfileIdentity(profile, user)
+
+            setDisplayName(identity.displayName)
+            setUserName(identity.username)
+            setUserBio(identity.bio)
+            setPublicProfile(Boolean(profile?.is_public))
+            setMemberSince(identity.memberSince)
+        } catch (err) {
+            console.error('Failed to load user settings:', err)
+            setLoadError('Unable to load account settings right now. Check your connection and try again.')
+        } finally {
+            setIsLoading(false)
+        }
+    }, [supabase])
+
     useEffect(() => {
         if ('serviceWorker' in navigator && 'PushManager' in window) {
             setIsPushSupported(true)
-            checkPushSubscription()
+            void checkPushSubscription()
         }
 
-        const fetchUser = async () => {
-            try {
-                const {
-                    data: { user },
-                } = await supabase.auth.getUser()
-                if (!user) return
-
-                setUserId(user.id)
-                setEmail(user.email || '')
-
-                const profile = await ensureUserProfile(supabase, user)
-                const identity = resolveProfileIdentity(profile, user)
-
-                setDisplayName(identity.displayName)
-                setUserName(identity.username)
-                setUserBio(identity.bio)
-                setPublicProfile(Boolean(profile?.is_public))
-                setMemberSince(identity.memberSince)
-            } catch (err) {
-                console.error('Failed to load user settings:', err)
-            }
-        }
-        fetchUser()
+        void loadUserSettings()
 
         const cachedAccent = safeGetStorage('suppsync-accent-color')
         if (cachedAccent && ACCENT_COLORS.some((c) => c.name === cachedAccent)) {
@@ -236,7 +247,7 @@ export default function SettingsPage() {
                 setFontScale(parsedFont)
             }
         }
-    }, [supabase, checkPushSubscription])
+    }, [checkPushSubscription, loadUserSettings])
 
     const persistLocalAppearance = useCallback((nextAccent: string, nextFont: number) => {
         setSaveStatus('saving')
@@ -257,13 +268,14 @@ export default function SettingsPage() {
                     await supabase.from('push_subscriptions').delete().eq('user_id', userId)
                 }
                 setIsPushEnabled(false)
-                triggerToast('Push reminders disabled.')
+                showToast('Push reminders disabled')
             } catch (err) {
                 console.error(err)
+                showToast('Could not disable push notifications')
             }
         } else {
             if (!VAPID_PUBLIC_KEY) {
-                triggerToast('Push notification key is not configured.')
+                showToast('Push notifications are not configured on this server')
                 return
             }
             try {
@@ -271,7 +283,7 @@ export default function SettingsPage() {
                 await navigator.serviceWorker.ready
                 const permission = await Notification.requestPermission()
                 if (permission !== 'granted') {
-                    triggerToast('Notification permission denied in browser.')
+                    showToast('Notification permission denied in browser')
                     return
                 }
                 const subscription = await registration.pushManager.subscribe({
@@ -293,10 +305,10 @@ export default function SettingsPage() {
                     )
                 }
                 setIsPushEnabled(true)
-                triggerToast('Push reminders enabled.')
+                showToast('Push reminders enabled')
             } catch (err) {
                 console.error(err)
-                triggerToast('Failed to enable push notifications.')
+                showToast('Failed to enable push notifications')
             }
         }
     }
@@ -305,7 +317,7 @@ export default function SettingsPage() {
         setIsExporting(type)
         try {
             if (!userId) {
-                triggerToast('Sign in to export your records.')
+                showToast('Sign in to export your records')
                 return
             }
             let csvContent = ''
@@ -396,10 +408,10 @@ export default function SettingsPage() {
             link.download = filename
             link.click()
             URL.revokeObjectURL(url)
-            triggerToast(`Exported ${type} CSV.`)
+            showToast(`Exported ${type} CSV`)
         } catch (err) {
             console.error(err)
-            triggerToast('Export failed.')
+            showToast('Export failed')
         } finally {
             setIsExporting(null)
         }
@@ -409,10 +421,13 @@ export default function SettingsPage() {
         if (!userId) return
         setSaveStatus('saving')
         try {
+            const trimmedDisplay = displayName.trim() || userName.trim() || 'Account'
+            const trimmedUsername = userName.trim()
+
             const { error } = await supabase.from('profiles').upsert({
                 id: userId,
-                display_name: displayName,
-                username: userName,
+                display_name: trimmedDisplay,
+                username: trimmedUsername,
                 bio: userBio,
                 is_public: publicProfile,
             })
@@ -424,14 +439,16 @@ export default function SettingsPage() {
                 setNewPassword('')
             }
 
+            setDisplayName(trimmedDisplay)
+            setUserName(trimmedUsername)
             setSaveStatus('saved')
-            triggerToast('Profile saved.')
+            showToast('Profile saved')
             void syncUserStatsToProfileAndLeaderboard(supabase, userId, {
-                displayName: displayName.trim() || userName.trim() || 'SuppSync Member',
+                displayName: trimmedDisplay,
             })
         } catch {
             setSaveStatus('failed')
-            triggerToast('Could not save profile changes.')
+            showToast('Could not save profile changes')
         }
     }
 
@@ -456,9 +473,9 @@ export default function SettingsPage() {
         const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2))
         const link = document.createElement('a')
         link.setAttribute('href', dataStr)
-        link.setAttribute('download', `suppsync_settings_${userName || 'user'}.json`)
+        link.setAttribute('download', `suppsync_settings_${userName || 'account'}.json`)
         link.click()
-        triggerToast('Settings backup downloaded.')
+        showToast('Settings backup downloaded')
     }
 
     const triggerRestore = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -469,7 +486,7 @@ export default function SettingsPage() {
             try {
                 const data = JSON.parse(event.target?.result as string)
                 if (!data || typeof data !== 'object') {
-                    triggerToast('Invalid JSON backup file.')
+                    showToast('Invalid JSON backup file')
                     return
                 }
                 if (typeof data.displayName === 'string') setDisplayName(data.displayName)
@@ -491,19 +508,20 @@ export default function SettingsPage() {
                 }
                 if (typeof data.aiPersonality === 'string') setAiPersonality(data.aiPersonality)
                 if (typeof data.aiDepth === 'string') setAiDepth(data.aiDepth)
-                triggerToast('Settings restored.')
+                showToast('Settings restored')
             } catch {
-                triggerToast('Invalid JSON backup file.')
+                showToast('Invalid JSON backup file')
             }
         }
         reader.readAsText(file)
+        e.target.value = ''
     }
 
     const handleConnectDevice = async (device: WearableDevice) => {
         try {
             if (device.connectionType === 'BLE') {
                 if (!isWebBluetoothSupported()) {
-                    triggerToast('Web Bluetooth is not supported in this browser.')
+                    showToast('Web Bluetooth is not supported in this browser')
                     return
                 }
                 const adapter = new GenericBleAdapter(device)
@@ -521,7 +539,7 @@ export default function SettingsPage() {
                     ...logs,
                 ])
                 setWearablesTab('active')
-                triggerToast(`${device.name} connected.`)
+                showToast(`${device.name} connected`)
             } else if (device.connectionType === 'Simulator') {
                 const adapter = new DemoDeviceSimulator(device)
                 const connected = await adapter.connect()
@@ -538,12 +556,12 @@ export default function SettingsPage() {
                     ...logs,
                 ])
                 setWearablesTab('active')
-                triggerToast(`${device.name} connected.`)
+                showToast(`${device.name} connected`)
             } else {
-                triggerToast(`${device.name} (${device.connectionType}) requires companion/OAuth credentials.`)
+                showToast(`${device.name} (${device.connectionType}) requires companion credentials`)
             }
         } catch (err: unknown) {
-            triggerToast(err instanceof Error ? err.message : `Could not connect ${device.name}.`)
+            showToast(err instanceof Error ? err.message : `Could not connect ${device.name}`)
         }
     }
 
@@ -569,12 +587,12 @@ export default function SettingsPage() {
                 },
                 ...logs,
             ])
-            triggerToast(`${device.name} synced.`)
+            showToast(`${device.name} synced`)
         } catch (err: unknown) {
             setActiveDevices((prev) =>
                 prev.map((d) => (d.id === device.id ? { ...d, healthState: 'Good' as DeviceHealthState } : d))
             )
-            triggerToast(err instanceof Error ? err.message : `Sync unavailable for ${device.name}.`)
+            showToast(err instanceof Error ? err.message : `Sync unavailable for ${device.name}`)
         }
     }
 
@@ -601,7 +619,7 @@ export default function SettingsPage() {
             },
             ...logs,
         ])
-        triggerToast(`${device.name} disconnected.`)
+        showToast(`${device.name} disconnected`)
     }
 
     const handleConfirmDangerAction = () => {
@@ -611,12 +629,12 @@ export default function SettingsPage() {
             } catch {
                 // ignore storage clear error
             }
-            triggerToast('Local preferences reset.')
+            showToast('Local preferences reset')
             setTimeout(() => window.location.reload(), 800)
         } else if (dangerZoneAction === 'clear_cache') {
             safeRemoveStorage('suppsync-accent-color')
             safeRemoveStorage('suppsync-font-scale')
-            triggerToast('Local cache cleared.')
+            showToast('Local cache cleared')
         }
         setDangerZoneAction(null)
     }
@@ -680,16 +698,16 @@ export default function SettingsPage() {
             },
             {
                 id: 'security',
-                label: 'Security & Session',
+                label: 'Account Session',
                 icon: Lock,
-                desc: 'Session status and sign out',
-                keywords: 'session auth logout sign out',
+                desc: 'Active browser session and sign out',
+                keywords: 'session account sign out logout security',
             },
             {
                 id: 'wearables',
                 label: 'Connected Devices',
                 icon: Smartphone,
-                desc: 'Web Bluetooth and wearable catalog',
+                desc: 'Web Bluetooth sensors and wearable catalog',
                 keywords: 'bluetooth ble wearable watch ring sync',
             },
             {
@@ -701,10 +719,10 @@ export default function SettingsPage() {
             },
             {
                 id: 'ai-settings',
-                label: 'Assistant Settings',
+                label: 'AI Assistant',
                 icon: Brain,
-                desc: 'Coaching tone, detail level, and timing hints',
-                keywords: 'ai coach personality depth recommendations',
+                desc: 'Coaching tone, detail level, and timing suggestions',
+                keywords: 'ai assistant coach personality depth recommendations',
             },
             {
                 id: 'notifications',
@@ -779,7 +797,7 @@ export default function SettingsPage() {
 
     if (!isMounted) return null
 
-    const accentClass = ACCENT_COLORS.find((c) => c.name === accentColor) || ACCENT_COLORS[0]
+    const accentEntry = ACCENT_COLORS.find((c) => c.name === accentColor) || ACCENT_COLORS[0]
     const connectedDevices = activeDevices.filter((d) => d.connectionStatus === 'Connected')
 
     const renderSection = (sectionId: string) => {
@@ -789,75 +807,94 @@ export default function SettingsPage() {
                     <SectionCard
                         key="account"
                         title="Account Profile"
-                        subtitle="Manage your display profile, username, and password."
-                        icon={<User className="w-4 h-4 text-[#2D4B3A]" />}
+                        subtitle="Manage your display name, public handle, bio, and password."
+                        icon={<User className="w-4 h-4" />}
                     >
                         <div className="space-y-5">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-1.5">
-                                    <label className="text-xs text-[#4A5D4D] font-medium block">
+                                    <label
+                                        htmlFor="settings-display-name"
+                                        className="text-xs text-white/82 font-medium block"
+                                    >
                                         Display Name
                                     </label>
-                                    <input
+                                    <Input
+                                        id="settings-display-name"
                                         type="text"
                                         value={displayName}
                                         onChange={(e) => setDisplayName(e.target.value)}
-                                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] focus:border-[#9A3422] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/30"
                                         placeholder="Display name"
                                     />
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-xs text-[#4A5D4D] font-medium block">
+                                    <label
+                                        htmlFor="settings-username"
+                                        className="text-xs text-white/82 font-medium block"
+                                    >
                                         Username
                                     </label>
-                                    <input
+                                    <Input
+                                        id="settings-username"
                                         type="text"
                                         value={userName}
                                         onChange={(e) => setUserName(e.target.value)}
-                                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] focus:border-[#9A3422] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/30"
                                         placeholder="username"
                                     />
                                 </div>
 
                                 <div className="space-y-1.5 md:col-span-2">
-                                    <label className="text-xs text-[#4A5D4D] font-medium block">Bio</label>
+                                    <label
+                                        htmlFor="settings-bio"
+                                        className="text-xs text-white/82 font-medium block"
+                                    >
+                                        Bio
+                                    </label>
                                     <textarea
+                                        id="settings-bio"
                                         value={userBio}
                                         onChange={(e) => setUserBio(e.target.value)}
-                                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] focus:border-[#9A3422] rounded-xl p-3 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/30 min-h-[70px]"
+                                        className="w-full rounded-[22px] border border-white/28 bg-white/10 p-3.5 text-sm text-white placeholder:text-white/65 focus:outline-none focus-visible:border-[#e3fbb0] focus-visible:ring-[3px] focus-visible:ring-[#e3fbb0]/40 min-h-[76px]"
                                         placeholder="Training focus or goals..."
                                     />
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-xs text-[#4A5D4D] font-medium block">
+                                    <label
+                                        htmlFor="settings-email"
+                                        className="text-xs text-white/82 font-medium block"
+                                    >
                                         Email Address
                                     </label>
-                                    <input
+                                    <Input
+                                        id="settings-email"
                                         type="email"
                                         value={email}
                                         disabled
-                                        className="w-full bg-[#EFE2D6]/70 border border-[rgba(45, 75, 58,0.35)] text-[#4A5D4D] rounded-xl px-3.5 py-2 text-xs cursor-not-allowed"
                                     />
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-xs text-[#4A5D4D] font-medium block">
+                                    <label
+                                        htmlFor="settings-new-password"
+                                        className="text-xs text-white/82 font-medium block"
+                                    >
                                         New Password (optional)
                                     </label>
                                     <div className="relative">
-                                        <input
+                                        <Input
+                                            id="settings-new-password"
                                             type={showPassword ? 'text' : 'password'}
                                             value={newPassword}
                                             onChange={(e) => setNewPassword(e.target.value)}
-                                            className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] focus:border-[#9A3422] rounded-xl pl-3.5 pr-10 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/30"
+                                            className="pr-10"
                                             placeholder="Minimum 6 characters"
                                         />
                                         <button
                                             type="button"
                                             onClick={() => setShowPassword(!showPassword)}
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-white/75 hover:text-white cursor-pointer"
                                             aria-label="Toggle password visibility"
                                         >
                                             {showPassword ? (
@@ -870,16 +907,16 @@ export default function SettingsPage() {
                                 </div>
                             </div>
 
-                            <div className="flex justify-between items-center pt-3 border-t border-[#2D4B3A]/12 gap-3 flex-wrap">
-                                <span className="text-xs text-[#4A5D4D]">Member since {memberSince}</span>
-                                <button
+                            <div className="flex justify-between items-center pt-3 border-t border-white/14 gap-3 flex-wrap">
+                                <span className="text-xs text-white/80">Member since {memberSince}</span>
+                                <Button
                                     type="button"
+                                    variant="mint"
                                     onClick={saveProfileData}
-                                    className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold px-4 py-2 rounded-xl flex items-center space-x-1.5 cursor-pointer"
                                 >
-                                    <Save className="w-3.5 h-3.5" />
-                                    <span>Save Changes</span>
-                                </button>
+                                    <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>Save profile</span>
+                                </Button>
                             </div>
                         </div>
                     </SectionCard>
@@ -889,28 +926,29 @@ export default function SettingsPage() {
                 return (
                     <SectionCard
                         key="security"
-                        title="Security & Session"
-                        subtitle="Manage your current browser authentication session."
-                        icon={<Lock className="w-4 h-4 text-[#2D4B3A]" />}
+                        title="Account Session"
+                        subtitle="Manage your active browser session and cloud sync connection."
+                        icon={<Lock className="w-4 h-4" />}
                     >
-                        <div className="p-4 bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="p-4 bg-white/[0.06] border border-white/14 rounded-[22px] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="min-w-0">
-                                <span className="text-xs font-semibold text-[#2D4B3A] block">
+                                <span className="text-sm font-semibold text-white block">
                                     Current Browser Session
                                 </span>
-                                <span className="text-xs text-[#4A5D4D] block mt-0.5 truncate">
-                                    {email ? `Authenticated as ${email}` : 'Not currently signed in'}
+                                <span className="text-xs text-white/82 block mt-0.5 truncate">
+                                    {email ? `Signed in as ${email}` : 'Not currently signed in'}
                                 </span>
                             </div>
-                            <button
+                            <Button
                                 type="button"
+                                variant="outline"
                                 onClick={handleSignOut}
                                 disabled={isSigningOut}
-                                className="px-4 py-2 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] rounded-xl text-xs font-semibold flex items-center space-x-1.5 cursor-pointer shrink-0 w-fit"
+                                className="shrink-0 w-fit"
                             >
-                                <LogOut className="w-3.5 h-3.5" />
-                                <span>Sign Out</span>
-                            </button>
+                                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Sign out</span>
+                            </Button>
                         </div>
                     </SectionCard>
                 )
@@ -921,19 +959,19 @@ export default function SettingsPage() {
                         key="wearables"
                         title="Connected Devices & Wearables"
                         subtitle="Connect Web Bluetooth sensors or preview supported device integrations."
-                        icon={<Smartphone className="w-4 h-4 text-[#445642]" />}
+                        icon={<Smartphone className="w-4 h-4" />}
                         action={
-                            <div className="flex bg-[#F6F1E5] p-1 border border-[#2D4B3A]/15 rounded-xl text-xs font-medium overflow-x-auto">
+                            <div className="flex bg-white/[0.07] p-1 border border-white/14 rounded-full text-xs font-semibold overflow-x-auto">
                                 {(['active', 'marketplace', 'metrics', 'logs'] as const).map((tab) => (
                                     <button
                                         type="button"
                                         key={tab}
                                         onClick={() => setWearablesTab(tab)}
                                         className={cn(
-                                            'px-3 py-1 rounded-lg capitalize cursor-pointer whitespace-nowrap',
+                                            'px-3.5 py-1.5 rounded-full capitalize cursor-pointer whitespace-nowrap transition-colors',
                                             wearablesTab === tab
-                                                ? 'bg-[#2D4B3A] text-[#F6F1E5]'
-                                                : 'text-[#4A5D4D] hover:text-[#2D4B3A]'
+                                                ? 'bg-white text-[#1b1d19]'
+                                                : 'text-white/80 hover:text-white'
                                         )}
                                     >
                                         {tab === 'active'
@@ -955,15 +993,14 @@ export default function SettingsPage() {
                                         icon={<Smartphone className="w-5 h-5" />}
                                         title="No devices connected"
                                         description="Browse the device catalog to connect a Web Bluetooth sensor or simulator."
-                                        className="bg-[#F6F1E5]/70 shadow-none"
                                         action={
                                             <Button
                                                 type="button"
                                                 size="sm"
+                                                variant="mint"
                                                 onClick={() => setWearablesTab('marketplace')}
-                                                className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs"
                                             >
-                                                Browse Catalog
+                                                Browse catalog
                                             </Button>
                                         }
                                     />
@@ -972,44 +1009,48 @@ export default function SettingsPage() {
                                         {connectedDevices.map((device) => (
                                             <div
                                                 key={device.id}
-                                                className="p-4 bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-xl space-y-3"
+                                                className="p-4 bg-white/[0.06] border border-white/14 rounded-[22px] space-y-3"
                                             >
                                                 <div className="flex justify-between items-start gap-2">
                                                     <div>
-                                                        <span className="text-xs font-bold text-[#2D4B3A] block">
+                                                        <span className="text-sm font-semibold text-white block">
                                                             {device.name}
                                                         </span>
-                                                        <span className="text-[11px] text-[#4A5D4D]">
+                                                        <span className="text-xs text-white/75">
                                                             {device.manufacturer}
                                                         </span>
                                                     </div>
-                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[#445642]/25 text-[#445642] bg-[#E4EBE0]">
+                                                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#e3fbb0] text-[#1d3a35]">
                                                         Connected
                                                     </span>
                                                 </div>
-                                                <div className="text-[11px] text-[#4A5D4D] flex justify-between">
+                                                <div className="text-xs text-white/80 flex justify-between">
                                                     <span>Last sync: {device.lastSyncTime || 'Just now'}</span>
                                                     <span>
                                                         Battery:{' '}
                                                         {device.batteryLevel ? `${device.batteryLevel}%` : '—'}
                                                     </span>
                                                 </div>
-                                                <div className="flex space-x-2 text-xs pt-2 border-t border-[#2D4B3A]/12">
-                                                    <button
+                                                <div className="flex gap-2 pt-2 border-t border-white/12">
+                                                    <Button
                                                         type="button"
+                                                        size="sm"
+                                                        variant="mint"
                                                         onClick={() => handleDeviceSync(device)}
-                                                        className="flex-1 h-8 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold rounded-lg flex items-center justify-center space-x-1 cursor-pointer"
+                                                        className="flex-1"
                                                     >
-                                                        <RefreshCcw className="w-3 h-3" />
+                                                        <RefreshCcw className="w-3 h-3" aria-hidden="true" />
                                                         <span>Sync</span>
-                                                    </button>
-                                                    <button
+                                                    </Button>
+                                                    <Button
                                                         type="button"
+                                                        size="sm"
+                                                        variant="outline"
                                                         onClick={() => handleDeviceDisconnect(device)}
-                                                        className="flex-1 h-8 border border-[#2D4B3A]/25 hover:bg-[#EFE2D6] text-[#2D4B3A] font-medium rounded-lg cursor-pointer"
+                                                        className="flex-1"
                                                     >
                                                         Disconnect
-                                                    </button>
+                                                    </Button>
                                                 </div>
                                             </div>
                                         ))}
@@ -1020,41 +1061,43 @@ export default function SettingsPage() {
 
                         {wearablesTab === 'marketplace' && (
                             <div className="space-y-4">
-                                <input
+                                <Input
                                     type="text"
                                     placeholder="Filter devices..."
+                                    aria-label="Filter wearable devices"
                                     value={marketplaceSearch}
                                     onChange={(e) => setMarketplaceSearch(e.target.value)}
-                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/30"
                                 />
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                     {filteredCatalog.map((device) => (
                                         <div
                                             key={device.id}
-                                            className="p-4 bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-xl flex flex-col justify-between space-y-3"
+                                            className="p-4 bg-white/[0.06] border border-white/14 rounded-[22px] flex flex-col justify-between space-y-3"
                                         >
                                             <div>
                                                 <div className="flex justify-between items-center gap-2">
-                                                    <h3 className="text-xs font-bold text-[#2D4B3A]">
+                                                    <h3 className="text-sm font-semibold text-white">
                                                         {device.name}
                                                     </h3>
-                                                    <span className="text-[10px] text-[#4A5D4D] font-medium">
+                                                    <span className="text-[11px] text-[#7ee8d0] font-medium">
                                                         {device.connectionType}
                                                     </span>
                                                 </div>
-                                                <p className="text-[11px] text-[#4A5D4D] mt-0.5">
+                                                <p className="text-xs text-white/75 mt-0.5">
                                                     {device.manufacturer}
                                                 </p>
                                             </div>
-                                            <button
+                                            <Button
                                                 type="button"
+                                                size="sm"
+                                                variant={device.connectionStatus === 'Connected' ? 'outline' : 'mint'}
                                                 onClick={() => handleConnectDevice(device)}
-                                                className="w-full h-8 rounded-lg bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold cursor-pointer"
+                                                className="w-full"
                                             >
                                                 {device.connectionStatus === 'Connected'
                                                     ? 'Reconnect'
                                                     : 'Connect'}
-                                            </button>
+                                            </Button>
                                         </div>
                                     ))}
                                 </div>
@@ -1073,7 +1116,6 @@ export default function SettingsPage() {
                                             sublabel={m.source}
                                             icon={<MetricIcon className="w-4 h-4" />}
                                             tone={m.value !== '—' ? 'teal' : 'default'}
-                                            className="bg-[#F6F1E5]"
                                         />
                                     )
                                 })}
@@ -1087,21 +1129,23 @@ export default function SettingsPage() {
                                         icon={<Activity className="w-5 h-5" />}
                                         title="No device sync events yet"
                                         description="Connect or sync a wearable device to view recent connection logs."
-                                        className="bg-[#F6F1E5]/70 shadow-none py-6"
+                                        className="py-6"
                                     />
                                 ) : (
                                     syncLogs.map((log) => (
                                         <div
                                             key={log.id}
-                                            className="p-3 bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-xl flex justify-between text-xs gap-2"
+                                            className="p-3.5 bg-white/[0.06] border border-white/14 rounded-[18px] flex justify-between text-xs gap-2"
                                         >
                                             <div>
-                                                <span className="font-semibold text-[#2D4B3A]">
+                                                <span className="font-semibold text-white">
                                                     {log.deviceName}
                                                 </span>
-                                                <span className="text-[#4A5D4D] ml-2">{log.description}</span>
+                                                <span className="text-white/80 ml-2">{log.description}</span>
                                             </div>
-                                            <span className="text-[#4A5D4D] shrink-0">{log.timestamp}</span>
+                                            <span className="text-white/75 shrink-0 tabular-nums">
+                                                {log.timestamp}
+                                            </span>
                                         </div>
                                     ))
                                 )}
@@ -1116,15 +1160,21 @@ export default function SettingsPage() {
                         key="health-goals"
                         title="Health & Biological Goals"
                         subtitle="Target sleep, hydration, and display units."
-                        icon={<Target className="w-4 h-4 text-[#2D4B3A]" />}
+                        icon={<Target className="w-4 h-4" />}
                     >
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div className="space-y-1.5">
-                                <label className="text-xs text-[#4A5D4D] font-medium block">Primary Focus</label>
+                                <label
+                                    htmlFor="settings-primary-focus"
+                                    className="text-xs text-white/82 font-medium block"
+                                >
+                                    Primary Focus
+                                </label>
                                 <select
+                                    id="settings-primary-focus"
                                     value={preferredGoal}
                                     onChange={(e) => setPreferredGoal(e.target.value)}
-                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] [color-scheme:light] focus:outline-none"
+                                    className="h-10 w-full rounded-[40px] border border-white/28 bg-white/10 px-4 text-sm text-white [color-scheme:dark] focus:outline-none focus-visible:border-[#e3fbb0]"
                                 >
                                     {[
                                         'Strength & Recovery',
@@ -1132,7 +1182,7 @@ export default function SettingsPage() {
                                         'Cognitive Focus',
                                         'General Wellness',
                                     ].map((g) => (
-                                        <option key={g} value={g}>
+                                        <option key={g} value={g} className="bg-[#2c2f29] text-white">
                                             {g}
                                         </option>
                                     ))}
@@ -1140,16 +1190,16 @@ export default function SettingsPage() {
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="text-xs text-[#4A5D4D] font-medium block">Units</label>
-                                <div className="grid grid-cols-2 gap-2 bg-[#F6F1E5] p-1 border border-[#2D4B3A]/15 rounded-xl text-xs font-medium">
+                                <span className="text-xs text-white/82 font-medium block">Units</span>
+                                <div className="grid grid-cols-2 gap-1.5 bg-white/[0.06] p-1 border border-white/14 rounded-full text-xs font-semibold">
                                     <button
                                         type="button"
                                         onClick={() => setSystemUnits('Metric')}
                                         className={cn(
-                                            'py-1.5 rounded-lg cursor-pointer',
+                                            'py-2 rounded-full cursor-pointer transition-colors',
                                             systemUnits === 'Metric'
-                                                ? 'bg-[#2D4B3A] text-[#F6F1E5]'
-                                                : 'text-[#4A5D4D] hover:text-[#2D4B3A]'
+                                                ? 'bg-white text-[#1b1d19]'
+                                                : 'text-white/80 hover:text-white'
                                         )}
                                     >
                                         Metric (kg, ml)
@@ -1158,10 +1208,10 @@ export default function SettingsPage() {
                                         type="button"
                                         onClick={() => setSystemUnits('Imperial')}
                                         className={cn(
-                                            'py-1.5 rounded-lg cursor-pointer',
+                                            'py-2 rounded-full cursor-pointer transition-colors',
                                             systemUnits === 'Imperial'
-                                                ? 'bg-[#2D4B3A] text-[#F6F1E5]'
-                                                : 'text-[#4A5D4D] hover:text-[#2D4B3A]'
+                                                ? 'bg-white text-[#1b1d19]'
+                                                : 'text-white/80 hover:text-white'
                                         )}
                                     >
                                         Imperial (lbs, oz)
@@ -1169,35 +1219,63 @@ export default function SettingsPage() {
                                 </div>
                             </div>
 
-                            <div className="space-y-2">
-                                <div className="flex justify-between text-xs text-[#4A5D4D]">
-                                    <span>Target Sleep</span>
-                                    <span className="font-semibold text-[#2D4B3A]">{targetSleepHours} hrs</span>
-                                </div>
+                            <div className="hv-slider">
+                                <div
+                                    className="hv-slider-fill"
+                                    style={{
+                                        width: `${Math.max(34, ((targetSleepHours - 6) / 4) * 100)}%`,
+                                    }}
+                                />
+                                <span className="hv-slider-name">Target Sleep</span>
+                                <span
+                                    className="hv-slider-value"
+                                    style={{
+                                        color:
+                                            ((targetSleepHours - 6) / 4) * 100 > 78
+                                                ? 'var(--hv-ink-grad)'
+                                                : '#fff',
+                                    }}
+                                >
+                                    {targetSleepHours} hrs
+                                </span>
                                 <input
                                     type="range"
+                                    aria-label="Target sleep hours"
                                     min="6.0"
                                     max="10.0"
                                     step="0.5"
                                     value={targetSleepHours}
                                     onChange={(e) => setTargetSleepHours(Number(e.target.value))}
-                                    className="w-full accent-[#2D4B3A] cursor-pointer"
                                 />
                             </div>
 
-                            <div className="space-y-2">
-                                <div className="flex justify-between text-xs text-[#4A5D4D]">
-                                    <span>Target Water Intake</span>
-                                    <span className="font-semibold text-[#2D4B3A]">{targetWaterLiters} L</span>
-                                </div>
+                            <div className="hv-slider">
+                                <div
+                                    className="hv-slider-fill"
+                                    style={{
+                                        width: `${Math.max(34, ((targetWaterLiters - 1.5) / 3.5) * 100)}%`,
+                                    }}
+                                />
+                                <span className="hv-slider-name">Target Water</span>
+                                <span
+                                    className="hv-slider-value"
+                                    style={{
+                                        color:
+                                            ((targetWaterLiters - 1.5) / 3.5) * 100 > 78
+                                                ? 'var(--hv-ink-grad)'
+                                                : '#fff',
+                                    }}
+                                >
+                                    {targetWaterLiters} L
+                                </span>
                                 <input
                                     type="range"
+                                    aria-label="Target water intake in liters"
                                     min="1.5"
                                     max="5.0"
                                     step="0.5"
                                     value={targetWaterLiters}
                                     onChange={(e) => setTargetWaterLiters(Number(e.target.value))}
-                                    className="w-full accent-[#2D4B3A] cursor-pointer"
                                 />
                             </div>
                         </div>
@@ -1208,20 +1286,26 @@ export default function SettingsPage() {
                 return (
                     <SectionCard
                         key="ai-settings"
-                        title="Assistant Preferences"
-                        subtitle="Response tone and detail level."
-                        icon={<Brain className="w-4 h-4 text-[#445642]" />}
+                        title="AI Assistant Preferences"
+                        subtitle="Customize coaching response tone, depth, and timing hints."
+                        icon={<Brain className="w-4 h-4" />}
                     >
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-1.5">
-                                <label className="text-xs text-[#4A5D4D] font-medium block">Response Style</label>
+                                <label
+                                    htmlFor="settings-ai-tone"
+                                    className="text-xs text-white/82 font-medium block"
+                                >
+                                    Response Style
+                                </label>
                                 <select
+                                    id="settings-ai-tone"
                                     value={aiPersonality}
                                     onChange={(e) => setAiPersonality(e.target.value)}
-                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] [color-scheme:light] focus:outline-none"
+                                    className="h-10 w-full rounded-[40px] border border-white/28 bg-white/10 px-4 text-sm text-white [color-scheme:dark] focus:outline-none focus-visible:border-[#e3fbb0]"
                                 >
                                     {['Direct & Concise', 'Supportive Coach', 'Analytical'].map((p) => (
-                                        <option key={p} value={p}>
+                                        <option key={p} value={p} className="bg-[#2c2f29] text-white">
                                             {p}
                                         </option>
                                     ))}
@@ -1229,45 +1313,40 @@ export default function SettingsPage() {
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="text-xs text-[#4A5D4D] font-medium block">Detail Level</label>
+                                <label
+                                    htmlFor="settings-ai-depth"
+                                    className="text-xs text-white/82 font-medium block"
+                                >
+                                    Detail Level
+                                </label>
                                 <select
+                                    id="settings-ai-depth"
                                     value={aiDepth}
                                     onChange={(e) => setAiDepth(e.target.value)}
-                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] [color-scheme:light] focus:outline-none"
+                                    className="h-10 w-full rounded-[40px] border border-white/28 bg-white/10 px-4 text-sm text-white [color-scheme:dark] focus:outline-none focus-visible:border-[#e3fbb0]"
                                 >
                                     {['Beginner', 'Intermediate', 'Detailed'].map((d) => (
-                                        <option key={d} value={d}>
+                                        <option key={d} value={d} className="bg-[#2c2f29] text-white">
                                             {d}
                                         </option>
                                     ))}
                                 </select>
                             </div>
 
-                            <div className="flex items-center justify-between md:col-span-2 border-t border-[#2D4B3A]/12 pt-4 gap-3">
+                            <div className="flex items-center justify-between md:col-span-2 border-t border-white/14 pt-4 gap-3">
                                 <div>
-                                    <span className="text-xs font-semibold text-[#2D4B3A] block">
+                                    <span className="text-sm font-semibold text-white block">
                                         Timing Suggestions
                                     </span>
-                                    <span className="text-xs text-[#4A5D4D] block">
+                                    <span className="text-xs text-white/80 block">
                                         Suggest supplement timing adjustments based on logged routines
                                     </span>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setPredictiveRecommendations(!predictiveRecommendations)}
-                                    className={cn(
-                                        'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#2D4B3A]/25',
-                                        predictiveRecommendations ? 'bg-[#2D4B3A]' : 'bg-[#D5DFCE]'
-                                    )}
-                                    aria-label="Toggle timing suggestions"
-                                >
-                                    <div
-                                        className={cn(
-                                            'w-4 h-4 rounded-full bg-white transition-transform',
-                                            predictiveRecommendations ? 'translate-x-6' : 'translate-x-0'
-                                        )}
-                                    />
-                                </button>
+                                <Toggle
+                                    checked={predictiveRecommendations}
+                                    onChange={setPredictiveRecommendations}
+                                    label="Toggle timing suggestions"
+                                />
                             </div>
                         </div>
                     </SectionCard>
@@ -1279,90 +1358,57 @@ export default function SettingsPage() {
                         key="notifications"
                         title="Notifications"
                         subtitle="Push reminders and quiet hours."
-                        icon={<Bell className="w-4 h-4 text-[#2D4B3A]" />}
+                        icon={<Bell className="w-4 h-4" />}
                     >
                         <div className="space-y-4">
                             {isPushSupported && (
                                 <div className="flex items-center justify-between gap-3">
                                     <div>
-                                        <span className="text-xs font-semibold text-[#2D4B3A] block">
+                                        <span className="text-sm font-semibold text-white block">
                                             Push Notifications
                                         </span>
-                                        <span className="text-xs text-[#4A5D4D] block">
+                                        <span className="text-xs text-white/80 block">
                                             Receive scheduled supplement reminders in your browser
                                         </span>
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={togglePush}
-                                        className={cn(
-                                            'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#2D4B3A]/25',
-                                            isPushEnabled ? 'bg-[#2D4B3A]' : 'bg-[#D5DFCE]'
-                                        )}
-                                        aria-label="Toggle push notifications"
-                                    >
-                                        <div
-                                            className={cn(
-                                                'w-4 h-4 rounded-full bg-white transition-transform',
-                                                isPushEnabled ? 'translate-x-6' : 'translate-x-0'
-                                            )}
-                                        />
-                                    </button>
+                                    <Toggle
+                                        checked={isPushEnabled}
+                                        onChange={() => void togglePush()}
+                                        label="Toggle push notifications"
+                                    />
                                 </div>
                             )}
 
-                            <div className="flex items-center justify-between border-t border-[#2D4B3A]/12 pt-4 gap-3">
+                            <div className="flex items-center justify-between border-t border-white/14 pt-4 gap-3">
                                 <div>
-                                    <span className="text-xs font-semibold text-[#2D4B3A] block">
+                                    <span className="text-sm font-semibold text-white block">
                                         Dose Reminders
                                     </span>
-                                    <span className="text-xs text-[#4A5D4D] block">
+                                    <span className="text-xs text-white/80 block">
                                         Remind when morning or evening doses are due
                                     </span>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setSupplementReminders(!supplementReminders)}
-                                    className={cn(
-                                        'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#2D4B3A]/25',
-                                        supplementReminders ? 'bg-[#2D4B3A]' : 'bg-[#D5DFCE]'
-                                    )}
-                                    aria-label="Toggle dose reminders"
-                                >
-                                    <div
-                                        className={cn(
-                                            'w-4 h-4 rounded-full bg-white transition-transform',
-                                            supplementReminders ? 'translate-x-6' : 'translate-x-0'
-                                        )}
-                                    />
-                                </button>
+                                <Toggle
+                                    checked={supplementReminders}
+                                    onChange={setSupplementReminders}
+                                    label="Toggle dose reminders"
+                                />
                             </div>
 
-                            <div className="flex items-center justify-between border-t border-[#2D4B3A]/12 pt-4 gap-3">
+                            <div className="flex items-center justify-between border-t border-white/14 pt-4 gap-3">
                                 <div>
-                                    <span className="text-xs font-semibold text-[#2D4B3A] block">
+                                    <span className="text-sm font-semibold text-white block">
                                         Quiet Hours
                                     </span>
-                                    <span className="text-xs text-[#4A5D4D] block">
+                                    <span className="text-xs text-white/80 block">
                                         Mute non-urgent notifications from 10:00 PM to 7:00 AM
                                     </span>
                                 </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setQuietHoursEnabled(!quietHoursEnabled)}
-                                    className={cn(
-                                        'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#2D4B3A]/25',
-                                        quietHoursEnabled ? 'bg-[#2D4B3A]' : 'bg-[#D5DFCE]'
-                                    )}
-                                    aria-label="Toggle quiet hours"
-                                >
-                                    <div
-                                        className={cn(
-                                            'w-4 h-4 rounded-full bg-white transition-transform',
-                                            quietHoursEnabled ? 'translate-x-6' : 'translate-x-0'
-                                        )}
-                                    />
-                                </button>
+                                <Toggle
+                                    checked={quietHoursEnabled}
+                                    onChange={setQuietHoursEnabled}
+                                    label="Toggle quiet hours"
+                                />
                             </div>
                         </div>
                     </SectionCard>
@@ -1374,33 +1420,22 @@ export default function SettingsPage() {
                         key="privacy"
                         title="Privacy"
                         subtitle="Public profile visibility."
-                        icon={<Shield className="w-4 h-4 text-[#445642]" />}
+                        icon={<Shield className="w-4 h-4" />}
                     >
                         <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                                <span className="text-xs font-semibold text-[#2D4B3A] block">
+                                <span className="text-sm font-semibold text-white block">
                                     Public Profile Visibility
                                 </span>
-                                <span className="text-xs text-[#4A5D4D] block break-all">
+                                <span className="text-xs text-white/80 block break-all">
                                     Allow others to view your public profile at /u/{userName || 'username'}
                                 </span>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setPublicProfile(!publicProfile)}
-                                className={cn(
-                                    'w-12 h-6 rounded-full p-1 transition-colors cursor-pointer shrink-0 border border-[#2D4B3A]/25',
-                                    publicProfile ? 'bg-[#2D4B3A]' : 'bg-[#D5DFCE]'
-                                )}
-                                aria-label="Toggle public profile"
-                            >
-                                <div
-                                    className={cn(
-                                        'w-4 h-4 rounded-full bg-white transition-transform',
-                                        publicProfile ? 'translate-x-6' : 'translate-x-0'
-                                    )}
-                                />
-                            </button>
+                            <Toggle
+                                checked={publicProfile}
+                                onChange={setPublicProfile}
+                                label="Toggle public profile visibility"
+                            />
                         </div>
                     </SectionCard>
                 )
@@ -1411,23 +1446,31 @@ export default function SettingsPage() {
                         key="labs"
                         title="Labs Preferences"
                         subtitle="Reference range display mode."
-                        icon={<FlaskConical className="w-4 h-4 text-[#445642]" />}
+                        icon={<FlaskConical className="w-4 h-4" />}
                     >
                         <div className="space-y-1.5 max-w-sm">
-                            <label className="text-xs text-[#4A5D4D] font-medium block">
+                            <label
+                                htmlFor="settings-lab-range-style"
+                                className="text-xs text-white/82 font-medium block"
+                            >
                                 Reference Range Style
                             </label>
                             <select
+                                id="settings-lab-range-style"
                                 value={referenceRangeStyle}
                                 onChange={(e) =>
                                     setReferenceRangeStyle(
                                         e.target.value as 'Standard Clinical' | 'Optimal Range'
                                     )
                                 }
-                                className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] [color-scheme:light] focus:outline-none"
+                                className="h-10 w-full rounded-[40px] border border-white/28 bg-white/10 px-4 text-sm text-white [color-scheme:dark] focus:outline-none focus-visible:border-[#e3fbb0]"
                             >
-                                <option value="Optimal Range">Optimal Target Ranges</option>
-                                <option value="Standard Clinical">Standard Lab Ranges</option>
+                                <option value="Optimal Range" className="bg-[#2c2f29] text-white">
+                                    Optimal Target Ranges
+                                </option>
+                                <option value="Standard Clinical" className="bg-[#2c2f29] text-white">
+                                    Standard Lab Ranges
+                                </option>
                             </select>
                         </div>
                     </SectionCard>
@@ -1439,7 +1482,7 @@ export default function SettingsPage() {
                         key="export"
                         title="Data Export & Backup"
                         subtitle="Download CSV records or JSON preferences."
-                        icon={<Download className="w-4 h-4 text-[#445642]" />}
+                        icon={<Download className="w-4 h-4" />}
                     >
                         <div className="space-y-5">
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -1447,47 +1490,57 @@ export default function SettingsPage() {
                                     type="button"
                                     onClick={() => handleCsvExport('logs')}
                                     disabled={isExporting !== null}
-                                    className="p-4 bg-[#F6F1E5] border border-[#2D4B3A]/15 hover:bg-[#E4EBE0] rounded-xl text-left space-y-1 cursor-pointer"
+                                    className="p-4 bg-white/[0.06] border border-white/14 hover:bg-white/[0.12] rounded-[22px] text-left space-y-1 cursor-pointer transition-colors"
                                 >
-                                    <span className="font-semibold text-[#2D4B3A] block">Dosage Logs</span>
-                                    <span className="text-[#4A5D4D] block">Download CSV</span>
+                                    <span className="text-sm font-semibold text-white block">
+                                        Dosage Logs
+                                    </span>
+                                    <span className="text-white/80 block">Download CSV</span>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => handleCsvExport('biomarkers')}
                                     disabled={isExporting !== null}
-                                    className="p-4 bg-[#F6F1E5] border border-[#2D4B3A]/15 hover:bg-[#E4EBE0] rounded-xl text-left space-y-1 cursor-pointer"
+                                    className="p-4 bg-white/[0.06] border border-white/14 hover:bg-white/[0.12] rounded-[22px] text-left space-y-1 cursor-pointer transition-colors"
                                 >
-                                    <span className="font-semibold text-[#2D4B3A] block">Biomarkers</span>
-                                    <span className="text-[#4A5D4D] block">Download CSV</span>
+                                    <span className="text-sm font-semibold text-white block">
+                                        Biomarkers
+                                    </span>
+                                    <span className="text-white/80 block">Download CSV</span>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => handleCsvExport('scores')}
                                     disabled={isExporting !== null}
-                                    className="p-4 bg-[#F6F1E5] border border-[#2D4B3A]/15 hover:bg-[#E4EBE0] rounded-xl text-left space-y-1 cursor-pointer"
+                                    className="p-4 bg-white/[0.06] border border-white/14 hover:bg-white/[0.12] rounded-[22px] text-left space-y-1 cursor-pointer transition-colors"
                                 >
-                                    <span className="font-semibold text-[#2D4B3A] block">Check-in Scores</span>
-                                    <span className="text-[#4A5D4D] block">Download CSV</span>
+                                    <span className="text-sm font-semibold text-white block">
+                                        Check-in Scores
+                                    </span>
+                                    <span className="text-white/80 block">Download CSV</span>
                                 </button>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2 border-t border-[#2D4B3A]/12">
-                                <button
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-3 border-t border-white/14">
+                                <Button
                                     type="button"
+                                    variant="outline"
                                     onClick={triggerBackup}
-                                    className="h-11 bg-[#F6F1E5] border border-[#2D4B3A]/15 hover:bg-[#E4EBE0] rounded-xl flex items-center justify-center space-x-2 text-[#2D4B3A] font-medium cursor-pointer"
+                                    className="h-11"
                                 >
-                                    <Download className="w-4 h-4 text-[#445642]" />
-                                    <span>Download Backup (JSON)</span>
-                                </button>
+                                    <Download className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
+                                    <span>Download backup (JSON)</span>
+                                </Button>
 
-                                <div className="relative h-11 bg-[#F6F1E5] border border-[#2D4B3A]/15 hover:bg-[#E4EBE0] rounded-xl flex items-center justify-center space-x-2 cursor-pointer">
-                                    <Upload className="w-4 h-4 text-[#2D4B3A]" />
-                                    <span className="text-[#2D4B3A] font-medium">Restore Backup (JSON)</span>
+                                <div className="relative h-11 rounded-[40px] border border-white/24 bg-white/10 hover:bg-white/18 flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                                    <Upload className="w-4 h-4 text-[#e3fbb0]" aria-hidden="true" />
+                                    <span className="text-sm font-semibold text-white">
+                                        Restore backup (JSON)
+                                    </span>
                                     <input
                                         type="file"
                                         accept=".json"
+                                        aria-label="Restore settings backup JSON file"
                                         onChange={triggerRestore}
                                         className="absolute inset-0 opacity-0 cursor-pointer"
                                     />
@@ -1502,13 +1555,15 @@ export default function SettingsPage() {
                     <SectionCard
                         key="personalization"
                         title="Appearance"
-                        subtitle="Accent palette and font scale."
-                        icon={<Palette className="w-4 h-4 text-[#2D4B3A]" />}
+                        subtitle="Accent highlight and font scale."
+                        icon={<Palette className="w-4 h-4" />}
                     >
-                        <div className="space-y-4">
-                            <div className="space-y-2">
-                                <label className="text-xs text-[#4A5D4D] font-medium block">Accent Color</label>
-                                <div className="flex items-center space-x-3">
+                        <div className="space-y-5">
+                            <div className="space-y-2.5">
+                                <span className="text-xs text-white/82 font-medium block">
+                                    Accent Highlight
+                                </span>
+                                <div className="flex items-center gap-3">
                                     {ACCENT_COLORS.map((color) => (
                                         <button
                                             type="button"
@@ -1516,15 +1571,17 @@ export default function SettingsPage() {
                                             onClick={() => {
                                                 setAccentColor(color.name)
                                                 persistLocalAppearance(color.name, fontScale)
+                                                showToast(`Accent set to ${color.name}`)
                                             }}
                                             style={{
                                                 borderColor:
                                                     color.name === accentColor
                                                         ? color.color
-                                                        : 'rgba(45, 75, 58,0.2)',
+                                                        : 'rgba(255, 255, 255, 0.25)',
                                             }}
-                                            className="w-9 h-9 rounded-full border-2 p-0.5 flex items-center justify-center cursor-pointer bg-white"
+                                            className="w-10 h-10 rounded-full border-2 p-1 flex items-center justify-center cursor-pointer bg-[#1b1d19]/60"
                                             aria-label={color.name}
+                                            aria-pressed={color.name === accentColor}
                                         >
                                             <span
                                                 style={{ backgroundColor: color.color }}
@@ -1535,13 +1592,28 @@ export default function SettingsPage() {
                                 </div>
                             </div>
 
-                            <div className="space-y-2">
-                                <div className="flex justify-between text-xs text-[#4A5D4D]">
-                                    <span>Font Scale</span>
-                                    <span className="font-semibold text-[#2D4B3A]">{fontScale}x</span>
-                                </div>
+                            <div className="hv-slider">
+                                <div
+                                    className="hv-slider-fill"
+                                    style={{
+                                        width: `${Math.max(34, ((fontScale - 0.85) / 0.3) * 100)}%`,
+                                    }}
+                                />
+                                <span className="hv-slider-name">Font Scale</span>
+                                <span
+                                    className="hv-slider-value"
+                                    style={{
+                                        color:
+                                            ((fontScale - 0.85) / 0.3) * 100 > 78
+                                                ? 'var(--hv-ink-grad)'
+                                                : '#fff',
+                                    }}
+                                >
+                                    {fontScale.toFixed(2)}x
+                                </span>
                                 <input
                                     type="range"
+                                    aria-label="Font scale"
                                     min="0.85"
                                     max="1.15"
                                     step="0.05"
@@ -1551,7 +1623,6 @@ export default function SettingsPage() {
                                         setFontScale(next)
                                         persistLocalAppearance(accentColor, next)
                                     }}
-                                    className="w-full accent-[#2D4B3A] cursor-pointer"
                                 />
                             </div>
                         </div>
@@ -1564,31 +1635,31 @@ export default function SettingsPage() {
                         key="troubleshooting"
                         title="Troubleshooting"
                         subtitle="Reset locally stored display preferences or clear cached browser state."
-                        icon={<Wrench className="w-4 h-4 text-[#7D2A1B]" />}
+                        icon={<Wrench className="w-4 h-4" />}
                     >
                         <div className="space-y-4">
-                            <div className="p-4 rounded-xl bg-[#F6F1E5] border border-[#2D4B3A]/15 space-y-2 text-xs">
-                                <p className="font-semibold text-[#2D4B3A]">Local Browser Storage</p>
-                                <p className="text-[#4A5D4D] leading-relaxed">
-                                    These actions only affect preferences cached in this browser and will not delete your cloud supplement logs, biomarkers, or account data.
+                            <div className="p-4 rounded-[22px] bg-white/[0.06] border border-white/14 space-y-2 text-xs">
+                                <p className="text-sm font-semibold text-white">Local Browser Storage</p>
+                                <p className="text-white/82 leading-relaxed">
+                                    These actions only affect preferences cached in this browser (theme choices, font scale, and local progress photos). Your cloud-synced supplement logs, schedules, and lab entries will not be deleted.
                                 </p>
                             </div>
 
-                            <div className="flex flex-wrap gap-3 text-xs">
-                                <button
+                            <div className="flex flex-wrap gap-3">
+                                <Button
                                     type="button"
+                                    variant="destructive"
                                     onClick={() => setDangerZoneAction('reset')}
-                                    className="px-4 py-2.5 bg-[#9A3422] hover:bg-[#7D2A1B] text-white font-semibold rounded-xl cursor-pointer transition-colors"
                                 >
-                                    Reset Local Preferences
-                                </button>
-                                <button
+                                    Reset local preferences
+                                </Button>
+                                <Button
                                     type="button"
+                                    variant="outline"
                                     onClick={() => setDangerZoneAction('clear_cache')}
-                                    className="px-4 py-2.5 bg-[#F6F1E5] hover:bg-[#E4EBE0] border border-[#2D4B3A]/30 text-[#2D4B3A] font-semibold rounded-xl cursor-pointer transition-colors"
                                 >
-                                    Clear Local Cache
-                                </button>
+                                    Clear local cache
+                                </Button>
                             </div>
                         </div>
                     </SectionCard>
@@ -1599,14 +1670,14 @@ export default function SettingsPage() {
                     <SectionCard
                         key="about"
                         title="About SuppSync"
-                        icon={<Info className="w-4 h-4 text-[#445642]" />}
+                        icon={<Info className="w-4 h-4" />}
                     >
                         <div className="space-y-4">
-                            <p className="text-xs text-[#4A5D4D] leading-relaxed">
+                            <p className="text-xs text-white/82 leading-relaxed">
                                 SuppSync helps you log daily supplement intake, review adherence trends, and track lab results in one place. It does not provide medical advice or diagnosis.
                             </p>
 
-                            <div className="flex flex-wrap gap-4 text-xs font-semibold text-[#445642] pt-2 border-t border-[#2D4B3A]/12">
+                            <div className="flex flex-wrap gap-4 text-xs font-semibold text-[#7ee8d0] pt-3 border-t border-white/14">
                                 <Link href="/privacy" className="hover:underline">
                                     Privacy Policy
                                 </Link>
@@ -1626,265 +1697,307 @@ export default function SettingsPage() {
         }
     }
 
+    if (isLoading) {
+        return (
+            <Window strong>
+                <PageContainer>
+                    <LoadingSkeleton rows={4} />
+                </PageContainer>
+            </Window>
+        )
+    }
+
+    if (loadError) {
+        return (
+            <Window strong>
+                <PageContainer>
+                    <ErrorState
+                        title="Could not load settings"
+                        message={loadError}
+                        onRetry={() => void loadUserSettings()}
+                    />
+                </PageContainer>
+            </Window>
+        )
+    }
+
     return (
-        <PageContainer
-            style={{ fontSize: `${fontScale}rem` }}
-            className="px-0 sm:px-0 lg:px-0 space-y-6 pb-24 text-[#2D4B3A] relative"
-        >
-            {toastMessage && (
-                <div className="fixed bottom-28 lg:bottom-8 left-1/2 -translate-x-1/2 z-[9999] bg-[#2D4B3A] border border-[#1A2E23]/20 px-5 py-2.5 rounded-xl flex items-center space-x-2 shadow-2xl text-xs font-medium text-[#F6F1E5]">
-                    <Check className="w-4 h-4 text-[#E4EBE0] shrink-0" />
-                    <span>{toastMessage}</span>
-                </div>
-            )}
-
-            <PageHeader
-                title={
-                    <span className="inline-flex items-center gap-2.5">
-                        <Settings className="w-6 h-6 text-[#2D4B3A]" />
-                        <span>Settings</span>
-                    </span>
-                }
-                subtitle="Configure your profile, devices, notifications, appearance, and data exports."
-                actions={
-                    <div
-                        className={cn(
-                            'px-3 py-1.5 rounded-full flex items-center space-x-1.5 text-[11px] font-semibold border',
-                            saveStatus === 'failed'
-                                ? 'bg-[#9A3422]/10 border-[#9A3422]/30 text-[#7D2A1B]'
-                                : saveStatus === 'saving'
-                                ? 'bg-[#EFE2D6] border-[#2D4B3A]/20 text-[#2D4B3A]'
-                                : 'bg-[#E4EBE0] border-[#445642]/25 text-[#445642]'
-                        )}
-                    >
-                        {saveStatus === 'saving' && (
-                            <>
-                                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                                <span>Saving...</span>
-                            </>
-                        )}
-                        {saveStatus === 'saved' && (
-                            <>
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>Saved</span>
-                            </>
-                        )}
-                        {saveStatus === 'failed' && (
-                            <>
-                                <X className="w-3.5 h-3.5" />
-                                <span>Save Failed</span>
-                            </>
-                        )}
-                    </div>
-                }
-            />
-
-            <div className="flex flex-col lg:flex-row gap-8 items-start">
-                {/* Left Navigation */}
-                <div className="w-full lg:w-72 shrink-0 lg:sticky lg:top-8 h-fit space-y-4">
-                    <div className="relative">
-                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4A5D4D]" />
-                        <input
-                            ref={searchInputRef}
-                            type="text"
-                            aria-label="Search settings"
-                            placeholder="Search settings..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] focus:border-[#9A3422] rounded-xl pl-10 pr-8 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/30"
-                        />
-                        {searchQuery && (
-                            <button
-                                type="button"
-                                onClick={() => setSearchQuery('')}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
-                                aria-label="Clear search"
-                            >
-                                <X className="w-3.5 h-3.5" />
-                            </button>
-                        )}
-                    </div>
-
-                    {/* <1024px Mobile/Tablet Section Selector */}
-                    {searchQuery.trim() === '' && (
-                        <div className="lg:hidden space-y-2.5">
-                            <label htmlFor="mobile-settings-section" className="sr-only">
-                                Choose settings section
-                            </label>
-                            <select
-                                id="mobile-settings-section"
-                                aria-label="Settings section"
-                                value={activeSection}
-                                onChange={(e) => setActiveSection(e.target.value)}
-                                className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#2D4B3A] [color-scheme:light] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/30"
-                            >
-                                {CATEGORIES.map((cat) => (
-                                    <option key={cat.id} value={cat.id}>
-                                        {cat.label}
-                                    </option>
-                                ))}
-                            </select>
-
-                            <div
-                                role="tablist"
-                                aria-label="Settings sections"
-                                className="flex gap-1.5 overflow-x-auto pb-1"
-                            >
-                                {CATEGORIES.map((cat) => {
-                                    const Icon = cat.icon
-                                    const isActive = activeSection === cat.id
-                                    return (
-                                        <button
-                                            key={cat.id}
-                                            type="button"
-                                            role="tab"
-                                            aria-selected={isActive}
-                                            onClick={() => setActiveSection(cat.id)}
-                                            className={cn(
-                                                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border whitespace-nowrap transition-colors cursor-pointer shrink-0',
-                                                isActive
-                                                    ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
-                                                    : 'bg-[#FCF9F2] text-[#2D4B3A] border-[#2D4B3A]/16 hover:bg-[#E4EBE0]'
-                                            )}
-                                        >
-                                            <Icon className="w-3.5 h-3.5" />
-                                            <span>{cat.label}</span>
-                                        </button>
-                                    )
-                                })}
-                            </div>
+        <Window strong>
+            <PageContainer
+                style={{ fontSize: `${fontScale}rem` }}
+                className="space-y-6 text-white relative"
+            >
+                <PageHeader
+                    title={
+                        <span className="inline-flex items-center gap-2.5">
+                            <Settings className="w-6 h-6 text-[#7ee8d0]" aria-hidden="true" />
+                            <span>Settings</span>
+                        </span>
+                    }
+                    subtitle="Configure your profile, devices, notifications, appearance, and data exports."
+                    actions={
+                        <div
+                            className={cn(
+                                'px-3.5 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-semibold border',
+                                saveStatus === 'failed'
+                                    ? 'bg-[#e56b5e]/20 border-[#ffd0ca]/40 text-[#ffd0ca]'
+                                    : saveStatus === 'saving'
+                                    ? 'bg-white/12 border-white/22 text-white'
+                                    : 'bg-[#3cc4b4]/20 border-[#7ee8d0]/35 text-[#e3fbb0]'
+                            )}
+                        >
+                            {saveStatus === 'saving' && (
+                                <>
+                                    <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                    <span>Saving...</span>
+                                </>
+                            )}
+                            {saveStatus === 'saved' && (
+                                <>
+                                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>Saved</span>
+                                </>
+                            )}
+                            {saveStatus === 'failed' && (
+                                <>
+                                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>Save failed</span>
+                                </>
+                            )}
                         </div>
-                    )}
+                    }
+                />
 
-                    {/* Desktop Section Nav */}
-                    <div className="hidden lg:block bg-[#FCF9F2] border border-[#2D4B3A]/15 rounded-2xl p-3 space-y-1 shadow-xs">
-                        {matchingCategories.map((cat) => {
-                            const Icon = cat.icon
-                            const isActive = searchQuery.trim() === '' && activeSection === cat.id
-                            return (
+                <div className="flex flex-col lg:flex-row gap-6 items-start">
+                    {/* Left Navigation */}
+                    <div className="w-full lg:w-72 shrink-0 lg:sticky lg:top-6 h-fit space-y-4">
+                        <div className="relative">
+                            <Search
+                                className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/70"
+                                aria-hidden="true"
+                            />
+                            <Input
+                                ref={searchInputRef}
+                                type="text"
+                                aria-label="Search settings"
+                                placeholder="Search settings..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="pl-10 pr-9"
+                            />
+                            {searchQuery && (
                                 <button
                                     type="button"
-                                    key={cat.id}
-                                    onClick={() => {
-                                        setSearchQuery('')
-                                        setActiveSection(cat.id)
-                                    }}
-                                    className={cn(
-                                        'w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-left transition-colors text-xs font-medium cursor-pointer',
-                                        isActive
-                                            ? 'bg-[#2D4B3A] text-[#F6F1E5]'
-                                            : 'text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#E4EBE0]'
-                                    )}
+                                    onClick={() => setSearchQuery('')}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/70 hover:text-white cursor-pointer"
+                                    aria-label="Clear search"
                                 >
-                                    <Icon
-                                        className={cn('w-4 h-4 shrink-0', isActive ? 'text-[#E4EBE0]' : accentClass.class)}
-                                    />
-                                    <span className="truncate">{cat.label}</span>
+                                    <X className="w-3.5 h-3.5" />
                                 </button>
-                            )
-                        })}
+                            )}
+                        </div>
+
+                        {/* Mobile/Tablet (<=1023px / <=900px) Section Switcher */}
+                        {searchQuery.trim() === '' && (
+                            <div className="lg:hidden space-y-2.5">
+                                <label htmlFor="mobile-settings-section" className="sr-only">
+                                    Choose settings section
+                                </label>
+                                <select
+                                    id="mobile-settings-section"
+                                    aria-label="Settings section"
+                                    value={activeSection}
+                                    onChange={(e) => setActiveSection(e.target.value)}
+                                    className="h-10 w-full rounded-[40px] border border-white/28 bg-white/10 px-4 text-sm font-semibold text-white [color-scheme:dark] focus:outline-none focus-visible:border-[#e3fbb0]"
+                                >
+                                    {CATEGORIES.map((cat) => (
+                                        <option
+                                            key={cat.id}
+                                            value={cat.id}
+                                            className="bg-[#2c2f29] text-white"
+                                        >
+                                            {cat.label}
+                                        </option>
+                                    ))}
+                                </select>
+
+                                <div
+                                    role="tablist"
+                                    aria-label="Settings sections"
+                                    className="flex gap-1.5 overflow-x-auto pb-1"
+                                >
+                                    {CATEGORIES.map((cat) => {
+                                        const Icon = cat.icon
+                                        const isActive = activeSection === cat.id
+                                        return (
+                                            <button
+                                                key={cat.id}
+                                                type="button"
+                                                role="tab"
+                                                aria-selected={isActive}
+                                                onClick={() => setActiveSection(cat.id)}
+                                                className={cn(
+                                                    'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors cursor-pointer shrink-0',
+                                                    isActive
+                                                        ? 'bg-white text-[#1b1d19] border-white'
+                                                        : 'bg-white/[0.075] text-white/85 border-white/16 hover:bg-white/14'
+                                                )}
+                                            >
+                                                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                                                <span>{cat.label}</span>
+                                            </button>
+                                        )
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Desktop Section List */}
+                        <div className="hidden lg:block bg-white/[0.075] border border-white/14 rounded-[28px] p-2.5 space-y-1">
+                            {matchingCategories.map((cat) => {
+                                const Icon = cat.icon
+                                const isActive = searchQuery.trim() === '' && activeSection === cat.id
+                                return (
+                                    <button
+                                        type="button"
+                                        key={cat.id}
+                                        onClick={() => {
+                                            setSearchQuery('')
+                                            setActiveSection(cat.id)
+                                        }}
+                                        className={cn(
+                                            'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-full text-left transition-colors text-xs font-semibold cursor-pointer',
+                                            isActive
+                                                ? 'bg-white text-[#1b1d19]'
+                                                : 'text-white/82 hover:text-white hover:bg-white/10'
+                                        )}
+                                    >
+                                        <Icon
+                                            className={cn(
+                                                'w-4 h-4 shrink-0',
+                                                isActive ? 'text-[#1d3a35]' : accentEntry.textClass
+                                            )}
+                                            aria-hidden="true"
+                                        />
+                                        <span className="truncate">{cat.label}</span>
+                                    </button>
+                                )
+                            })}
+                        </div>
+
+                        {/* Cloud Sync Status */}
+                        <SectionCard padding="sm" className="text-xs">
+                            <div className="flex items-center gap-2 border-b border-white/14 pb-2.5 mb-2.5">
+                                <Activity className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
+                                <span className="font-semibold text-white">Cloud Sync</span>
+                            </div>
+                            <div className="space-y-2 text-white/82">
+                                <div className="flex justify-between items-center">
+                                    <span>Account session</span>
+                                    <span
+                                        className={cn(
+                                            'font-semibold flex items-center gap-1',
+                                            userId ? 'text-[#e3fbb0]' : 'text-white/75'
+                                        )}
+                                    >
+                                        <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
+                                        {userId ? 'Signed in' : 'Signed out'}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                    <span>Notifications</span>
+                                    <span
+                                        className={
+                                            isPushEnabled ? 'text-[#7ee8d0] font-semibold' : 'text-white/75'
+                                        }
+                                    >
+                                        {isPushEnabled ? 'Enabled' : 'Off'}
+                                    </span>
+                                </div>
+                            </div>
+                        </SectionCard>
                     </div>
 
-                    {/* Sync Status */}
-                    <SectionCard padding="sm" className="text-xs">
-                        <div className="flex items-center space-x-2 border-b border-[#2D4B3A]/12 pb-2.5 mb-2.5">
-                            <Activity className="w-4 h-4 text-[#445642]" />
-                            <span className="font-semibold text-[#2D4B3A]">Sync Status</span>
-                        </div>
-                        <div className="space-y-2 text-[#4A5D4D]">
-                            <div className="flex justify-between items-center">
-                                <span>Session</span>
-                                <span
-                                    className={
-                                        userId ? 'text-[#445642] font-semibold flex items-center' : 'text-[#4A5D4D]'
-                                    }
-                                >
-                                    <Wifi className="w-3.5 h-3.5 mr-1" /> {userId ? 'Signed in' : 'Signed out'}
-                                </span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span>Notifications</span>
-                                <span className={isPushEnabled ? 'text-[#445642] font-semibold' : 'text-[#4A5D4D]'}>
-                                    {isPushEnabled ? 'Enabled' : 'Off'}
-                                </span>
-                            </div>
-                        </div>
-                    </SectionCard>
+                    {/* Active Section Panel (Strictly One Section at a Time unless searching) */}
+                    <div className="flex-grow space-y-6 w-full min-w-0">
+                        {sectionsToRender.length === 0 ? (
+                            <EmptyState
+                                icon={<Search className="w-5 h-5" />}
+                                title="No matching settings"
+                                description={`No settings sections matched "${searchQuery}".`}
+                                action={
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => setSearchQuery('')}
+                                    >
+                                        Clear search
+                                    </Button>
+                                }
+                            />
+                        ) : (
+                            sectionsToRender.map((id) => renderSection(id))
+                        )}
+                    </div>
                 </div>
+            </PageContainer>
 
-                {/* Active Section Panel (One Section at a Time, or Matching Search Results) */}
-                <div className="flex-grow space-y-6 w-full min-w-0">
-                    {sectionsToRender.length === 0 ? (
-                        <EmptyState
-                            icon={<Search className="w-5 h-5" />}
-                            title="No matching settings"
-                            description={`No settings sections matched "${searchQuery}".`}
-                            action={
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setSearchQuery('')}
-                                >
-                                    Clear Search
-                                </Button>
-                            }
-                        />
-                    ) : (
-                        sectionsToRender.map((id) => renderSection(id))
-                    )}
-                </div>
-            </div>
-
-            {/* Confirmation Modal */}
+            {/* Destructive Action Confirmation Modal */}
             {dangerZoneAction !== null && (
-                <div className="fixed inset-0 bg-[#1A2E23]/65 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                <div className="fixed inset-0 bg-[#1b1d19]/72 z-50 flex items-center justify-center p-4">
                     <div
                         role="dialog"
                         aria-modal="true"
                         aria-label="Confirm local reset action"
-                        className="bg-[#FCF9F2] border border-[#2D4B3A]/20 p-6 rounded-2xl max-w-sm w-full shadow-2xl space-y-4 text-xs"
+                        className="hv-glass hv-strong p-6 rounded-[28px] max-w-sm w-full space-y-4 text-white"
                     >
                         <div className="text-center space-y-2">
-                            <ShieldAlert className="w-7 h-7 text-[#7D2A1B] mx-auto" />
-                            <h3 className="text-sm font-bold text-[#2D4B3A]">
-                                {dangerZoneAction === 'reset' ? 'Reset Local Preferences?' : 'Clear Local Cache?'}
-                            </h3>
-                            <p className="text-[#4A5D4D]">
+                            <div className="mx-auto size-11 rounded-full bg-[#e56b5e]/20 border border-[#ffd0ca]/30 flex items-center justify-center text-[#ffd0ca]">
+                                <ShieldAlert className="w-5 h-5" aria-hidden="true" />
+                            </div>
+                            <h3 className="text-base font-bold text-white">
                                 {dangerZoneAction === 'reset'
-                                    ? 'This clears locally stored display preferences and reloads the page.'
-                                    : 'This clears cached appearance settings stored in your browser.'}
+                                    ? 'Reset local preferences?'
+                                    : 'Clear local cache?'}
+                            </h3>
+                            <p className="text-xs text-white/82 leading-relaxed">
+                                {dangerZoneAction === 'reset'
+                                    ? 'You will lose all locally saved display preferences, cover theme settings, and local progress photos in this browser, and the page will reload. Cloud-synced supplement logs and lab entries are unaffected.'
+                                    : 'You will lose your cached accent highlight and font scale settings stored in this browser.'}
                             </p>
                         </div>
 
-                        <div className="flex space-x-2">
-                            <button
+                        <div className="flex gap-2.5">
+                            <Button
                                 type="button"
+                                variant="outline"
                                 onClick={() => setDangerZoneAction(null)}
-                                className="flex-1 h-10 border border-[#2D4B3A]/25 hover:bg-[#EFE2D6] text-[#2D4B3A] font-medium rounded-xl cursor-pointer"
+                                className="flex-1 h-10"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                                 type="button"
+                                variant="destructive"
                                 onClick={handleConfirmDangerAction}
-                                className="flex-1 h-10 bg-[#9A3422] hover:bg-[#7D2A1B] text-white font-semibold rounded-xl cursor-pointer"
+                                className="flex-1 h-10"
                             >
                                 Confirm
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>
             )}
 
             {isSigningOut && (
-                <div className="fixed inset-0 bg-[#1A2E23]/75 backdrop-blur-xl z-50 flex items-center justify-center p-4">
-                    <div className="text-center space-y-3 bg-[#FCF9F2] border border-[#2D4B3A]/20 rounded-2xl px-8 py-6 shadow-2xl">
-                        <RefreshCw className="w-7 h-7 text-[#2D4B3A] animate-spin mx-auto" />
-                        <p className="text-xs font-semibold text-[#2D4B3A]">Signing out...</p>
+                <div className="fixed inset-0 bg-[#1b1d19]/72 z-50 flex items-center justify-center p-4">
+                    <div className="hv-glass hv-strong text-center space-y-3 rounded-[28px] px-8 py-6">
+                        <RefreshCw className="w-7 h-7 text-[#7ee8d0] animate-spin mx-auto" />
+                        <p className="text-xs font-semibold text-white">Signing out...</p>
                     </div>
                 </div>
             )}
-        </PageContainer>
+        </Window>
     )
 }

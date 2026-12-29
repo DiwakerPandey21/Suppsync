@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { Brain, Loader2, Send, Sparkles, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ScoreRow, Supplement } from '@/lib/library-helpers'
@@ -137,7 +138,7 @@ export function StackCoachDrawer({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex justify-end bg-[#1A2E23]/45 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex justify-end bg-[#1b1d19]/60"
             onMouseDown={(e) => {
                 if (e.target === e.currentTarget) onClose()
             }}
@@ -146,19 +147,19 @@ export function StackCoachDrawer({
                 role="dialog"
                 aria-modal="true"
                 aria-label="Stack Coach"
-                className="w-full max-w-md h-full bg-[#FCF9F2] border-l border-[rgba(45, 75, 58,0.22)] shadow-2xl flex flex-col text-[#2D4B3A]"
+                className="hv-glass hv-strong w-full max-w-md h-full border-l border-white/22 shadow-2xl flex flex-col text-white"
             >
                 {/* Drawer Header */}
-                <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[rgba(45, 75, 58,0.16)] bg-[#F6F1E5]/70 shrink-0">
+                <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/14 bg-white/[0.04] shrink-0">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[#E4EBE0] border border-[#445642]/25 text-[#445642]">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 text-[#7ee8d0]">
                             <Brain className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                            <h2 className="text-sm font-bold text-[#2D4B3A] leading-tight">
+                            <h2 className="text-sm font-semibold text-white leading-tight">
                                 Stack Coach
                             </h2>
-                            <p className="text-[11px] text-[#4A5D4D] truncate">
+                            <p className="text-[11px] text-white/80 truncate">
                                 Context: {supplements.length} supplement{supplements.length === 1 ? '' : 's'}
                             </p>
                         </div>
@@ -167,7 +168,7 @@ export function StackCoachDrawer({
                         type="button"
                         onClick={onClose}
                         aria-label="Close Stack Coach"
-                        className="p-2 rounded-xl text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#EFE2D6] transition-colors cursor-pointer"
+                        className="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/14 transition-colors cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -181,33 +182,33 @@ export function StackCoachDrawer({
                             className={cn(
                                 'p-3.5 rounded-2xl max-w-[88%] leading-relaxed',
                                 msg.sender === 'user'
-                                    ? 'bg-[#2D4B3A] text-[#F6F1E5] ml-auto'
-                                    : 'bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.16)] text-[#2D4B3A] mr-auto'
+                                    ? 'bg-white text-[#1b1d19] ml-auto font-medium'
+                                    : 'bg-white/[0.08] border border-white/14 text-white mr-auto'
                             )}
                         >
                             <p
                                 className={cn(
-                                    'font-bold text-[10px] uppercase tracking-wider mb-1 flex items-center gap-1',
-                                    msg.sender === 'user' ? 'text-[#D5DFCE]' : 'text-[#4A5D4D]'
+                                    'font-semibold text-[11px] mb-1 flex items-center gap-1',
+                                    msg.sender === 'user' ? 'text-[#1b1d19]/70' : 'text-[#7ee8d0]'
                                 )}
                             >
-                                {msg.sender === 'ai' && <Sparkles className="w-3 h-3 text-[#445642]" />}
+                                {msg.sender === 'ai' && <Sparkles className="w-3 h-3 text-[#e3fbb0]" />}
                                 <span>{msg.sender === 'user' ? 'You' : 'Coach'}</span>
                             </p>
                             <p className="whitespace-pre-wrap">{msg.text}</p>
                         </div>
                     ))}
                     {isThinking && (
-                        <div className="bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.16)] p-3 rounded-2xl mr-auto max-w-[140px] flex items-center space-x-2">
-                            <Loader2 className="w-3.5 h-3.5 text-[#7D2A1B] animate-spin" />
-                            <span className="text-[11px] font-medium text-[#4A5D4D]">Thinking...</span>
+                        <div className="bg-white/[0.08] border border-white/14 p-3 rounded-2xl mr-auto max-w-[140px] flex items-center space-x-2">
+                            <Loader2 className="w-3.5 h-3.5 text-[#7ee8d0] animate-spin" />
+                            <span className="text-[11px] font-medium text-white/80">Thinking...</span>
                         </div>
                     )}
                     <div ref={messagesEndRef} />
                 </div>
 
                 {/* Suggested Prompts & Input */}
-                <div className="p-4 border-t border-[rgba(45, 75, 58,0.16)] bg-[#F6F1E5]/60 space-y-3 shrink-0">
+                <div className="p-4 border-t border-white/14 bg-white/[0.04] space-y-3 shrink-0">
                     <div className="flex flex-wrap gap-1.5">
                         {SUGGESTED_PROMPTS.map((prompt) => (
                             <button
@@ -215,7 +216,7 @@ export function StackCoachDrawer({
                                 type="button"
                                 onClick={() => handleSendChatMessage(prompt)}
                                 disabled={isThinking}
-                                className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-[#E4EBE0] border border-[#445642]/25 text-[#2D4B3A] hover:bg-[#D5DFCE]/60 transition-colors cursor-pointer disabled:opacity-50"
+                                className="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white/10 border border-white/18 text-white hover:bg-white/18 transition-colors cursor-pointer disabled:opacity-50"
                             >
                                 {prompt}
                             </button>
@@ -236,19 +237,26 @@ export function StackCoachDrawer({
                                     void handleSendChatMessage()
                                 }
                             }}
-                            className="flex-1 min-w-0 bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:border-[#9A3422]"
+                            className="flex-1 min-w-0 bg-white/10 border border-white/24 rounded-full px-4 py-2.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
                         />
                         <button
                             type="button"
                             onClick={() => void handleSendChatMessage()}
                             disabled={isThinking || !chatInput.trim()}
                             aria-label="Send message"
-                            className="bg-[#2D4B3A] hover:bg-[#20372A] disabled:opacity-50 text-[#F6F1E5] px-4 rounded-xl text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+                            className="bg-white hover:bg-[#e3fbb0] disabled:opacity-50 text-[#1b1d19] px-4 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5"
                         >
                             <Send className="w-3.5 h-3.5" />
                             <span>Send</span>
                         </button>
                     </div>
+
+                    <p className="text-[11px] text-white/75 text-center">
+                        Tracking help only, not medical advice.{' '}
+                        <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                            Health disclaimer
+                        </Link>
+                    </p>
                 </div>
             </div>
         </div>

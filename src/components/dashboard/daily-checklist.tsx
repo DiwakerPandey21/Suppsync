@@ -12,6 +12,8 @@ import {
     getLocalDateString,
     syncUserStatsToProfileAndLeaderboard,
 } from '@/lib/stats-helpers'
+import { DEFAULT_SUPPLEMENT_COLOR } from '@/lib/library-helpers'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { awardXp } from './xp-bar'
 
 export type Log = {
@@ -48,6 +50,7 @@ const getTimingGroup = (log: Log): TimeSlot =>
 
 export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlot }: DailyChecklistProps) {
     const supabase = createClient()
+    const { showToast } = useHavenShell()
     const [isDrawerOpen, setIsDrawerOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')
     const [drawerFilter, setDrawerFilter] = useState<DayDialSlot | 'All'>('All')
@@ -91,8 +94,15 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
         }
     }
 
-    const toggleLog = async (id: string, currentlyTaken: boolean, currentLogId?: string) => {
+    const toggleLog = async (
+        id: string,
+        currentlyTaken: boolean,
+        currentLogId?: string,
+        suppressToast = false
+    ) => {
         setToggleError(null)
+        const targetItem = safeLogs.find(l => l.id === id)
+        const targetLabel = targetItem?.name || 'Dose'
 
         const revertOptimistic = () => {
             setLogs(currentLogs =>
@@ -138,23 +148,28 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                     )
                 )
 
-                const logItem = safeLogs.find(l => l.id === id)
-                if (logItem?.supplement_id && logItem.dosage_amount) {
+                if (targetItem?.supplement_id && targetItem.dosage_amount) {
                     const { data: inv } = await supabase
                         .from('inventory')
                         .select('id, amount_remaining')
-                        .eq('supplement_id', logItem.supplement_id)
+                        .eq('supplement_id', targetItem.supplement_id)
                         .maybeSingle()
                     if (inv) {
                         await supabase
                             .from('inventory')
-                            .update({ amount_remaining: Number(inv.amount_remaining || 0) + logItem.dosage_amount })
+                            .update({ amount_remaining: Number(inv.amount_remaining || 0) + targetItem.dosage_amount })
                             .eq('id', inv.id)
                     }
                 }
 
                 await syncStreakAfterToggle(user.id)
                 notifyLogsUpdated()
+                if (!suppressToast) {
+                    showToast(`${targetLabel} removed`, {
+                        label: 'Undo',
+                        onUndo: () => toggleLog(id, false, undefined, true),
+                    })
+                }
             } else {
                 const { data, error: insertError } = await supabase
                     .from('logs')
@@ -179,17 +194,16 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                     )
                 )
 
-                const logItem = safeLogs.find(l => l.id === id)
-                if (logItem?.supplement_id && logItem.dosage_amount) {
+                if (targetItem?.supplement_id && targetItem.dosage_amount) {
                     const { data: inv } = await supabase
                         .from('inventory')
                         .select('id, amount_remaining')
-                        .eq('supplement_id', logItem.supplement_id)
+                        .eq('supplement_id', targetItem.supplement_id)
                         .maybeSingle()
                     if (inv) {
                         await supabase
                             .from('inventory')
-                            .update({ amount_remaining: Math.max(0, Number(inv.amount_remaining || 0) - logItem.dosage_amount) })
+                            .update({ amount_remaining: Math.max(0, Number(inv.amount_remaining || 0) - targetItem.dosage_amount) })
                             .eq('id', inv.id)
                     }
                 }
@@ -197,6 +211,12 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                 await awardXp(10)
                 await syncStreakAfterToggle(user.id)
                 notifyLogsUpdated()
+                if (!suppressToast) {
+                    showToast(`${targetLabel} logged`, {
+                        label: 'Undo',
+                        onUndo: () => toggleLog(id, true, data.id, true),
+                    })
+                }
             }
         } catch (err) {
             console.error('Failed to toggle supplement log:', err)
@@ -280,38 +300,38 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
             return (
                 <div
                     key={log.id}
-                    className="flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden bg-[#D5DFCE]/35 border-[#825130]/40 cursor-default"
+                    className="flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden bg-white/[0.04] border-white/12 cursor-default"
                 >
                     <div
                         className="absolute left-0 top-0 bottom-0 w-1.5"
                         style={{
-                            backgroundColor: log.color || '#2D4B3A',
+                            backgroundColor: log.color || DEFAULT_SUPPLEMENT_COLOR,
                             opacity: 0.45,
                         }}
                     />
 
                     <div className="flex items-center space-x-3 pl-2.5 min-w-0">
                         <div className="min-w-0">
-                            <p className="font-semibold text-sm tracking-tight truncate text-[#1A2E23]">
+                            <p className="font-semibold text-sm tracking-tight truncate text-white/85">
                                 {log.name || 'Supplement'}
                             </p>
                             <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                <p className="text-[11px] text-[#4A5D4D] font-medium">
+                                <p className="text-[11px] text-white/65 font-medium">
                                     {log.amount} • {log.timingDisplay || 'Morning'}
                                 </p>
                                 {log.isSolar && (
-                                    <span className="text-[10px] font-semibold text-[#445642] bg-[#E4EBE0] border border-[#445642]/20 px-1.5 py-0.5 rounded uppercase">
+                                    <span className="text-[10px] font-semibold text-[#7ee8d0] bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 px-1.5 py-0.5 rounded-full">
                                         Solar
                                     </span>
                                 )}
-                                <span className="text-[10px] font-semibold text-[#1A2E23] bg-[#D5DFCE] border border-[#825130]/35 px-1.5 py-0.5 rounded uppercase">
+                                <span className="text-[10px] font-semibold text-[#e3fbb0] bg-[#e3fbb0]/15 border border-[#e3fbb0]/30 px-1.5 py-0.5 rounded-full">
                                     Washout
                                 </span>
                             </div>
                         </div>
                     </div>
 
-                    <PauseCircle className="w-5 h-5 text-[#4A5D4D] shrink-0" />
+                    <PauseCircle className="w-5 h-5 text-white/65 shrink-0" />
                 </div>
             )
         }
@@ -320,21 +340,21 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
             <button
                 key={log.id}
                 type="button"
-                onClick={() => toggleLog(log.id, log.taken, log.log_id)}
+                onClick={() => void toggleLog(log.id, log.taken, log.log_id)}
                 aria-pressed={log.taken}
                 className={cn(
-                    "w-full text-left flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A3422]",
+                    "w-full text-left flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3fbb0]",
                     log.taken
-                        ? "bg-[#EFE2D6]/65 border-[#2D4B3A]/12"
-                        : "bg-[#FCF9F2] border-[#2D4B3A]/14 hover:border-[#2D4B3A]/30"
+                        ? "bg-[#3cc4b4]/14 border-[#7ee8d0]/30"
+                        : "bg-white/[0.06] border-white/14 hover:bg-white/[0.11] hover:border-white/24"
                 )}
             >
                 <span
                     aria-hidden="true"
                     className="absolute left-0 top-0 bottom-0 w-1.5"
                     style={{
-                        backgroundColor: log.color || '#2D4B3A',
-                        opacity: log.taken ? 0.45 : 1,
+                        backgroundColor: log.color || DEFAULT_SUPPLEMENT_COLOR,
+                        opacity: log.taken ? 0.5 : 1,
                     }}
                 />
 
@@ -342,16 +362,16 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                     <span className="min-w-0 block">
                         <span className={cn(
                             "block font-semibold text-sm tracking-tight truncate",
-                            log.taken ? "text-[#4A5D4D] line-through" : "text-[#2D4B3A]"
+                            log.taken ? "text-white/65 line-through" : "text-white"
                         )}>
                             {log.name || 'Supplement'}
                         </span>
                         <span className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                            <span className="text-[11px] text-[#4A5D4D] font-medium">
+                            <span className="text-[11px] text-white/70 font-medium">
                                 {log.amount} • {log.timingDisplay || 'Morning'}
                             </span>
                             {log.isSolar && (
-                                <span className="text-[10px] font-semibold text-[#445642] bg-[#E4EBE0] border border-[#445642]/20 px-1.5 py-0.5 rounded uppercase">
+                                <span className="text-[10px] font-semibold text-[#7ee8d0] bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 px-1.5 py-0.5 rounded-full">
                                     Solar
                                 </span>
                             )}
@@ -362,63 +382,63 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                 <span
                     aria-hidden="true"
                     className={cn(
-                        "w-5 h-5 rounded-full border flex items-center justify-center transition-colors shrink-0",
+                        "w-6 h-6 rounded-full border flex items-center justify-center transition-colors shrink-0",
                         log.taken
-                            ? "bg-[#2D4B3A] border-[#2D4B3A]"
-                            : "border-[rgba(45, 75, 58,0.55)] bg-white"
+                            ? "bg-[#3cc4b4] border-[#7ee8d0] text-[#1d3a35]"
+                            : "border-white/35 bg-white/10"
                     )}
                 >
-                    {log.taken && <Check className="w-3 h-3 text-[#F6F1E5] stroke-[3px]" />}
+                    {log.taken && <Check className="w-3.5 h-3.5 stroke-[3px]" />}
                 </span>
             </button>
         )
     }
 
     return (
-        <div className="space-y-4 w-full">
+        <div className="space-y-4 w-full text-white">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-lg font-bold tracking-tight text-[#2D4B3A]">Today&apos;s Stack</h2>
-                    <p className="text-xs text-[#4A5D4D]">Active Schedule</p>
+                    <h2 className="text-[17.5px] font-semibold tracking-tight text-white">Today&apos;s Stack</h2>
+                    <p className="text-xs text-white/70">Active Schedule</p>
                 </div>
 
-                <div className="flex items-center space-x-2.5 bg-[#FCF9F2] border border-[#2D4B3A]/14 py-1.5 px-3 rounded-2xl shadow-xs">
+                <div className="flex items-center space-x-2.5 bg-white/[0.08] border border-white/14 py-1.5 px-3 rounded-full">
                     <div className="relative w-8 h-8 flex items-center justify-center">
-                        <svg className="w-full h-full transform -rotate-90">
-                            <circle cx="16" cy="16" r="13" className="stroke-[#D5DFCE]/70" strokeWidth="2.5" fill="transparent" />
+                        <svg className="w-full h-full transform -rotate-90" aria-hidden="true">
+                            <circle cx="16" cy="16" r="13" className="stroke-white/20" strokeWidth="2.5" fill="transparent" />
                             <circle
                                 cx="16"
                                 cy="16"
                                 r="13"
-                                className="stroke-[#2D4B3A] transition-all duration-500"
+                                className="stroke-[#7ee8d0] transition-all duration-500"
                                 strokeWidth="2.5"
                                 fill="transparent"
                                 strokeDasharray={`${2 * Math.PI * 13}`}
                                 strokeDashoffset={`${2 * Math.PI * 13 * (1 - (takenCount / (totalCount || 1)))}`}
                             />
                         </svg>
-                        <span className="absolute text-[9px] font-bold text-[#2D4B3A]">
+                        <span className="absolute text-[9px] font-bold text-white tabular-nums">
                             {totalCount > 0 ? Math.round((takenCount / totalCount) * 100) : 0}%
                         </span>
                     </div>
-                    <span className="text-xs font-semibold text-[#2D4B3A]">{takenCount}/{totalCount} Done</span>
+                    <span className="text-xs font-semibold text-white tabular-nums">{takenCount}/{totalCount} Done</span>
                 </div>
             </div>
 
             {toggleError && (
                 <div
                     role="alert"
-                    className="p-3 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-xs font-medium text-[#7D2A1B] flex items-center justify-between gap-2"
+                    className="p-3 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca] flex items-center justify-between gap-2"
                 >
                     <div className="flex items-center gap-2 min-w-0">
-                        <AlertCircle className="w-4 h-4 shrink-0 text-[#7D2A1B]" aria-hidden="true" />
+                        <AlertCircle className="w-4 h-4 shrink-0 text-[#ffd0ca]" aria-hidden="true" />
                         <span>{toggleError}</span>
                     </div>
                     <button
                         type="button"
                         onClick={() => setToggleError(null)}
                         aria-label="Dismiss error"
-                        className="text-[#2D4B3A] hover:text-[#1A2E23] shrink-0 cursor-pointer"
+                        className="text-white hover:text-[#e3fbb0] shrink-0 cursor-pointer"
                     >
                         <X className="w-3.5 h-3.5" />
                     </button>
@@ -426,33 +446,33 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
             )}
 
             {totalCount === 0 ? (
-                <div className="bg-[#FCF9F2] border border-[#2D4B3A]/14 rounded-2xl p-5 text-center space-y-2">
-                    <p className="text-sm font-semibold text-[#2D4B3A]">No supplements scheduled for today</p>
-                    <p className="text-xs text-[#4A5D4D]">Add supplements and schedules from your Library to start tracking.</p>
+                <div className="bg-white/[0.06] border border-white/14 rounded-2xl p-5 text-center space-y-2">
+                    <p className="text-sm font-semibold text-white">No supplements scheduled for today</p>
+                    <p className="text-xs text-white/75">Add supplements and schedules from your Library to start tracking.</p>
                 </div>
             ) : nextItem ? (
-                <div className="bg-[#E4EBE0] border border-[#445642]/25 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div className="bg-[#3cc4b4]/16 border border-[#7ee8d0]/30 rounded-2xl p-4 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                        <p className="text-[11px] font-semibold text-[#445642] uppercase tracking-wider flex items-center">
+                        <p className="text-[11px] font-semibold text-[#e3fbb0] flex items-center">
                             <Clock className="w-3 h-3 mr-1 shrink-0" /> Up Next
                         </p>
-                        <h3 className="font-bold text-[#2D4B3A] text-base tracking-tight mt-0.5 truncate">{nextItem.name || 'Supplement'}</h3>
-                        <p className="text-xs text-[#4A5D4D] mt-0.5">
+                        <h3 className="font-semibold text-white text-base tracking-tight mt-0.5 truncate">{nextItem.name || 'Supplement'}</h3>
+                        <p className="text-xs text-white/80 mt-0.5">
                             {nextItem.amount} • {nextItem.timingDisplay || 'Morning'}
                         </p>
                     </div>
                     <button
                         type="button"
-                        onClick={() => toggleLog(nextItem.id, nextItem.taken, nextItem.log_id)}
-                        className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold text-xs px-4 py-2.5 rounded-xl transition-colors shrink-0 cursor-pointer"
+                        onClick={() => void toggleLog(nextItem.id, nextItem.taken, nextItem.log_id)}
+                        className="bg-white hover:bg-[#e3fbb0] text-[#1b1d19] font-semibold text-xs px-4 py-2.5 rounded-full transition-colors shrink-0 cursor-pointer"
                     >
                         Log Taken
                     </button>
                 </div>
             ) : (
-                <div className="bg-[#E4EBE0] border border-[#445642]/25 rounded-2xl p-4 text-center flex items-center justify-center space-x-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#445642]" />
-                    <span className="text-xs font-semibold text-[#445642]">All scheduled supplements logged for today</span>
+                <div className="bg-[#3cc4b4]/16 border border-[#7ee8d0]/30 rounded-2xl p-4 text-center flex items-center justify-center space-x-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#e3fbb0]" />
+                    <span className="text-xs font-semibold text-white">All scheduled supplements logged for today</span>
                 </div>
             )}
 
@@ -465,10 +485,10 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                                 type="button"
                                 onClick={() => handleSelectDashboardTab(tab)}
                                 className={cn(
-                                    "px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors whitespace-nowrap cursor-pointer",
+                                    "px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors whitespace-nowrap cursor-pointer tabular-nums",
                                     dashboardFilter === tab
-                                        ? "bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]"
-                                        : "bg-[#FCF9F2] border-[#2D4B3A]/15 text-[#2D4B3A] hover:bg-[#E4EBE0]"
+                                        ? "bg-white text-[#1b1d19] border-white"
+                                        : "bg-white/[0.07] border-white/14 text-white hover:bg-white/[0.14]"
                                 )}
                             >
                                 {tab} ({counts[tab]})
@@ -478,17 +498,17 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
 
                     <div className="space-y-3">
                         {displayLogs.length === 0 ? (
-                            <div className="text-center py-6 text-xs text-[#4A5D4D] border border-[#2D4B3A]/14 bg-[#FCF9F2] rounded-2xl">
+                            <div className="text-center py-6 text-xs text-white/75 border border-white/14 bg-white/[0.05] rounded-2xl">
                                 No supplements scheduled for this time slot.
                             </div>
                         ) : (
                             groupedDisplayLogs.map(({ slot, items }) => (
                                 <div key={slot} className="space-y-2">
                                     <div className="flex items-center justify-between px-1">
-                                        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#4A5D4D]">
+                                        <h3 className="text-[11px] font-semibold text-white/75">
                                             {slot}
                                         </h3>
-                                        <span className="text-[11px] font-semibold text-[#4A5D4D]">
+                                        <span className="text-[11px] font-semibold text-white/75 tabular-nums">
                                             {items.length}
                                         </span>
                                     </div>
@@ -502,11 +522,11 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
 
                     <div className="flex items-center justify-between pt-1">
                         {extraCount > 0 ? (
-                            <span className="text-xs font-medium text-[#4A5D4D]">
+                            <span className="text-xs font-medium text-white/75 tabular-nums">
                                 +{extraCount} more in stack
                             </span>
                         ) : (
-                            <span className="text-xs font-medium text-[#4A5D4D]">
+                            <span className="text-xs font-medium text-white/75">
                                 Full stack shown
                             </span>
                         )}
@@ -514,7 +534,7 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                         <button
                             type="button"
                             onClick={() => setIsDrawerOpen(true)}
-                            className="flex items-center space-x-1 text-xs font-semibold text-[#2D4B3A] hover:text-[#7D2A1B] transition-colors cursor-pointer"
+                            className="flex items-center space-x-1 text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] transition-colors cursor-pointer"
                         >
                             <span>View Full Stack</span>
                             <ChevronRight className="w-4 h-4" />
@@ -531,48 +551,51 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setIsDrawerOpen(false)}
-                            className="fixed inset-0 bg-[#1A2E23]/45 backdrop-blur-sm z-50"
+                            className="fixed inset-0 bg-[#1b1d19]/65 z-50"
                         />
                         <motion.div
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Full supplement stack"
                             initial={{ y: '100%' }}
                             animate={{ y: 0 }}
                             exit={{ y: '100%' }}
                             transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-                            className="fixed bottom-0 left-0 right-0 max-h-[85vh] bg-[#F6F1E5] border-t border-[#2D4B3A]/20 rounded-t-3xl z-50 flex flex-col shadow-2xl max-w-lg mx-auto overflow-hidden"
+                            className="hv-glass hv-strong fixed bottom-0 left-0 right-0 max-h-[85vh] rounded-t-[30px] z-50 flex flex-col shadow-2xl max-w-lg mx-auto overflow-hidden text-white"
                         >
-                            <div className="w-12 h-1 bg-[#2D4B3A]/25 rounded-full mx-auto my-3 flex-shrink-0" />
+                            <div className="w-12 h-1 bg-white/30 rounded-full mx-auto my-3 flex-shrink-0" />
 
-                            <div className="px-6 pb-4 border-b border-[#2D4B3A]/14 flex-shrink-0 space-y-4">
+                            <div className="px-6 pb-4 border-b border-white/14 flex-shrink-0 space-y-4">
                                 <div className="flex justify-between items-center">
                                     <div>
-                                        <h3 className="text-lg font-bold text-[#2D4B3A]">Supplement Stack</h3>
-                                        <p className="text-xs text-[#4A5D4D] mt-0.5">Tap any item to log or undo</p>
+                                        <h3 className="text-lg font-semibold text-white">Supplement Stack</h3>
+                                        <p className="text-xs text-white/75 mt-0.5">Tap any item to log or undo</p>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => setIsDrawerOpen(false)}
                                         aria-label="Close stack drawer"
-                                        className="w-8 h-8 rounded-full bg-[#FCF9F2] border border-[#2D4B3A]/25 flex items-center justify-center hover:bg-[#E4EBE0] transition-colors cursor-pointer"
+                                        className="w-8 h-8 rounded-full bg-white/10 border border-white/20 flex items-center justify-center hover:bg-white/20 transition-colors cursor-pointer"
                                     >
-                                        <X className="w-4 h-4 text-[#2D4B3A]" />
+                                        <X className="w-4 h-4 text-white" />
                                     </button>
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <div className="flex justify-between text-xs font-medium text-[#4A5D4D]">
+                                    <div className="flex justify-between text-xs font-medium text-white/80 tabular-nums">
                                         <span>Daily Progress</span>
                                         <span>{totalCount > 0 ? Math.round((takenCount / totalCount) * 100) : 0}% ({takenCount}/{totalCount})</span>
                                     </div>
-                                    <div className="w-full h-1.5 bg-[#D5DFCE]/55 rounded-full overflow-hidden">
+                                    <div className="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
                                         <div
-                                            className="h-full bg-[#2D4B3A] transition-all duration-500"
+                                            className="h-full bg-[image:var(--hv-grad)] transition-all duration-500"
                                             style={{ width: `${(takenCount / (totalCount || 1)) * 100}%` }}
                                         />
                                     </div>
                                 </div>
 
                                 <div className="relative">
-                                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4A5D4D]" />
+                                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/70" />
                                     <label htmlFor="checklist-drawer-search" className="sr-only">
                                         Search supplement by name
                                     </label>
@@ -583,14 +606,14 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                                         placeholder="Search supplement by name..."
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
-                                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl pl-10 pr-9 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:border-[#9A3422]"
+                                        className="w-full bg-white/10 border border-white/24 rounded-full pl-10 pr-9 py-2.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
                                     />
                                     {searchQuery && (
                                         <button
                                             type="button"
                                             onClick={() => setSearchQuery('')}
                                             aria-label="Clear search"
-                                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#4A5D4D] hover:text-[#2D4B3A]"
+                                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/70 hover:text-white"
                                         >
                                             <X className="w-3.5 h-3.5" />
                                         </button>
@@ -604,10 +627,10 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                                             type="button"
                                             onClick={() => setDrawerFilter(tab)}
                                             className={cn(
-                                                "px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors whitespace-nowrap cursor-pointer",
+                                                "px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors whitespace-nowrap cursor-pointer tabular-nums",
                                                 drawerFilter === tab
-                                                    ? "bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]"
-                                                    : "bg-[#FCF9F2] border-[#2D4B3A]/15 text-[#2D4B3A] hover:bg-[#E4EBE0]"
+                                                    ? "bg-white text-[#1b1d19] border-white"
+                                                    : "bg-white/10 border-white/16 text-white hover:bg-white/18"
                                             )}
                                         >
                                             {tab} ({counts[tab]})
@@ -620,17 +643,17 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                                 {toggleError && (
                                     <div
                                         role="alert"
-                                        className="p-3 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-xs font-medium text-[#7D2A1B] flex items-center justify-between gap-2"
+                                        className="p-3 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca] flex items-center justify-between gap-2"
                                     >
                                         <div className="flex items-center gap-2 min-w-0">
-                                            <AlertCircle className="w-4 h-4 shrink-0 text-[#7D2A1B]" aria-hidden="true" />
+                                            <AlertCircle className="w-4 h-4 shrink-0 text-[#ffd0ca]" aria-hidden="true" />
                                             <span>{toggleError}</span>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={() => setToggleError(null)}
                                             aria-label="Dismiss error"
-                                            className="text-[#2D4B3A] hover:text-[#1A2E23] shrink-0 cursor-pointer"
+                                            className="text-white hover:text-[#e3fbb0] shrink-0 cursor-pointer"
                                         >
                                             <X className="w-3.5 h-3.5" />
                                         </button>
@@ -638,17 +661,17 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                                 )}
 
                                 {drawerVisibleLogs.length === 0 ? (
-                                    <div className="text-center py-12 text-xs text-[#4A5D4D]">
+                                    <div className="text-center py-12 text-xs text-white/75">
                                         No supplements match your filter.
                                     </div>
                                 ) : (
                                     groupedDrawerLogs.map(({ slot, items }) => (
                                         <div key={slot} className="space-y-2">
                                             <div className="flex items-center justify-between px-1">
-                                                <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#4A5D4D]">
+                                                <h4 className="text-[11px] font-semibold text-white/75">
                                                     {slot}
                                                 </h4>
-                                                <span className="text-[11px] font-semibold text-[#4A5D4D]">
+                                                <span className="text-[11px] font-semibold text-white/75 tabular-nums">
                                                     {items.length}
                                                 </span>
                                             </div>

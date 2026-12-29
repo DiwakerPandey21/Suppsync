@@ -41,8 +41,8 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
     if (safeData.length === 0 || adherenceDaysCount < 2 || checkInDaysCount < 2) {
         return (
             <EmptyState
-                className="rounded-3xl py-8 px-5"
-                icon={<Activity className="w-5 h-5 text-[#2D4B3A]" />}
+                className="py-8 px-5"
+                icon={<Activity className="w-5 h-5" />}
                 title="Adherence vs. Wellness Trends"
                 description="Log at least 2 days of doses and Daily Check-Ins (Energy, Focus, Sleep) to plot adherence vs. wellness trends."
             />
@@ -52,8 +52,8 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
     if (!isClient) {
         return (
             <div className="w-full">
-                <div className="bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-[0_6px_24px_rgba(45, 75, 58,0.06)] rounded-3xl p-5 h-[288px] flex items-center justify-center">
-                    <div className="w-6 h-6 border-t-2 border-b-2 border-[#2D4B3A] rounded-full animate-spin" />
+                <div className="bg-white/[0.075] border border-white/14 rounded-[28px] p-5 h-[288px] flex items-center justify-center">
+                    <div className="w-6 h-6 border-t-2 border-b-2 border-[#7ee8d0] rounded-full animate-spin" />
                 </div>
             </div>
         )
@@ -61,22 +61,22 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
 
     return (
         <div className="w-full">
-            <div className="bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-[0_6px_24px_rgba(45, 75, 58,0.06)] rounded-3xl p-5">
+            <div className="bg-white/[0.075] border border-white/14 rounded-[28px] p-5 text-white">
                 <div className="flex justify-between items-start gap-2 mb-6">
                     <div>
-                        <h2 className="text-xs font-semibold text-[#4A5D4D] uppercase tracking-wider flex items-center">
-                            <Activity className="w-4 h-4 mr-1.5 text-[#2D4B3A]" />
-                            Energy Correlation
+                        <h2 className="text-[12.5px] font-semibold text-white/75 flex items-center gap-1.5">
+                            <Activity className="w-4 h-4 text-[#7ee8d0]" />
+                            <span>Energy Correlation</span>
                         </h2>
-                        <p className="text-xs text-[#4A5D4D] mt-1">Stack adherence vs. your daily energy score.</p>
+                        <p className="text-xs text-white/70 mt-1">Stack adherence vs. your daily energy score.</p>
                     </div>
                     <div className="flex flex-col items-end space-y-1 shrink-0">
-                        <div className="flex items-center text-[11px] font-semibold text-[#445642]">
-                            <div className="w-2.5 h-2.5 rounded bg-[#445642] mr-1.5" />
+                        <div className="flex items-center text-[11px] font-semibold text-[#7ee8d0]">
+                            <div className="w-2.5 h-2.5 rounded bg-[#3cc4b4] mr-1.5" />
                             Adherence %
                         </div>
-                        <div className="flex items-center text-[11px] font-semibold text-[#7D2A1B]">
-                            <div className="w-2.5 h-2.5 rounded-full bg-[#9A3422] mr-1.5" />
+                        <div className="flex items-center text-[11px] font-semibold text-[#e3fbb0]">
+                            <div className="w-2.5 h-2.5 rounded-full bg-[#e3fbb0] mr-1.5" />
                             Energy (1-10)
                         </div>
                     </div>
@@ -85,10 +85,10 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
                 <div className="w-full h-48 min-w-0">
                     <ResponsiveContainer width="100%" height={192} minWidth={0}>
                         <ComposedChart data={safeData} margin={{ top: 10, right: 0, left: -25, bottom: 0 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(45, 75, 58, 0.14)" vertical={false} />
+                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.12)" vertical={false} />
                             <XAxis
                                 dataKey="displayDate"
-                                stroke="#4A5D4D"
+                                stroke="rgba(255, 255, 255, 0.65)"
                                 fontSize={10}
                                 tickLine={false}
                                 axisLine={false}
@@ -97,7 +97,7 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
                             />
                             <YAxis
                                 yAxisId="left"
-                                stroke="#4A5D4D"
+                                stroke="rgba(255, 255, 255, 0.65)"
                                 fontSize={10}
                                 tickLine={false}
                                 axisLine={false}
@@ -107,7 +107,7 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
                             <YAxis
                                 yAxisId="right"
                                 orientation="right"
-                                stroke="#4A5D4D"
+                                stroke="rgba(255, 255, 255, 0.65)"
                                 fontSize={10}
                                 tickLine={false}
                                 axisLine={false}
@@ -116,21 +116,21 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
                             />
 
                             <Tooltip
-                                cursor={{ fill: '#D5DFCE', opacity: 0.25 }}
+                                cursor={{ fill: 'rgba(255, 255, 255, 0.08)' }}
                                 content={({ active, payload }) => {
                                     if (active && payload && payload.length) {
                                         const d = payload[0].payload as CorrelationData
                                         return (
-                                            <div className="bg-[#FCF9F2] border border-[#2D4B3A]/25 p-3 rounded-xl shadow-xl">
-                                                <p className="text-xs text-[#4A5D4D] font-bold mb-2">{d.displayDate}</p>
+                                            <div className="bg-[#2c2f29]/95 border border-white/22 p-3 rounded-2xl shadow-xl text-white">
+                                                <p className="text-xs text-white/75 font-semibold mb-2">{d.displayDate}</p>
                                                 <div className="space-y-1">
                                                     <div className="flex justify-between items-center space-x-6">
-                                                        <span className="text-[11px] text-[#445642] font-bold uppercase">Adherence</span>
-                                                        <span className="text-sm font-black text-[#2D4B3A]">{d.adherence}%</span>
+                                                        <span className="text-[11px] text-[#7ee8d0] font-semibold">Adherence</span>
+                                                        <span className="text-sm font-bold text-white tabular-nums">{d.adherence}%</span>
                                                     </div>
                                                     <div className="flex justify-between items-center space-x-6">
-                                                        <span className="text-[11px] text-[#7D2A1B] font-bold uppercase">Energy</span>
-                                                        <span className="text-sm font-black text-[#2D4B3A]">{d.energy ? `${d.energy}/10` : 'N/A'}</span>
+                                                        <span className="text-[11px] text-[#e3fbb0] font-semibold">Energy</span>
+                                                        <span className="text-sm font-bold text-white tabular-nums">{d.energy ? `${d.energy}/10` : 'N/A'}</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -143,8 +143,8 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
                             <Bar
                                 yAxisId="left"
                                 dataKey="adherence"
-                                fill="#445642"
-                                fillOpacity={0.78}
+                                fill="#3cc4b4"
+                                fillOpacity={0.75}
                                 radius={[4, 4, 0, 0]}
                                 barSize={12}
                             />
@@ -153,11 +153,11 @@ export function CorrelationChart({ data }: CorrelationChartProps) {
                                 yAxisId="right"
                                 type="monotone"
                                 dataKey="energy"
-                                stroke="#9A3422"
+                                stroke="#e3fbb0"
                                 strokeWidth={3}
                                 connectNulls={true}
-                                dot={{ r: 3, fill: '#FCF9F2', stroke: '#9A3422', strokeWidth: 2 }}
-                                activeDot={{ r: 6, fill: '#9A3422', stroke: '#FCF9F2', strokeWidth: 2 }}
+                                dot={{ r: 3, fill: '#2c2f29', stroke: '#e3fbb0', strokeWidth: 2 }}
+                                activeDot={{ r: 6, fill: '#e3fbb0', stroke: '#1b1d19', strokeWidth: 2 }}
                             />
                         </ComposedChart>
                     </ResponsiveContainer>

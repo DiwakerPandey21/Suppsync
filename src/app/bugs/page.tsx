@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Bug, Check, Copy, Mail } from 'lucide-react'
 
+import { Window } from '@/components/haven/haven-controls'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PageContainer } from '@/components/ui/page-container'
@@ -63,99 +64,101 @@ export default function BugsPage() {
     }
 
     return (
-        <PageContainer className="max-w-2xl space-y-6 text-foreground">
-            <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to SuppSync</span>
-            </Link>
+        <Window strong>
+            <PageContainer className="max-w-2xl space-y-6 text-white">
+                <Link
+                    href="/"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-[#e3fbb0] transition-colors"
+                >
+                    <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Back to SuppSync</span>
+                </Link>
 
-            <PageHeader
-                eyebrow="Diagnostics & Support"
-                title="Report a Bug"
-                subtitle={
-                    supportEmail ? (
-                        <>
-                            Prepare a bug report below to send directly to{' '}
-                            <a
-                                href={`mailto:${supportEmail}`}
-                                className="font-medium text-[#7D2A1B] hover:text-foreground underline underline-offset-2"
-                            >
-                                {supportEmail}
-                            </a>{' '}
-                            via your email client.
-                        </>
-                    ) : (
-                        'Prepare a structured bug report below and copy the formatted details for troubleshooting.'
-                    )
-                }
-            />
+                <PageHeader
+                    eyebrow="Diagnostics & support"
+                    title="Report a Bug"
+                    subtitle={
+                        supportEmail ? (
+                            <>
+                                Prepare a bug report below to send directly to{' '}
+                                <a
+                                    href={`mailto:${supportEmail}`}
+                                    className="font-medium text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2"
+                                >
+                                    {supportEmail}
+                                </a>{' '}
+                                via your email client.
+                            </>
+                        ) : (
+                            'Prepare a structured bug report below and copy the formatted details for troubleshooting.'
+                        )
+                    }
+                />
 
-            <SectionCard
-                title="Issue Details"
-                subtitle="Include the route and reproduction steps so we can trace the issue quickly."
-                icon={<Bug className="w-4 h-4 text-[#7D2A1B]" />}
-            >
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="space-y-1.5">
-                        <label htmlFor="bug-page" className="text-xs font-medium text-foreground block">
-                            Affected Page or Route (optional)
-                        </label>
-                        <Input
-                            id="bug-page"
-                            type="text"
-                            value={pagePath}
-                            onChange={(e) => setPagePath(e.target.value)}
-                            placeholder="e.g. /dashboard or /routine"
-                            className="h-10"
-                        />
-                    </div>
+                <SectionCard
+                    title="Issue Details"
+                    subtitle="Include the route and reproduction steps so we can trace the issue quickly."
+                    icon={<Bug className="w-4 h-4 text-[#ffd0ca]" aria-hidden="true" />}
+                >
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        <div className="space-y-1.5">
+                            <label htmlFor="bug-page" className="text-xs font-medium text-white block">
+                                Affected Page or Route (optional)
+                            </label>
+                            <Input
+                                id="bug-page"
+                                type="text"
+                                value={pagePath}
+                                onChange={(e) => setPagePath(e.target.value)}
+                                placeholder="e.g. /dashboard or /routine"
+                                className="h-10"
+                            />
+                        </div>
 
-                    <div className="space-y-1.5">
-                        <label htmlFor="bug-desc" className="text-xs font-medium text-foreground block">
-                            Issue Description
-                        </label>
-                        <textarea
-                            id="bug-desc"
-                            value={desc}
-                            onChange={(e) => setDesc(e.target.value)}
-                            required
-                            placeholder="Describe what happened, expected behavior, and steps to reproduce..."
-                            className="w-full rounded-[var(--radius-control)] border border-input bg-[#FFFFFF] p-3.5 text-sm text-foreground placeholder:text-muted-foreground min-h-[130px] shadow-xs outline-none [color-scheme:light] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
-                        />
-                    </div>
+                        <div className="space-y-1.5">
+                            <label htmlFor="bug-desc" className="text-xs font-medium text-white block">
+                                Issue Description
+                            </label>
+                            <textarea
+                                id="bug-desc"
+                                value={desc}
+                                onChange={(e) => setDesc(e.target.value)}
+                                required
+                                placeholder="Describe what happened, expected behavior, and steps to reproduce..."
+                                className="w-full rounded-[var(--radius-card)] border border-white/28 bg-white/10 p-3.5 text-sm text-white placeholder:text-white/65 min-h-[130px] shadow-xs outline-none [color-scheme:dark] focus-visible:border-[#e3fbb0] focus-visible:bg-white/14 focus-visible:ring-[3px] focus-visible:ring-[#e3fbb0]/40"
+                            />
+                        </div>
 
-                    {error && (
-                        <p className="text-xs font-medium text-[#7D2A1B]" role="alert">
-                            {error}
-                        </p>
-                    )}
-
-                    <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                        {supportEmail && (
-                            <Button type="submit" className="flex-1 h-10 text-xs font-semibold">
-                                <Mail className="w-4 h-4" />
-                                <span>Open in Email Client</span>
-                            </Button>
+                        {error && (
+                            <p className="text-xs font-medium text-[#ffd0ca]" role="alert">
+                                {error}
+                            </p>
                         )}
-                        <Button
-                            type="button"
-                            variant={supportEmail ? 'outline' : 'default'}
-                            onClick={handleCopy}
-                            className={supportEmail ? 'h-10 px-4 text-xs' : 'flex-1 h-10 text-xs font-semibold'}
-                        >
-                            {copied ? (
-                                <Check className={supportEmail ? 'w-4 h-4 text-[#445642]' : 'w-4 h-4'} />
-                            ) : (
-                                <Copy className="w-4 h-4" />
+
+                        <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                            {supportEmail && (
+                                <Button type="submit" className="flex-1 h-10 text-xs font-semibold cursor-pointer">
+                                    <Mail className="w-4 h-4" aria-hidden="true" />
+                                    <span>Open in Email Client</span>
+                                </Button>
                             )}
-                            <span>{copied ? 'Copied' : 'Copy Details'}</span>
-                        </Button>
-                    </div>
-                </form>
-            </SectionCard>
-        </PageContainer>
+                            <Button
+                                type="button"
+                                variant={supportEmail ? 'outline' : 'default'}
+                                onClick={handleCopy}
+                                className={supportEmail ? 'h-10 px-4 text-xs cursor-pointer' : 'flex-1 h-10 text-xs font-semibold cursor-pointer'}
+                            >
+                                {copied ? (
+                                    <Check className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
+                                ) : (
+                                    <Copy className="w-4 h-4" aria-hidden="true" />
+                                )}
+                                <span>{copied ? 'Copied' : 'Copy Details'}</span>
+                            </Button>
+                        </div>
+                    </form>
+                </SectionCard>
+            </PageContainer>
+        </Window>
     )
 }

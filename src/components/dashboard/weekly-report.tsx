@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
+import { getLocalDateString } from '@/lib/stats-helpers'
 import { Loader2, ChevronDown, ChevronUp, Brain } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -26,7 +28,7 @@ export function WeeklyReport() {
 
             const sevenDaysAgo = new Date()
             sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-            const startStr = sevenDaysAgo.toLocaleDateString('en-CA')
+            const startStr = getLocalDateString(sevenDaysAgo)
 
             const { data: logs } = await supabase
                 .from('logs')
@@ -73,33 +75,40 @@ Keep it under 100 words.`
     }
 
     return (
-        <div className="w-full">
+        <div className="w-full space-y-2">
             <button
+                type="button"
                 onClick={generate}
-                className="w-full flex items-center justify-between p-4 bg-[#FCF9F2] border border-[#2D4B3A]/14 rounded-2xl hover:bg-[#E4EBE0]/70 transition-colors cursor-pointer shadow-[0_6px_20px_rgba(45, 75, 58,0.05)]"
+                className="w-full flex items-center justify-between p-4 bg-white/[0.075] border border-white/14 rounded-2xl hover:bg-white/[0.12] transition-colors cursor-pointer text-white"
             >
                 <div className="flex items-center space-x-2">
-                    <Brain className="w-4 h-4 text-[#2D4B3A]" />
-                    <span className="text-sm font-semibold text-[#2D4B3A]">Weekly Summary</span>
+                    <Brain className="w-4 h-4 text-[#7ee8d0]" />
+                    <span className="text-sm font-semibold text-white">Weekly Summary</span>
                 </div>
                 {isLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-[#2D4B3A]" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[#7ee8d0]" />
                 ) : isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-[#4A5D4D]" />
+                    <ChevronUp className="w-4 h-4 text-white/75" />
                 ) : (
-                    <ChevronDown className="w-4 h-4 text-[#4A5D4D]" />
+                    <ChevronDown className="w-4 h-4 text-white/75" />
                 )}
             </button>
 
             <AnimatePresence>
                 {isOpen && report && (
                     <motion.div
-                        className="mt-2 bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-[0_6px_20px_rgba(45, 75, 58,0.06)] rounded-2xl p-4"
+                        className="mt-2 bg-white/[0.075] border border-white/14 rounded-2xl p-4 space-y-2.5"
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
                     >
-                        <p className="text-xs text-[#2D4B3A] leading-relaxed whitespace-pre-wrap">{report}</p>
+                        <p className="text-xs text-white/90 leading-relaxed whitespace-pre-wrap">{report}</p>
+                        <p className="text-[11px] text-white/70">
+                            Informational summary only.{' '}
+                            <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                Health disclaimer
+                            </Link>
+                        </p>
                     </motion.div>
                 )}
             </AnimatePresence>

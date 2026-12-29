@@ -13,22 +13,22 @@ interface GlassCardProps {
 }
 
 const gradients = {
-    blue: 'from-[#E4EBE0]/90 via-[#FCF9F2] to-[#F6F1E5]',
-    purple: 'from-[#EFE2D6]/90 via-[#FCF9F2] to-[#E4EBE0]/60',
-    emerald: 'from-[#E4EBE0] via-[#FCF9F2] to-[#EFE2D6]/50',
-    amber: 'from-[#D5DFCE]/45 via-[#FCF9F2] to-[#F6F1E5]',
-    rose: 'from-[#D5DFCE]/55 via-[#EFE2D6]/75 to-[#FCF9F2]',
-    cyan: 'from-[#E4EBE0] via-[#E4EBE0]/55 to-[#FCF9F2]',
+    blue: 'bg-gradient-to-br from-[#3cc4b4]/15 via-white/[0.075] to-white/[0.04]',
+    purple: 'bg-gradient-to-br from-[#7ee8d0]/12 via-white/[0.075] to-white/[0.04]',
+    emerald: 'bg-gradient-to-br from-[#e3fbb0]/15 via-[#3cc4b4]/10 to-white/[0.05]',
+    amber: 'bg-gradient-to-br from-[#e3fbb0]/12 via-white/[0.075] to-white/[0.04]',
+    rose: 'bg-gradient-to-br from-[#e56b5e]/15 via-white/[0.075] to-white/[0.04]',
+    cyan: 'bg-gradient-to-br from-[#8ef0d6]/15 via-[#3cc4b4]/10 to-white/[0.04]',
     none: '',
 }
 
 const glowColors = {
-    blue: 'shadow-lg shadow-[#445642]/10 border-[#445642]/25',
-    purple: 'shadow-lg shadow-[#2D4B3A]/10 border-[#2D4B3A]/22',
-    emerald: 'shadow-lg shadow-[#445642]/10 border-[#445642]/25',
-    amber: 'shadow-lg shadow-[#925C37]/12 border-[#825130]/30',
-    rose: 'shadow-lg shadow-[#9A3422]/12 border-[#7D2A1B]/25',
-    cyan: 'shadow-lg shadow-[#445642]/12 border-[#445642]/25',
+    blue: 'border-[#7ee8d0]/30',
+    purple: 'border-white/22',
+    emerald: 'border-[#e3fbb0]/30',
+    amber: 'border-[#e3fbb0]/28',
+    rose: 'border-[#ffd0ca]/30',
+    cyan: 'border-[#8ef0d6]/30',
     none: '',
 }
 
@@ -44,8 +44,8 @@ export function GlassCard({
     return (
         <motion.div
             className={cn(
-                'relative overflow-hidden rounded-[var(--radius-card)] bg-card/95 text-card-foreground backdrop-blur-md border border-border shadow-[var(--shadow-card)] transition-colors duration-200 hover:border-[#2D4B3A]/25',
-                gradient !== 'none' && `bg-gradient-to-br ${gradients[gradient]}`,
+                'relative overflow-hidden rounded-[var(--radius-card)] bg-white/[0.075] text-white border border-white/14 shadow-[var(--shadow-card)] transition-colors duration-200 hover:border-white/24',
+                gradient !== 'none' && gradients[gradient],
                 glow && glowColors[gradient],
                 padding && 'p-6',
                 className

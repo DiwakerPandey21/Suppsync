@@ -6,7 +6,6 @@ import {
     Bot,
     Send,
     Mic,
-    Check,
     Copy,
     Trash2,
     Sliders,
@@ -26,6 +25,10 @@ import {
 } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import Link from 'next/link'
+import { Window } from '@/components/haven/haven-controls'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
+import { resolveProfileIdentity } from '@/lib/profile-helpers'
 import { cn } from '@/lib/utils'
 
 type Message = {
@@ -104,7 +107,7 @@ const SUGGESTED_PROMPT_CHIPS = [
     {
         label: 'Sleep Timing',
         icon: Clock,
-        prompt: 'What supplement timing and dosage guidelines support better sleep quality?',
+        prompt: 'What supplement timing and label guidelines support better sleep quality?',
     },
     {
         label: 'Review Lab Results',
@@ -143,13 +146,14 @@ function makeMessageId(): string {
 
 export default function ChatPage() {
     const [supabase] = useState(() => createClient())
+    const { showToast } = useHavenShell()
 
     const [messages, setMessages] = useState<Message[]>([])
     const [input, setInput] = useState('')
     const [isLoading, setIsLoading] = useState(false)
     const [isContextLoading, setIsContextLoading] = useState(true)
+    const [contextError, setContextError] = useState<string | null>(null)
     const [thinkingStep, setThinkingStep] = useState(0)
-    const [toastMessage, setToastMessage] = useState<string | null>(null)
 
     const [userContext, setUserContext] = useState<UserContextState>({
         stack: [],
@@ -157,13 +161,15 @@ export default function ChatPage() {
         biomarkers: [],
         goals: [],
         genotypes: [],
-        profileName: 'Member',
+        profileName: 'Account',
     })
 
     const [showLeftSidebar, setShowLeftSidebar] = useState(true)
 
     const [isVoiceOpen, setIsVoiceOpen] = useState(false)
-    const [voiceState, setVoiceState] = useState<'listening' | 'transcribing' | 'speaking' | 'idle'>('idle')
+    const [voiceState, setVoiceState] = useState<
+        'listening' | 'transcribing' | 'speaking' | 'idle'
+    >('idle')
     const [liveTranscript, setLiveTranscript] = useState('')
     const [isSpeaking, setIsSpeaking] = useState(false)
     const [currentlySpeakingId, setCurrentlySpeakingId] = useState<string | null>(null)
@@ -172,6 +178,7 @@ export default function ChatPage() {
     const scrollRef = useRef<HTMLDivElement>(null)
 
     const loadUserContext = useCallback(async () => {
+        setContextError(null)
         try {
             const {
                 data: { user },
@@ -194,10 +201,14 @@ export default function ChatPage() {
                     .limit(5),
                 supabase.from('goals').select('title').eq('user_id', user.id),
                 supabase.from('genotypes').select('marker_name, status').eq('user_id', user.id),
-                supabase.from('profiles').select('display_name, username').eq('id', user.id).maybeSingle(),
+                supabase
+                    .from('profiles')
+                    .select('display_name, username')
+                    .eq('id', user.id)
+                    .maybeSingle(),
             ])
 
-            const profile = profileRes?.data
+            const identity = resolveProfileIdentity(profileRes?.data, user)
             const safeSupps = Array.isArray(supps?.data)
                 ? supps.data
                       .map((s) => (s && typeof s.name === 'string' ? s.name.trim() : ''))
@@ -222,10 +233,11 @@ export default function ChatPage() {
                 biomarkers: safeBiomarkers,
                 goals: safeGoals,
                 genotypes: safeGenotypes,
-                profileName: profile?.display_name || profile?.username || 'Member',
+                profileName: identity.displayName,
             })
         } catch (err) {
             console.error('Failed to load chat context:', err)
+            setContextError('Unable to load your stack context.')
         } finally {
             setIsContextLoading(false)
         }
@@ -263,11 +275,6 @@ export default function ChatPage() {
         return () => clearInterval(interval)
     }, [isLoading])
 
-    const triggerToast = (msg: string) => {
-        setToastMessage(msg)
-        setTimeout(() => setToastMessage(null), 3000)
-    }
-
     const stopSpeech = () => {
         if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
             try {
@@ -283,7 +290,7 @@ export default function ChatPage() {
 
     const speakText = (text: string, msgId?: string) => {
         if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-            triggerToast('Text-to-speech is not supported in this browser.')
+            showToast('Text-to-speech is not supported in this browser')
             return
         }
 
@@ -314,7 +321,9 @@ export default function ChatPage() {
                 voices.find(
                     (v) =>
                         v.lang.startsWith('en') &&
-                        (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha'))
+                        (v.name.includes('Natural') ||
+                            v.name.includes('Google') ||
+                            v.name.includes('Samantha'))
                 ) || voices.find((v) => v.lang.startsWith('en'))
             if (preferredVoice) utterance.voice = preferredVoice
 
@@ -341,7 +350,7 @@ export default function ChatPage() {
             setIsSpeaking(false)
             setVoiceState('idle')
             setCurrentlySpeakingId(null)
-            triggerToast('Unable to play speech in this browser.')
+            showToast('Unable to play speech in this browser')
         }
     }
 
@@ -349,12 +358,12 @@ export default function ChatPage() {
         try {
             if (navigator?.clipboard?.writeText) {
                 await navigator.clipboard.writeText(content)
-                triggerToast('Copied response to clipboard.')
+                showToast('Copied response')
             } else {
-                triggerToast('Clipboard access is unavailable in this browser.')
+                showToast('Clipboard access unavailable')
             }
         } catch {
-            triggerToast('Failed to copy response to clipboard.')
+            showToast('Failed to copy response')
         }
     }
 
@@ -405,7 +414,10 @@ export default function ChatPage() {
                         id: assistantMsgId,
                         role: 'assistant',
                         content: '',
-                        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                        timestamp: new Date().toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                        }),
                     },
                 ])
 
@@ -418,7 +430,9 @@ export default function ChatPage() {
                         responseText += chunk
 
                         setMessages((prev) =>
-                            prev.map((m) => (m.id === assistantMsgId ? { ...m, content: responseText } : m))
+                            prev.map((m) =>
+                                m.id === assistantMsgId ? { ...m, content: responseText } : m
+                            )
                         )
                     }
 
@@ -440,7 +454,10 @@ export default function ChatPage() {
                         id: makeMessageId(),
                         role: 'assistant',
                         content: errorMsg,
-                        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                        timestamp: new Date().toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                        }),
                     },
                 ])
             }
@@ -452,7 +469,10 @@ export default function ChatPage() {
                     id: makeMessageId(),
                     role: 'assistant',
                     content: `Network error: ${msg}`,
-                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    timestamp: new Date().toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                    }),
                 },
             ])
         } finally {
@@ -464,7 +484,7 @@ export default function ChatPage() {
         const win = window as unknown as WindowWithSpeech
         const SpeechRecognition = win.SpeechRecognition || win.webkitSpeechRecognition
         if (!SpeechRecognition) {
-            triggerToast('Voice input is not supported in this browser.')
+            showToast('Voice input is not supported in this browser')
             return
         }
 
@@ -501,7 +521,7 @@ export default function ChatPage() {
 
         recognition.onerror = (event) => {
             if (event.error === 'not-allowed') {
-                triggerToast('Microphone access denied.')
+                showToast('Microphone access denied')
                 setVoiceState('idle')
                 setIsVoiceOpen(false)
             }
@@ -549,197 +569,222 @@ export default function ChatPage() {
     const latestScore = userContext.scores[0]
 
     return (
-        <div className="flex h-full w-full rounded-2xl border border-[#2D4B3A]/15 bg-[#FCF9F2] text-[#2D4B3A] font-sans overflow-hidden relative shadow-[0_8px_28px_rgba(45, 75, 58,0.08)]">
-            {toastMessage && (
-                <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[9999] bg-[#2D4B3A] border border-[#1A2E23]/20 px-5 py-2.5 rounded-xl flex items-center space-x-2 shadow-2xl text-xs font-medium text-[#F6F1E5]">
-                    <Check className="w-4 h-4 text-[#E4EBE0] shrink-0" />
-                    <span>{toastMessage}</span>
-                </div>
-            )}
-
+        <Window strong className="flex h-full w-full p-0 overflow-hidden text-white relative">
             {/* Left Context Sidebar */}
             {showLeftSidebar && (
-                <aside className="hidden lg:flex w-[280px] flex-col border-r border-[#2D4B3A]/12 bg-[#F6F1E5] shrink-0 h-full">
-                    <div className="p-4 border-b border-[#2D4B3A]/12 flex items-center justify-between">
+                <aside className="hidden lg:flex w-[280px] flex-col border-r border-white/14 bg-white/[0.04] shrink-0 h-full">
+                    <div className="p-4 border-b border-white/14 flex items-center justify-between">
                         <div className="flex items-center space-x-2">
-                            <Activity className="w-4 h-4 text-[#445642]" />
-                            <span className="text-xs font-semibold text-[#2D4B3A]">Your Context</span>
+                            <Activity className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
+                            <span className="text-xs font-semibold text-white">Your Context</span>
                         </div>
-                        <span className="text-[11px] text-[#4A5D4D] font-medium">
+                        <span className="text-[11px] text-[#7ee8d0] font-medium">
                             {isContextLoading ? 'Loading...' : 'Synced'}
                         </span>
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
-                        {/* Latest Subjective Scores */}
-                        <div className="p-3.5 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/15 space-y-2">
-                            <span className="text-[11px] font-semibold text-[#4A5D4D] block">
-                                Latest Check-in
-                            </span>
-                            {latestScore ? (
-                                <div className="grid grid-cols-3 gap-2 text-center pt-1">
-                                    <div>
-                                        <span className="text-[10px] text-[#4A5D4D] block">Energy</span>
-                                        <span className="text-sm font-bold text-[#7D2A1B]">
-                                            {latestScore.energy_score ?? '—'}
-                                        </span>
+                        {isContextLoading ? (
+                            <LoadingSkeleton rows={2} />
+                        ) : contextError ? (
+                            <ErrorState message={contextError} onRetry={loadUserContext} />
+                        ) : (
+                            <>
+                                {/* Latest Subjective Scores */}
+                                <div className="p-3.5 rounded-2xl bg-white/[0.06] border border-white/14 space-y-2">
+                                    <span className="text-[11px] font-semibold text-white/80 block">
+                                        Latest Check-in
+                                    </span>
+                                    {latestScore ? (
+                                        <div className="grid grid-cols-3 gap-2 text-center pt-1">
+                                            <div>
+                                                <span className="text-[10px] text-white/75 block">
+                                                    Energy
+                                                </span>
+                                                <span className="text-sm font-bold text-[#e3fbb0] tabular-nums">
+                                                    {latestScore.energy_score ?? '—'}
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[10px] text-white/75 block">
+                                                    Focus
+                                                </span>
+                                                <span className="text-sm font-bold text-[#7ee8d0] tabular-nums">
+                                                    {latestScore.focus_score ?? '—'}
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <span className="text-[10px] text-white/75 block">
+                                                    Sleep
+                                                </span>
+                                                <span className="text-sm font-bold text-white tabular-nums">
+                                                    {latestScore.sleep_score ?? '—'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <p className="text-xs text-white/75">
+                                            No check-ins logged yet.
+                                        </p>
+                                    )}
+                                </div>
+
+                                {/* Active Supplement Stack */}
+                                <div className="space-y-2">
+                                    <div className="flex justify-between items-center text-white/80 text-[11px] font-semibold">
+                                        <span>Active Stack ({userContext.stack.length})</span>
+                                        <Pill className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
                                     </div>
-                                    <div>
-                                        <span className="text-[10px] text-[#4A5D4D] block">Focus</span>
-                                        <span className="text-sm font-bold text-[#445642]">
-                                            {latestScore.focus_score ?? '—'}
-                                        </span>
-                                    </div>
-                                    <div>
-                                        <span className="text-[10px] text-[#4A5D4D] block">Sleep</span>
-                                        <span className="text-sm font-bold text-[#2D4B3A]">
-                                            {latestScore.sleep_score ?? '—'}
-                                        </span>
+                                    <div className="space-y-1.5">
+                                        {userContext.stack.length === 0 ? (
+                                            <div className="p-3 rounded-2xl bg-white/[0.06] border border-white/14 text-white/75 text-xs">
+                                                No supplements logged yet.
+                                            </div>
+                                        ) : (
+                                            userContext.stack.map((supp, idx) => (
+                                                <div
+                                                    key={idx}
+                                                    className="p-2.5 rounded-2xl bg-white/[0.06] border border-white/14 flex items-center justify-between text-white text-xs font-medium"
+                                                >
+                                                    <span className="truncate max-w-[180px]">{supp}</span>
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#7ee8d0] shrink-0" />
+                                                </div>
+                                            ))
+                                        )}
                                     </div>
                                 </div>
-                            ) : (
-                                <p className="text-xs text-[#4A5D4D]">No check-ins logged yet.</p>
-                            )}
-                        </div>
 
-                        {/* Active Supplement Stack */}
-                        <div className="space-y-2">
-                            <div className="flex justify-between items-center text-[#4A5D4D] text-[11px] font-semibold">
-                                <span>Active Stack ({userContext.stack.length})</span>
-                                <Pill className="w-3.5 h-3.5 text-[#2D4B3A]" />
-                            </div>
-                            <div className="space-y-1.5">
-                                {userContext.stack.length === 0 ? (
-                                    <div className="p-3 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/12 text-[#4A5D4D] text-xs">
-                                        No supplements logged yet.
+                                {/* Recent Biomarkers */}
+                                <div className="space-y-2">
+                                    <div className="flex justify-between items-center text-white/80 text-[11px] font-semibold">
+                                        <span>Recent Biomarkers</span>
+                                        <FlaskConical className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
                                     </div>
-                                ) : (
-                                    userContext.stack.map((supp, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="p-2.5 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/12 flex items-center justify-between text-[#2D4B3A] text-xs font-medium"
-                                        >
-                                            <span className="truncate max-w-[180px]">{supp}</span>
-                                            <span className="w-1.5 h-1.5 rounded-full bg-[#445642] shrink-0" />
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Recent Biomarkers */}
-                        <div className="space-y-2">
-                            <div className="flex justify-between items-center text-[#4A5D4D] text-[11px] font-semibold">
-                                <span>Recent Biomarkers</span>
-                                <FlaskConical className="w-3.5 h-3.5 text-[#445642]" />
-                            </div>
-                            <div className="space-y-1.5">
-                                {userContext.biomarkers.length === 0 ? (
-                                    <div className="p-3 bg-[#FCF9F2] border border-[#2D4B3A]/12 rounded-xl text-[#4A5D4D] text-xs">
-                                        No biomarkers logged yet.
+                                    <div className="space-y-1.5">
+                                        {userContext.biomarkers.length === 0 ? (
+                                            <div className="p-3 bg-white/[0.06] border border-white/14 rounded-2xl text-white/75 text-xs">
+                                                No biomarkers logged yet.
+                                            </div>
+                                        ) : (
+                                            userContext.biomarkers.map((b, idx) => (
+                                                <div
+                                                    key={idx}
+                                                    className="p-2.5 rounded-2xl bg-white/[0.06] border border-white/14 flex justify-between items-center gap-2"
+                                                >
+                                                    <span className="text-white truncate max-w-[130px]">
+                                                        {b?.name || 'Marker'}
+                                                    </span>
+                                                    <span className="text-[#7ee8d0] font-semibold shrink-0 tabular-nums">
+                                                        {b?.value ?? '—'} {b?.unit || ''}
+                                                    </span>
+                                                </div>
+                                            ))
+                                        )}
                                     </div>
-                                ) : (
-                                    userContext.biomarkers.map((b, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="p-2 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/12 flex justify-between items-center gap-2"
-                                        >
-                                            <span className="text-[#2D4B3A] truncate max-w-[130px]">
-                                                {b?.name || 'Marker'}
-                                            </span>
-                                            <span className="text-[#445642] font-semibold shrink-0">
-                                                {b?.value ?? '—'} {b?.unit || ''}
-                                            </span>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </div>
+                                </div>
 
-                        {/* Genotypes */}
-                        <div className="space-y-2">
-                            <div className="flex justify-between items-center text-[#4A5D4D] text-[11px] font-semibold">
-                                <span>Genotypes</span>
-                                <Dna className="w-3.5 h-3.5 text-[#2D4B3A]" />
-                            </div>
-                            {userContext.genotypes.length === 0 ? (
-                                <div className="p-3 bg-[#FCF9F2] border border-[#2D4B3A]/12 rounded-xl text-[#4A5D4D] text-xs">
-                                    No DNA markers logged.
-                                </div>
-                            ) : (
-                                <div className="space-y-1.5">
-                                    {userContext.genotypes.map((g, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="p-2.5 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/12 flex justify-between items-center gap-2"
-                                        >
-                                            <span className="text-[#2D4B3A] font-medium truncate">
-                                                {g?.marker_name || 'Marker'}
-                                            </span>
-                                            <span className="text-[11px] text-[#445642] font-medium shrink-0">
-                                                {g?.status || '—'}
-                                            </span>
+                                {/* Genotypes */}
+                                <div className="space-y-2">
+                                    <div className="flex justify-between items-center text-white/80 text-[11px] font-semibold">
+                                        <span>Genotypes</span>
+                                        <Dna className="w-3.5 h-3.5 text-[#e3fbb0]" aria-hidden="true" />
+                                    </div>
+                                    {userContext.genotypes.length === 0 ? (
+                                        <div className="p-3 bg-white/[0.06] border border-white/14 rounded-2xl text-white/75 text-xs">
+                                            No DNA markers logged.
                                         </div>
-                                    ))}
+                                    ) : (
+                                        <div className="space-y-1.5">
+                                            {userContext.genotypes.map((g, idx) => (
+                                                <div
+                                                    key={idx}
+                                                    className="p-2.5 rounded-2xl bg-white/[0.06] border border-white/14 flex justify-between items-center gap-2"
+                                                >
+                                                    <span className="text-white font-medium truncate">
+                                                        {g?.marker_name || 'Marker'}
+                                                    </span>
+                                                    <span className="text-[11px] text-[#e3fbb0] font-medium shrink-0">
+                                                        {g?.status || '—'}
+                                                    </span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
-                            )}
-                        </div>
+                            </>
+                        )}
                     </div>
 
-                    <div className="p-3 border-t border-[#2D4B3A]/12 bg-[#EFE2D6]/50 text-[11px] text-[#4A5D4D] leading-relaxed">
-                        Educational supplement guidance only. Consult a healthcare professional before changing your regimen.
+                    <div className="p-3.5 border-t border-white/14 bg-white/[0.04] text-[11px] text-white/78 leading-relaxed">
+                        Educational supplement guidance only.{' '}
+                        <Link
+                            href="/disclaimer"
+                            className="text-[#e3fbb0] underline underline-offset-4 font-semibold"
+                        >
+                            Medical disclaimer
+                        </Link>
                     </div>
                 </aside>
             )}
 
             {/* Main Chat Column */}
             <div className="flex-1 flex flex-col h-full min-w-0 relative overflow-hidden">
-                <header className="h-14 sm:h-16 px-3 sm:px-6 border-b border-[#2D4B3A]/12 bg-[#FCF9F2] flex items-center justify-between shrink-0 gap-2">
+                <header className="h-14 sm:h-16 px-3 sm:px-6 border-b border-white/14 flex items-center justify-between shrink-0 gap-2">
                     <div className="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
                         <Link
                             href="/dashboard"
-                            className="p-2 rounded-xl bg-[#F6F1E5] border border-[#2D4B3A]/15 text-[#2D4B3A] hover:bg-[#E4EBE0] shrink-0"
+                            className="p-2 rounded-full bg-white/10 border border-white/16 text-white hover:bg-white/18 shrink-0"
                             aria-label="Back to dashboard"
                         >
                             <ArrowLeft className="w-4 h-4" />
                         </Link>
                         <button
+                            type="button"
                             onClick={() => setShowLeftSidebar(!showLeftSidebar)}
-                            className="hidden lg:flex w-8 h-8 rounded-xl bg-[#F6F1E5] border border-[#2D4B3A]/15 hover:bg-[#E4EBE0] items-center justify-center text-[#2D4B3A] cursor-pointer shrink-0"
+                            className="hidden lg:flex w-8 h-8 rounded-full bg-white/10 border border-white/16 hover:bg-white/18 items-center justify-center text-white cursor-pointer shrink-0"
                             title="Toggle Context Sidebar"
+                            aria-label="Toggle Context Sidebar"
                         >
                             <Sliders className="w-4 h-4" />
                         </button>
 
-                        <div className="w-9 h-9 rounded-xl bg-[#E4EBE0] border border-[#445642]/25 flex items-center justify-center shrink-0">
-                            <Bot className="w-5 h-5 text-[#445642]" />
+                        <div className="w-9 h-9 rounded-full bg-[image:var(--hv-grad)] flex items-center justify-center shrink-0 text-[#1d3a35]">
+                            <Bot className="w-5 h-5" aria-hidden="true" />
                         </div>
 
                         <div className="min-w-0">
-                            <h1 className="text-sm font-bold text-[#2D4B3A] truncate">SyncBot</h1>
-                            <p className="text-[11px] text-[#4A5D4D] truncate">
+                            <h1 className="text-sm font-semibold text-white truncate">Stack Coach</h1>
+                            <p className="text-[11px] text-white/78 truncate">
                                 Supplement &amp; routine assistant
                             </p>
                         </div>
                     </div>
 
                     <div className="flex items-center space-x-2 shrink-0">
+                        <Link
+                            href="/disclaimer"
+                            className="hidden sm:inline text-xs font-medium text-[#e3fbb0] hover:text-white underline underline-offset-4 mr-1"
+                        >
+                            Disclaimer
+                        </Link>
                         <button
+                            type="button"
                             onClick={startVoiceRecognition}
                             className={cn(
-                                'px-3 py-1.5 rounded-xl border text-xs font-medium flex items-center space-x-1.5 cursor-pointer',
+                                'px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center space-x-1.5 cursor-pointer transition-colors',
                                 isVoiceOpen || isSpeaking
-                                    ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
-                                    : 'bg-[#F6F1E5] border-[#2D4B3A]/20 hover:bg-[#E4EBE0] text-[#2D4B3A]'
+                                    ? 'bg-white text-[#1b1d19] border-white'
+                                    : 'bg-white/10 border-white/18 hover:bg-white/18 text-white'
                             )}
                         >
-                            <Mic className="w-3.5 h-3.5" />
+                            <Mic className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>{isSpeaking ? 'Speaking...' : 'Voice'}</span>
                         </button>
 
                         <button
+                            type="button"
                             onClick={() => setMessages([])}
-                            className="w-8 h-8 rounded-xl bg-[#F6F1E5] border border-[#2D4B3A]/20 hover:bg-[#E4EBE0] flex items-center justify-center text-[#2D4B3A] cursor-pointer"
+                            className="w-8 h-8 rounded-full bg-white/10 border border-white/18 hover:bg-white/18 flex items-center justify-center text-white cursor-pointer"
                             title="Clear Chat"
                             aria-label="Clear chat"
                         >
@@ -749,23 +794,31 @@ export default function ChatPage() {
                 </header>
 
                 {/* Messages Feed */}
-                <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-[#F6F1E5]/55">
+                <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
                     {messages.length === 0 && (
-                        <div className="max-w-3xl mx-auto py-6 sm:py-8 space-y-6 sm:space-y-8">
+                        <div className="max-w-3xl mx-auto py-4 sm:py-6 space-y-6">
                             <div className="flex flex-col items-center text-center space-y-3">
-                                <div className="w-14 h-14 rounded-2xl bg-[#E4EBE0] border border-[#445642]/25 flex items-center justify-center">
-                                    <Bot className="w-7 h-7 text-[#445642]" />
+                                <div className="w-14 h-14 rounded-full bg-[image:var(--hv-grad)] flex items-center justify-center text-[#1d3a35]">
+                                    <Bot className="w-7 h-7" aria-hidden="true" />
                                 </div>
                                 <div>
-                                    <h2 className="text-lg font-bold text-[#2D4B3A]">Supplement Assistant</h2>
-                                    <p className="text-xs text-[#4A5D4D] max-w-md mt-1 leading-relaxed">
-                                        Ask questions about supplement timing, interactions, dosages, or how your logged stack aligns with your goals.
+                                    <h2 className="text-lg font-semibold text-white">
+                                        Supplement Stack Coach
+                                    </h2>
+                                    <p className="text-xs text-white/80 max-w-md mt-1 leading-relaxed">
+                                        Ask questions about supplement timing, interactions, label doses, or how your logged stack aligns with your goals.{' '}
+                                        <Link
+                                            href="/disclaimer"
+                                            className="text-[#e3fbb0] underline underline-offset-4"
+                                        >
+                                            Medical disclaimer
+                                        </Link>
                                     </p>
                                 </div>
                             </div>
 
                             <div className="space-y-3">
-                                <span className="text-xs font-semibold text-[#4A5D4D] block text-center">
+                                <span className="text-xs font-semibold text-white/78 block text-center">
                                     Suggested Prompts
                                 </span>
 
@@ -774,18 +827,19 @@ export default function ChatPage() {
                                         const ChipIcon = chip.icon
                                         return (
                                             <button
+                                                type="button"
                                                 key={idx}
                                                 onClick={() => sendMessage(chip.prompt)}
-                                                className="p-3.5 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/15 hover:border-[#2D4B3A]/35 hover:bg-[#E4EBE0]/60 transition-colors text-left group flex flex-col justify-between space-y-3 cursor-pointer shadow-xs"
+                                                className="p-3.5 rounded-2xl bg-white/[0.06] border border-white/14 hover:border-white/28 hover:bg-white/[0.11] transition-colors text-left group flex flex-col justify-between space-y-3 cursor-pointer"
                                             >
-                                                <div className="w-7 h-7 rounded-lg bg-[#E4EBE0] border border-[#445642]/25 flex items-center justify-center text-[#445642]">
-                                                    <ChipIcon className="w-3.5 h-3.5" />
+                                                <div className="w-7 h-7 rounded-xl bg-white/10 border border-white/16 flex items-center justify-center text-[#7ee8d0]">
+                                                    <ChipIcon className="w-3.5 h-3.5" aria-hidden="true" />
                                                 </div>
                                                 <div>
-                                                    <span className="text-xs font-semibold text-[#2D4B3A] block">
+                                                    <span className="text-xs font-semibold text-white block">
                                                         {chip.label}
                                                     </span>
-                                                    <span className="text-[11px] text-[#4A5D4D] block mt-0.5 line-clamp-2">
+                                                    <span className="text-[11px] text-white/75 block mt-0.5 line-clamp-2">
                                                         {chip.prompt}
                                                     </span>
                                                 </div>
@@ -805,58 +859,79 @@ export default function ChatPage() {
                                 msg.role === 'user' ? 'items-end' : 'items-start'
                             )}
                         >
-                            <div className="flex items-center space-x-2 text-[11px] text-[#4A5D4D] px-1">
-                                <span>{msg.role === 'user' ? userContext.profileName : 'SyncBot'}</span>
+                            <div className="flex items-center space-x-2 text-[11px] text-white/75 px-1">
+                                <span>
+                                    {msg.role === 'user' ? userContext.profileName : 'Stack Coach'}
+                                </span>
                                 <span>&bull;</span>
                                 <span>{msg.timestamp}</span>
                             </div>
 
                             <div
                                 className={cn(
-                                    'rounded-2xl p-4 sm:p-5 shadow-xs',
+                                    'rounded-2xl p-4 sm:p-5',
                                     msg.role === 'user'
-                                        ? 'bg-[#2D4B3A] text-[#F6F1E5] rounded-tr-sm max-w-[85%]'
-                                        : 'bg-[#FCF9F2] border border-[#2D4B3A]/15 text-[#2D4B3A] rounded-tl-sm w-full'
+                                        ? 'bg-white text-[#1b1d19] rounded-tr-sm max-w-[85%]'
+                                        : 'bg-white/[0.08] border border-white/16 text-white rounded-tl-sm w-full'
                                 )}
                             >
                                 {msg.role === 'user' ? (
-                                    <p className="text-xs leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                                    <p className="text-xs font-medium leading-relaxed whitespace-pre-wrap">
+                                        {msg.content}
+                                    </p>
                                 ) : (
                                     <div className="space-y-4 text-xs leading-relaxed">
                                         <ReactMarkdown
                                             components={{
                                                 h1: (props) => (
                                                     <h1
-                                                        className="text-sm font-bold text-[#2D4B3A] mt-4 mb-2 border-b border-[#2D4B3A]/15 pb-1"
+                                                        className="text-sm font-bold text-white mt-4 mb-2 border-b border-white/16 pb-1"
                                                         {...props}
                                                     />
                                                 ),
                                                 h2: (props) => (
-                                                    <h2 className="text-xs font-bold text-[#2D4B3A] mt-3 mb-1.5" {...props} />
+                                                    <h2
+                                                        className="text-xs font-bold text-white mt-3 mb-1.5"
+                                                        {...props}
+                                                    />
                                                 ),
                                                 h3: (props) => (
-                                                    <h3 className="text-xs font-semibold text-[#445642] mt-2 mb-1" {...props} />
+                                                    <h3
+                                                        className="text-xs font-semibold text-[#7ee8d0] mt-2 mb-1"
+                                                        {...props}
+                                                    />
                                                 ),
                                                 p: (props) => (
-                                                    <p className="text-[#2D4B3A] leading-relaxed my-1.5" {...props} />
+                                                    <p
+                                                        className="text-white/92 leading-relaxed my-1.5"
+                                                        {...props}
+                                                    />
                                                 ),
                                                 ul: (props) => (
-                                                    <ul className="list-disc list-inside space-y-1 my-2 text-[#2D4B3A] pl-2" {...props} />
+                                                    <ul
+                                                        className="list-disc list-inside space-y-1 my-2 text-white/92 pl-2"
+                                                        {...props}
+                                                    />
                                                 ),
                                                 ol: (props) => (
-                                                    <ol className="list-decimal list-inside space-y-1 my-2 text-[#2D4B3A] pl-2" {...props} />
+                                                    <ol
+                                                        className="list-decimal list-inside space-y-1 my-2 text-white/92 pl-2"
+                                                        {...props}
+                                                    />
                                                 ),
                                                 li: (props) => <li className="my-0.5" {...props} />,
-                                                strong: (props) => <strong className="font-semibold text-[#1A2E23]" {...props} />,
+                                                strong: (props) => (
+                                                    <strong className="font-semibold text-[#e3fbb0]" {...props} />
+                                                ),
                                                 blockquote: (props) => (
                                                     <blockquote
-                                                        className="border-l-2 border-[#445642] pl-3 italic text-[#445642] bg-[#E4EBE0]/60 py-1.5 rounded-r-xl my-2"
+                                                        className="border-l-2 border-[#7ee8d0] pl-3 italic text-white/85 bg-white/[0.06] py-1.5 rounded-r-xl my-2"
                                                         {...props}
                                                     />
                                                 ),
                                                 code: (props) => (
                                                     <code
-                                                        className="bg-[#EFE2D6] px-1.5 py-0.5 rounded border border-[#2D4B3A]/15 text-[#2D4B3A] font-mono text-[11px]"
+                                                        className="bg-white/12 px-1.5 py-0.5 rounded border border-white/16 text-[#e3fbb0] font-mono text-[11px]"
                                                         {...props}
                                                     />
                                                 ),
@@ -866,43 +941,58 @@ export default function ChatPage() {
                                         </ReactMarkdown>
 
                                         {msg.content && (
-                                            <div className="pt-3 border-t border-[#2D4B3A]/12 flex flex-wrap gap-2 text-[11px]">
-                                                <button
-                                                    onClick={() => speakText(msg.content, msg.id)}
-                                                    className={cn(
-                                                        'px-3 py-1.5 rounded-xl border transition-colors flex items-center space-x-1.5 cursor-pointer font-medium',
-                                                        currentlySpeakingId === msg.id && isSpeaking
-                                                            ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
-                                                            : 'bg-[#F6F1E5] border-[#2D4B3A]/15 hover:bg-[#E4EBE0] text-[#2D4B3A]'
-                                                    )}
-                                                >
-                                                    {currentlySpeakingId === msg.id && isSpeaking ? (
-                                                        <VolumeX className="w-3.5 h-3.5" />
-                                                    ) : (
-                                                        <Volume2 className="w-3.5 h-3.5 text-[#445642]" />
-                                                    )}
-                                                    <span>
-                                                        {currentlySpeakingId === msg.id && isSpeaking ? 'Stop' : 'Read Aloud'}
-                                                    </span>
-                                                </button>
+                                            <div className="pt-3 border-t border-white/12 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                                <div className="flex flex-wrap gap-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => speakText(msg.content, msg.id)}
+                                                        className={cn(
+                                                            'px-3 py-1.5 rounded-full border transition-colors flex items-center space-x-1.5 cursor-pointer font-medium',
+                                                            currentlySpeakingId === msg.id && isSpeaking
+                                                                ? 'bg-white text-[#1b1d19] border-white'
+                                                                : 'bg-white/10 border-white/16 hover:bg-white/18 text-white'
+                                                        )}
+                                                    >
+                                                        {currentlySpeakingId === msg.id && isSpeaking ? (
+                                                            <VolumeX className="w-3.5 h-3.5" />
+                                                        ) : (
+                                                            <Volume2 className="w-3.5 h-3.5 text-[#7ee8d0]" />
+                                                        )}
+                                                        <span>
+                                                            {currentlySpeakingId === msg.id && isSpeaking
+                                                                ? 'Stop'
+                                                                : 'Read aloud'}
+                                                        </span>
+                                                    </button>
 
-                                                <button
-                                                    onClick={() => copyResponse(msg.content)}
-                                                    className="px-3 py-1.5 rounded-xl bg-[#F6F1E5] border border-[#2D4B3A]/15 hover:bg-[#E4EBE0] text-[#2D4B3A] flex items-center space-x-1.5 cursor-pointer font-medium"
-                                                >
-                                                    <Copy className="w-3.5 h-3.5 text-[#445642]" />
-                                                    <span>Copy</span>
-                                                </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => copyResponse(msg.content)}
+                                                        className="px-3 py-1.5 rounded-full bg-white/10 border border-white/16 hover:bg-white/18 text-white flex items-center space-x-1.5 cursor-pointer font-medium"
+                                                    >
+                                                        <Copy className="w-3.5 h-3.5 text-[#7ee8d0]" />
+                                                        <span>Copy</span>
+                                                    </button>
 
-                                                <button
-                                                    onClick={() =>
-                                                        setInput('Explain the practical timing and dosage details for this.')
-                                                    }
-                                                    className="px-3 py-1.5 rounded-xl bg-[#F6F1E5] border border-[#2D4B3A]/15 hover:bg-[#E4EBE0] text-[#2D4B3A] flex items-center space-x-1.5 cursor-pointer font-medium"
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setInput(
+                                                                'Explain the practical timing and product-label guidance for this.'
+                                                            )
+                                                        }
+                                                        className="px-3 py-1.5 rounded-full bg-white/10 border border-white/16 hover:bg-white/18 text-white flex items-center space-x-1.5 cursor-pointer font-medium"
+                                                    >
+                                                        <Brain className="w-3.5 h-3.5 text-[#e3fbb0]" />
+                                                        <span>Follow-up</span>
+                                                    </button>
+                                                </div>
+                                                <Link
+                                                    href="/disclaimer"
+                                                    className="text-[11px] font-medium text-white/75 hover:text-[#e3fbb0] underline underline-offset-4"
                                                 >
-                                                    <Brain className="w-3.5 h-3.5 text-[#7D2A1B]" />
-                                                    <span>Follow-up</span>
-                                                </button>
+                                                    Medical disclaimer
+                                                </Link>
                                             </div>
                                         )}
                                     </div>
@@ -912,19 +1002,17 @@ export default function ChatPage() {
                     ))}
 
                     {isLoading && (
-                        <div className="max-w-4xl mx-auto p-4 rounded-2xl bg-[#FCF9F2] border border-[#445642]/25 flex items-center space-x-3 text-xs">
-                            <RefreshCw className="w-4 h-4 text-[#445642] animate-spin shrink-0" />
-                            <div>
-                                <p className="text-[#2D4B3A] font-medium">{THINKING_STEPS[thinkingStep]}</p>
-                            </div>
+                        <div className="max-w-4xl mx-auto p-4 rounded-2xl bg-white/[0.06] border border-white/16 flex items-center space-x-3 text-xs">
+                            <RefreshCw className="w-4 h-4 text-[#7ee8d0] animate-spin shrink-0" />
+                            <p className="text-white font-medium">{THINKING_STEPS[thinkingStep]}</p>
                         </div>
                     )}
                 </div>
 
                 {/* Input Bar */}
-                <div className="p-3 sm:p-4 border-t border-[#2D4B3A]/12 bg-[#FCF9F2] shrink-0">
+                <div className="p-3 sm:p-4 border-t border-white/14 shrink-0">
                     <div className="max-w-4xl mx-auto">
-                        <div className="p-2 rounded-2xl bg-white border border-[rgba(45, 75, 58,0.45)] focus-within:border-[#9A3422] focus-within:ring-2 focus-within:ring-[#9A3422]/25 space-y-1.5">
+                        <div className="p-2 rounded-[24px] bg-white/10 border border-white/24 focus-within:border-[#e3fbb0] focus-within:ring-2 focus-within:ring-[#e3fbb0]/30 space-y-1.5">
                             <textarea
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
@@ -935,18 +1023,19 @@ export default function ChatPage() {
                                     }
                                 }}
                                 placeholder="Ask a question about your supplement stack, timing, or lab results..."
-                                className="w-full bg-transparent text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none resize-none min-h-[40px] max-h-[120px] px-2 py-1"
+                                className="w-full bg-transparent text-xs text-white placeholder:text-white/60 focus:outline-none resize-none min-h-[40px] max-h-[120px] px-2.5 py-1"
                                 rows={2}
                             />
 
-                            <div className="flex items-center justify-between border-t border-[#2D4B3A]/12 pt-1.5 px-1">
+                            <div className="flex items-center justify-between border-t border-white/12 pt-1.5 px-1">
                                 <button
+                                    type="button"
                                     onClick={startVoiceRecognition}
                                     className={cn(
-                                        'p-1.5 rounded-lg transition-colors cursor-pointer',
+                                        'p-1.5 rounded-full transition-colors cursor-pointer',
                                         isVoiceOpen
-                                            ? 'text-[#445642] bg-[#E4EBE0]'
-                                            : 'text-[#4A5D4D] hover:text-[#2D4B3A]'
+                                            ? 'text-[#1d3a35] bg-[#7ee8d0]'
+                                            : 'text-white/78 hover:text-white'
                                     )}
                                     title="Voice input"
                                     aria-label="Voice input"
@@ -954,12 +1043,13 @@ export default function ChatPage() {
                                     <Mic className="w-4 h-4" />
                                 </button>
 
-                                <div className="flex items-center space-x-3 text-xs text-[#4A5D4D]">
-                                    <span>{input.length} / 2000</span>
+                                <div className="flex items-center space-x-3 text-xs text-white/75">
+                                    <span className="tabular-nums">{input.length} / 2000</span>
                                     <button
+                                        type="button"
                                         onClick={() => sendMessage()}
                                         disabled={!input.trim() || isLoading}
-                                        className="h-9 px-4 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] rounded-xl font-semibold text-xs disabled:opacity-40 disabled:pointer-events-none flex items-center space-x-1.5 cursor-pointer"
+                                        className="h-9 px-4 bg-white hover:bg-[#e3fbb0] text-[#1b1d19] rounded-full font-semibold text-xs disabled:opacity-40 disabled:pointer-events-none flex items-center space-x-1.5 cursor-pointer transition-colors"
                                     >
                                         <span>Send</span>
                                         <Send className="w-3.5 h-3.5" />
@@ -973,19 +1063,27 @@ export default function ChatPage() {
 
             {/* Voice Mode Modal */}
             {isVoiceOpen && (
-                <div className="fixed inset-0 bg-[#1A2E23]/65 backdrop-blur-xl z-50 flex items-center justify-center p-4">
-                    <div className="max-w-md w-full bg-[#FCF9F2] border border-[#2D4B3A]/25 p-7 rounded-2xl shadow-2xl text-center space-y-5 relative">
+                <div className="fixed inset-0 bg-[#1b1d19]/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Voice input"
+                        className="hv-glass hv-strong max-w-md w-full p-7 rounded-[28px] text-center space-y-5 relative text-white"
+                    >
                         <button
+                            type="button"
                             onClick={cancelVoice}
-                            className="absolute right-4 top-4 text-[#4A5D4D] hover:text-[#2D4B3A] p-1 rounded-lg cursor-pointer"
+                            className="absolute right-4 top-4 text-white/75 hover:text-white p-1 rounded-full cursor-pointer"
                             aria-label="Close voice input"
                         >
                             <X className="w-4 h-4" />
                         </button>
 
                         <div className="space-y-1">
-                            <span className="text-xs font-semibold text-[#445642] block">Voice Input</span>
-                            <h3 className="text-sm font-bold text-[#2D4B3A]">
+                            <span className="text-xs font-semibold text-[#7ee8d0] block">
+                                Voice Input
+                            </span>
+                            <h3 className="text-sm font-bold text-white">
                                 {voiceState === 'listening'
                                     ? 'Listening...'
                                     : voiceState === 'transcribing'
@@ -994,23 +1092,25 @@ export default function ChatPage() {
                             </h3>
                         </div>
 
-                        <div className="p-4 rounded-xl bg-[#F6F1E5] border border-[#2D4B3A]/15 text-left space-y-1 min-h-[72px]">
-                            <span className="text-[11px] text-[#4A5D4D] block">Transcript</span>
-                            <p className="text-xs text-[#2D4B3A] leading-relaxed">
+                        <div className="p-4 rounded-2xl bg-white/[0.06] border border-white/14 text-left space-y-1 min-h-[72px]">
+                            <span className="text-[11px] text-white/75 block">Transcript</span>
+                            <p className="text-xs text-white leading-relaxed">
                                 {liveTranscript || input || 'Speak into your microphone...'}
                             </p>
                         </div>
 
                         <div className="flex space-x-3 text-xs font-semibold">
                             <button
+                                type="button"
                                 onClick={cancelVoice}
-                                className="flex-1 h-10 border border-[#2D4B3A]/25 hover:bg-[#EFE2D6] text-[#2D4B3A] rounded-xl cursor-pointer"
+                                className="flex-1 h-10 border border-white/24 hover:bg-white/14 text-white rounded-full cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
+                                type="button"
                                 onClick={stopVoiceAndSend}
-                                className="flex-1 h-10 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] rounded-xl cursor-pointer"
+                                className="flex-1 h-10 bg-white hover:bg-[#e3fbb0] text-[#1b1d19] rounded-full cursor-pointer"
                             >
                                 Send
                             </button>
@@ -1018,6 +1118,6 @@ export default function ChatPage() {
                     </div>
                 </div>
             )}
-        </div>
+        </Window>
     )
 }

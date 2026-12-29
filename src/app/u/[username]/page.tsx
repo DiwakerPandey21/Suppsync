@@ -1,11 +1,27 @@
 'use client'
 
-import React, { useEffect, useState, useMemo } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { createClient } from '@/utils/supabase/client'
-import { Trophy, Flame, Pill, FlaskConical, Target, Shield, Activity } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import {
+    Activity,
+    Calendar,
+    Flame,
+    FlaskConical,
+    Pill,
+    Shield,
+    Target,
+    Trophy,
+} from 'lucide-react'
+import { createClient } from '@/utils/supabase/client'
+import { cn } from '@/lib/utils'
+import { Window } from '@/components/haven/haven-controls'
+import { PageContainer } from '@/components/ui/page-container'
+import { SectionCard } from '@/components/ui/section-card'
+import { StatTile } from '@/components/ui/stat-tile'
+import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
 import { computeCurrentStreak, computeLevelFromXp, getLocalDateString } from '@/lib/stats-helpers'
 import { resolveProfileIdentity } from '@/lib/profile-helpers'
 
@@ -27,6 +43,7 @@ type PublicProfile = {
     current_streak?: number | null
     xp?: number | null
     level?: number | null
+    created_at?: string | null
 }
 
 type PublicStats = {
@@ -39,10 +56,10 @@ type PublicStats = {
 }
 
 const COVER_THEMES = [
-    { id: 'wine-editorial', name: 'Wine', bg: 'from-[#2D4B3A] via-[#20372A] to-[#1A2E23]' },
-    { id: 'ember-wine', name: 'Ember Wine', bg: 'from-[#7D2A1B] via-[#2D4B3A] to-[#20372A]' },
-    { id: 'deep-wine', name: 'Deep Wine', bg: 'from-[#20372A] via-[#2D4B3A] to-[#1A2E23]' },
-    { id: 'coral-wine', name: 'Coral Wine', bg: 'from-[#7D2A1B] via-[#20372A] to-[#1A2E23]' },
+    { id: 'haven-mint', name: 'Haven Mint', bg: 'from-[#1d3a35] via-[#2c4f46] to-[#3cc4b4]' },
+    { id: 'deep-canopy', name: 'Deep Canopy', bg: 'from-[#2c2f29] via-[#1d3a35] to-[#2aa797]' },
+    { id: 'glacial-aqua', name: 'Glacial Aqua', bg: 'from-[#1b1d19] via-[#26443d] to-[#7ee8d0]' },
+    { id: 'evening-olive', name: 'Evening Olive', bg: 'from-[#2c2f29] via-[#3a4238] to-[#1d3a35]' },
 ]
 
 function safeDecodeParam(value: string | string[] | undefined): string {
@@ -71,83 +88,95 @@ export default function PublicProfilePage() {
         computedLevel: 1,
     })
     const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState<string | null>(null)
+
+    const loadPublicProfile = useCallback(async () => {
+        setIsLoading(true)
+        setLoadError(null)
+        try {
+            if (!decodedUsername) {
+                setProfile(null)
+                return
+            }
+
+            const { data: userProfile, error: profileError } = await supabase
+                .from('profiles')
+                .select('id, username, display_name, bio, current_streak, xp, level, created_at')
+                .eq('username', decodedUsername)
+                .maybeSingle()
+
+            if (profileError) throw profileError
+
+            if (userProfile) {
+                const typedProfile = userProfile as PublicProfile
+                setProfile(typedProfile)
+
+                const todayStr = getLocalDateString()
+                const sixtyDaysAgo = new Date()
+                sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60)
+                const startStr = getLocalDateString(sixtyDaysAgo)
+
+                const [logsCountRes, recentLogsRes, suppRes, bioRes] = await Promise.all([
+                    supabase
+                        .from('logs')
+                        .select('id', { count: 'exact', head: true })
+                        .eq('user_id', userProfile.id)
+                        .eq('status', 'taken'),
+                    supabase
+                        .from('logs')
+                        .select('log_date')
+                        .eq('user_id', userProfile.id)
+                        .eq('status', 'taken')
+                        .gte('log_date', startStr),
+                    supabase
+                        .from('supplements')
+                        .select('id', { count: 'exact', head: true })
+                        .eq('user_id', userProfile.id),
+                    supabase
+                        .from('biomarkers')
+                        .select('name')
+                        .eq('user_id', userProfile.id),
+                ])
+
+                const takenDates = Array.isArray(recentLogsRes.data)
+                    ? recentLogsRes.data.map((r: { log_date: string }) => r.log_date).filter(Boolean)
+                    : []
+                const computedStreak =
+                    takenDates.length > 0
+                        ? computeCurrentStreak(takenDates, todayStr)
+                        : Number(typedProfile.current_streak) || 0
+
+                const bioRows = Array.isArray(bioRes.data)
+                    ? (bioRes.data as Array<{ name?: string | null }>)
+                    : []
+                const trackedMarkersCount = new Set(
+                    bioRows
+                        .map((r) => (typeof r.name === 'string' ? r.name.toLowerCase().trim() : ''))
+                        .filter(Boolean)
+                ).size
+
+                setStats({
+                    totalLogsTaken: logsCountRes.count || 0,
+                    supplementCount: suppRes.count || 0,
+                    biomarkerCount: bioRows.length,
+                    trackedMarkersCount,
+                    computedStreak,
+                    computedLevel: computeLevelFromXp(typedProfile.xp ?? 0).level,
+                })
+            } else {
+                setProfile(null)
+            }
+        } catch (err) {
+            console.error('Failed to load public profile:', err)
+            setLoadError('Unable to load this profile right now. Check your connection and try again.')
+        } finally {
+            setIsLoading(false)
+        }
+    }, [decodedUsername, supabase])
 
     useEffect(() => {
-        async function loadPublicProfile() {
-            try {
-                if (!decodedUsername) return
-
-                const { data: userProfile } = await supabase
-                    .from('profiles')
-                    .select('id, username, display_name, bio, current_streak, xp, level')
-                    .eq('username', decodedUsername)
-                    .maybeSingle()
-
-                if (userProfile) {
-                    const typedProfile = userProfile as PublicProfile
-                    setProfile(typedProfile)
-
-                    const todayStr = getLocalDateString()
-                    const sixtyDaysAgo = new Date()
-                    sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60)
-                    const startStr = getLocalDateString(sixtyDaysAgo)
-
-                    const [logsCountRes, recentLogsRes, suppRes, bioRes] = await Promise.all([
-                        supabase
-                            .from('logs')
-                            .select('id', { count: 'exact', head: true })
-                            .eq('user_id', userProfile.id)
-                            .eq('status', 'taken'),
-                        supabase
-                            .from('logs')
-                            .select('log_date')
-                            .eq('user_id', userProfile.id)
-                            .eq('status', 'taken')
-                            .gte('log_date', startStr),
-                        supabase
-                            .from('supplements')
-                            .select('id', { count: 'exact', head: true })
-                            .eq('user_id', userProfile.id),
-                        supabase
-                            .from('biomarkers')
-                            .select('name')
-                            .eq('user_id', userProfile.id),
-                    ])
-
-                    const takenDates = Array.isArray(recentLogsRes.data)
-                        ? recentLogsRes.data.map((r: { log_date: string }) => r.log_date).filter(Boolean)
-                        : []
-                    const computedStreak =
-                        takenDates.length > 0
-                            ? computeCurrentStreak(takenDates, todayStr)
-                            : Number(typedProfile.current_streak) || 0
-
-                    const bioRows = Array.isArray(bioRes.data)
-                        ? (bioRes.data as Array<{ name?: string | null }>)
-                        : []
-                    const trackedMarkersCount = new Set(
-                        bioRows
-                            .map((r) => (typeof r.name === 'string' ? r.name.toLowerCase().trim() : ''))
-                            .filter(Boolean)
-                    ).size
-
-                    setStats({
-                        totalLogsTaken: logsCountRes.count || 0,
-                        supplementCount: suppRes.count || 0,
-                        biomarkerCount: bioRows.length,
-                        trackedMarkersCount,
-                        computedStreak,
-                        computedLevel: computeLevelFromXp(typedProfile.xp ?? 0).level,
-                    })
-                }
-            } catch (err) {
-                console.error('Failed to load public profile:', err)
-            } finally {
-                setIsLoading(false)
-            }
-        }
-        loadPublicProfile()
-    }, [decodedUsername, supabase])
+        void loadPublicProfile()
+    }, [loadPublicProfile])
 
     const userSeed = useMemo(() => {
         if (!profile?.id) return 1
@@ -211,121 +240,183 @@ export default function PublicProfilePage() {
 
     if (isLoading) {
         return (
-            <div className="w-full h-96 flex items-center justify-center">
-                <div className="w-8 h-8 border-t-2 border-b-2 border-[#2D4B3A] rounded-full animate-spin" />
-            </div>
+            <Window strong>
+                <PageContainer>
+                    <LoadingSkeleton rows={3} />
+                </PageContainer>
+            </Window>
+        )
+    }
+
+    if (loadError) {
+        return (
+            <Window strong>
+                <PageContainer>
+                    <ErrorState
+                        title="Could not load profile"
+                        message={loadError}
+                        onRetry={() => void loadPublicProfile()}
+                    />
+                </PageContainer>
+            </Window>
         )
     }
 
     if (!profile) {
         return (
-            <div className="max-w-md mx-auto px-6 py-24 text-center space-y-4">
-                <Activity className="w-12 h-12 text-[#4A5D4D] mx-auto" />
-                <h1 className="text-xl font-bold text-[#2D4B3A]">Profile Not Found</h1>
-                <p className="text-xs text-[#4A5D4D]">
-                    No public profile was found for &ldquo;@{decodedUsername || 'unknown'}&rdquo;.
-                </p>
-                <Link
-                    href="/dashboard"
-                    className="inline-block px-4 py-2 rounded-xl bg-[#2D4B3A] text-[#F6F1E5] text-xs font-semibold mt-4 hover:bg-[#20372A]"
-                >
-                    Return to dashboard
-                </Link>
-            </div>
+            <Window strong>
+                <PageContainer className="py-10">
+                    <EmptyState
+                        icon={<Activity className="w-5 h-5" />}
+                        title="Profile Not Found"
+                        description={`No public profile was found for "${
+                            decodedUsername ? `@${decodedUsername}` : 'this handle'
+                        }".`}
+                        action={
+                            <Button asChild size="sm">
+                                <Link href="/dashboard">Return to dashboard</Link>
+                            </Button>
+                        }
+                    />
+                </PageContainer>
+            </Window>
         )
     }
 
     const identity = resolveProfileIdentity(profile, null)
     const safeUsername = profile.username || decodedUsername || identity.username
-    const avatarInitial = (safeUsername || identity.displayName || '?').charAt(0).toUpperCase()
+    const avatarInitial = (identity.displayName || safeUsername || 'A').charAt(0).toUpperCase()
+    const biomarkerSublabel = `${stats.trackedMarkersCount} tracked ${
+        stats.trackedMarkersCount === 1 ? 'marker' : 'markers'
+    } · ${stats.biomarkerCount} ${stats.biomarkerCount === 1 ? 'entry' : 'entries'}`
 
     return (
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-10 text-[#2D4B3A]">
-            <div className="relative rounded-3xl overflow-hidden border border-[#2D4B3A]/15 bg-[#FCF9F2] shadow-[0_12px_36px_rgba(45, 75, 58,0.08)]">
-                <div className={cn('w-full h-44 bg-gradient-to-r relative overflow-hidden', activeTheme.bg)}>
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1A2E23]/40 via-transparent to-transparent pointer-events-none" />
-                </div>
-
-                <div className="px-6 sm:px-8 pb-8 pt-3 relative flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
-                    <div className="flex flex-col md:flex-row items-center md:items-end space-y-4 md:space-y-0 md:space-x-6">
-                        <div className="relative -mt-12 w-24 h-24 rounded-full bg-[#FCF9F2] flex items-center justify-center p-1.5 border border-[#2D4B3A]/20 shadow-xl shrink-0 z-20">
-                            <div className="w-full h-full rounded-full bg-[#2D4B3A] flex items-center justify-center text-3xl font-bold text-[#F6F1E5]">
-                                {avatarInitial}
-                            </div>
-                        </div>
-
-                        <div className="text-center md:text-left space-y-1">
-                            <div className="flex flex-col md:flex-row items-center md:items-baseline md:space-x-3">
-                                <h1 className="text-2xl font-bold text-[#2D4B3A]">
-                                    {identity.displayName}
-                                </h1>
-                                <span className="text-xs text-[#4A5D4D] font-medium">@{safeUsername}</span>
-                            </div>
-                            <p className="text-xs text-[#4A5D4D] max-w-sm">
-                                {identity.bio}
-                            </p>
-                        </div>
+        <Window strong>
+            <PageContainer className="space-y-8">
+                <SectionCard padding="none" className="overflow-hidden">
+                    <div className={cn('w-full h-36 bg-gradient-to-r relative overflow-hidden', activeTheme.bg)}>
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#1b1d19]/60 via-transparent to-transparent pointer-events-none" />
                     </div>
 
-                    <div className="flex items-center gap-4 bg-[#F6F1E5] border border-[#2D4B3A]/15 px-4 py-3 rounded-2xl">
-                        <div className="text-center px-2">
-                            <span className="text-[11px] text-[#4A5D4D] block">Streak</span>
-                            <span className="text-lg font-bold text-[#7D2A1B]">
-                                {stats.computedStreak}d
-                            </span>
-                        </div>
-                        <div className="w-[1px] h-6 bg-[#2D4B3A]/15" />
-                        <div className="text-center px-2">
-                            <span className="text-[11px] text-[#4A5D4D] block">Level</span>
-                            <span className="text-lg font-bold text-[#445642]">{stats.computedLevel}</span>
-                        </div>
-                        <div className="w-[1px] h-6 bg-[#2D4B3A]/15" />
-                        <div className="text-center px-2">
-                            <span className="text-[11px] text-[#4A5D4D] block">Doses</span>
-                            <span className="text-lg font-bold text-[#2D4B3A]">{stats.totalLogsTaken}</span>
-                        </div>
-                        <div className="w-[1px] h-6 bg-[#2D4B3A]/15" />
-                        <div className="text-center px-2">
-                            <span className="text-[11px] text-[#4A5D4D] block">Lab Entries</span>
-                            <span className="text-lg font-bold text-[#2D4B3A]">{stats.biomarkerCount}</span>
-                            <span className="text-[10px] text-[#4A5D4D] block">
-                                {stats.trackedMarkersCount} tracked markers
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div className="space-y-4">
-                <h2 className="text-sm font-semibold text-[#2D4B3A]">Milestones</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {badges.map((badge) => (
-                        <div
-                            key={badge.id}
-                            className={cn(
-                                'p-4 rounded-2xl border transition-colors flex flex-col justify-between min-h-[110px]',
-                                badge.unlocked
-                                    ? 'bg-[#FCF9F2] border-[#2D4B3A]/15 shadow-xs'
-                                    : 'bg-[#EFE2D6]/60 border-[#2D4B3A]/10'
-                            )}
-                        >
-                            <div className="space-y-1.5">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-semibold text-[#4A5D4D]">{badge.rarity}</span>
-                                    <Trophy
-                                        className={cn(
-                                            'w-3.5 h-3.5',
-                                            badge.unlocked ? 'text-[#7D2A1B]' : 'text-[#825130]'
-                                        )}
-                                    />
+                    <div className="px-6 sm:px-8 py-5 bg-[#2c2f29]/90 border-t border-white/14 flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
+                        <div className="flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6">
+                            <div className="relative -mt-12 w-22 h-22 rounded-full bg-[#2c2f29] flex items-center justify-center p-1.5 border border-[#7ee8d0]/40 shadow-xl shrink-0 z-20">
+                                <div
+                                    className="w-full h-full rounded-full flex items-center justify-center text-3xl font-bold text-[#1d3a35]"
+                                    style={{ background: 'var(--hv-grad)' }}
+                                >
+                                    {avatarInitial}
                                 </div>
-                                <p className="text-xs font-bold text-[#2D4B3A]">{badge.name}</p>
-                                <p className="text-[11px] text-[#4A5D4D]">{badge.description}</p>
+                            </div>
+
+                            <div className="text-center md:text-left space-y-1.5">
+                                <div className="flex flex-col md:flex-row items-center md:items-baseline gap-1.5 md:gap-3">
+                                    <h1 className="text-2xl font-bold text-white">
+                                        {identity.displayName}
+                                    </h1>
+                                    {safeUsername ? (
+                                        <span className="text-xs text-[#7ee8d0] font-semibold">
+                                            @{safeUsername}
+                                        </span>
+                                    ) : null}
+                                </div>
+                                <p className="text-xs text-white/82 max-w-md leading-relaxed">
+                                    {identity.bio}
+                                </p>
+                                {identity.memberSince !== '—' ? (
+                                    <div className="inline-flex items-center gap-1.5 text-[11px] text-white/75 pt-0.5">
+                                        <Calendar className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                                        <span>Member since {identity.memberSince}</span>
+                                    </div>
+                                ) : null}
                             </div>
                         </div>
-                    ))}
+
+                        <div className="flex items-center gap-4 bg-white/[0.075] border border-white/14 px-4 py-3 rounded-[22px] shrink-0">
+                            <div className="text-center px-2">
+                                <span className="text-[11px] text-white/80 block">Streak</span>
+                                <span className="text-lg font-bold text-[#e3fbb0] tabular-nums">
+                                    {stats.computedStreak}d
+                                </span>
+                            </div>
+                            <div className="w-px h-7 bg-white/16" aria-hidden="true" />
+                            <div className="text-center px-2">
+                                <span className="text-[11px] text-white/80 block">Level</span>
+                                <span className="text-lg font-bold text-[#7ee8d0] tabular-nums">
+                                    {stats.computedLevel}
+                                </span>
+                            </div>
+                            <div className="w-px h-7 bg-white/16" aria-hidden="true" />
+                            <div className="text-center px-2">
+                                <span className="text-[11px] text-white/80 block">Doses</span>
+                                <span className="text-lg font-bold text-white tabular-nums">
+                                    {stats.totalLogsTaken}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </SectionCard>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <StatTile label="Doses Logged" value={stats.totalLogsTaken} />
+                    <StatTile label="Supplements" value={stats.supplementCount} tone="teal" />
+                    <StatTile
+                        label="Lab Entries"
+                        value={stats.biomarkerCount}
+                        sublabel={biomarkerSublabel}
+                        tone="ember"
+                    />
                 </div>
-            </div>
-        </div>
+
+                <SectionCard
+                    title="Milestones"
+                    subtitle="Earned consistency and tracking badges."
+                    icon={<Trophy className="w-4 h-4" />}
+                    action={
+                        <span className="hv-chip text-white/95 border border-white/14">
+                            {badges.filter((b) => b.unlocked).length}/{badges.length} Unlocked
+                        </span>
+                    }
+                >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {badges.map((badge) => (
+                            <div
+                                key={badge.id}
+                                className={cn(
+                                    'p-4 rounded-[22px] border flex flex-col justify-between min-h-[115px]',
+                                    badge.unlocked
+                                        ? 'bg-white/[0.11] border-[#7ee8d0]/35'
+                                        : 'bg-white/[0.04] border-white/12'
+                                )}
+                            >
+                                <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                        <span
+                                            className={cn(
+                                                'text-[11px] font-semibold px-2.5 py-0.5 rounded-full',
+                                                badge.unlocked
+                                                    ? 'bg-[#e3fbb0] text-[#1d3a35]'
+                                                    : 'bg-white/10 text-white/80'
+                                            )}
+                                        >
+                                            {badge.rarity}
+                                        </span>
+                                        <Trophy
+                                            className={cn(
+                                                'w-3.5 h-3.5',
+                                                badge.unlocked ? 'text-[#e3fbb0]' : 'text-white/50'
+                                            )}
+                                            aria-hidden="true"
+                                        />
+                                    </div>
+                                    <p className="text-sm font-semibold text-white">{badge.name}</p>
+                                    <p className="text-xs text-white/80">{badge.description}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </SectionCard>
+            </PageContainer>
+        </Window>
     )
 }

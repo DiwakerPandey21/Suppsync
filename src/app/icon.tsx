@@ -16,19 +16,20 @@ export default function Icon() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#2D4B3A',
-          borderRadius: '8px',
+          backgroundColor: '#2c2f29',
+          borderRadius: '9px',
+          border: '1px solid rgba(255, 255, 255, 0.22)',
         }}
       >
         <div
           style={{
-            width: '18px',
-            height: '18px',
+            width: '20px',
+            height: '20px',
             borderRadius: '9999px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: '#F6F1E5',
+            background: 'linear-gradient(135deg, #e3fbb0 0%, #8ef0d6 45%, #3cc4b4 100%)',
           }}
         >
           <div
@@ -36,7 +37,7 @@ export default function Icon() {
               width: '8px',
               height: '8px',
               borderRadius: '9999px',
-              backgroundColor: '#9A3422',
+              backgroundColor: '#1d3a35',
             }}
           />
         </div>

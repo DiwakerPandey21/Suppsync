@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Loader2 } from 'lucide-react'
+import { AlertTriangle, Plus, Loader2 } from 'lucide-react'
 import {
     Dialog,
     DialogContent,
@@ -15,6 +15,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { createClient } from '@/utils/supabase/client'
 import { useRouter } from 'next/navigation'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
+import { getLocalDateString } from '@/lib/stats-helpers'
+import {
+    checkImplausibleValue,
+    loadCustomReferenceRanges,
+} from '@/components/labs/biomarker-ranges'
 
 interface LogBiomarkerDialogProps {
     onSuccess?: () => void
@@ -23,18 +29,25 @@ interface LogBiomarkerDialogProps {
 export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
     const supabase = createClient()
     const router = useRouter()
+    const { showToast } = useHavenShell()
     const [open, setOpen] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    // Form state
     const [name, setName] = useState('')
     const [value, setValue] = useState('')
     const [unit, setUnit] = useState('')
-    const [recordDate, setRecordDate] = useState(() => new Date().toLocaleDateString('en-CA'))
+    const [recordDate, setRecordDate] = useState(() => getLocalDateString())
     const [notes, setNotes] = useState('')
 
-    // Common biomarker suggestions to pre-fill unit
+    const [pendingImplausible, setPendingImplausible] = useState<{
+        reason: string
+        rangeText?: string
+        numVal: number
+        unit: string
+    } | null>(null)
+    const [implausibleConfirmed, setImplausibleConfirmed] = useState(false)
+
     const commonMarkers = [
         { name: 'Vitamin D3 (25-OH)', unit: 'ng/mL' },
         { name: 'Total Testosterone', unit: 'ng/dL' },
@@ -45,10 +58,16 @@ export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
         { name: 'Cholesterol (LDL)', unit: 'mg/dL' },
     ]
 
+    const resetConfirmation = () => {
+        setPendingImplausible(null)
+        setImplausibleConfirmed(false)
+    }
+
     const handleSuggestionClick = (marker: { name: string; unit: string }) => {
         setName(marker.name)
         setUnit(marker.unit)
         setError(null)
+        resetConfirmation()
     }
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -61,16 +80,38 @@ export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
         }
 
         const numVal = parseFloat(value)
-        if (!Number.isFinite(numVal)) {
-            setError('Value must be a valid number.')
+        if (!Number.isFinite(numVal) || numVal < 0) {
+            setError('Value must be a valid non-negative number.')
+            return
+        }
+
+        const customRanges = loadCustomReferenceRanges()
+        const check = checkImplausibleValue(name.trim(), numVal, customRanges)
+        const needsConfirmation =
+            check.implausible &&
+            (!pendingImplausible ||
+                pendingImplausible.numVal !== numVal ||
+                pendingImplausible.unit !== unit.trim() ||
+                !implausibleConfirmed)
+
+        if (needsConfirmation) {
+            setPendingImplausible({
+                reason: check.reason || 'far outside the reference range',
+                rangeText: check.rangeText,
+                numVal,
+                unit: unit.trim(),
+            })
+            setImplausibleConfirmed(false)
             return
         }
 
         setIsLoading(true)
         try {
-            const { data: { user } } = await supabase.auth.getUser()
+            const {
+                data: { user },
+            } = await supabase.auth.getUser()
             if (!user) {
-                setError('User not authenticated.')
+                setError('Sign in to save lab results.')
                 return
             }
 
@@ -81,13 +122,12 @@ export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
                     value: numVal,
                     unit: unit.trim(),
                     record_date: recordDate,
-                    notes: notes.trim() || null
-                }
+                    notes: notes.trim() || null,
+                },
             ])
 
             if (insertError) {
-                console.error('Insert error:', insertError)
-                setError(insertError.message)
+                setError(insertError.message || 'Could not save lab result.')
                 return
             }
 
@@ -96,7 +136,9 @@ export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
             setValue('')
             setUnit('')
             setNotes('')
-            setRecordDate(new Date().toLocaleDateString('en-CA'))
+            setRecordDate(getLocalDateString())
+            resetConfirmation()
+            showToast('Lab result saved')
 
             onSuccess?.()
             if (typeof window !== 'undefined') {
@@ -111,36 +153,40 @@ export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
     }
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog
+            open={open}
+            onOpenChange={(next) => {
+                setOpen(next)
+                if (!next) {
+                    setError(null)
+                    resetConfirmation()
+                }
+            }}
+        >
             <DialogTrigger asChild>
-                <Button
-                    variant="default"
-                    size="sm"
-                    className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] rounded-full px-4 font-semibold shadow-sm"
-                >
-                    <Plus className="w-4 h-4 mr-1.5" />
-                    Log Result
+                <Button variant="default" size="sm" className="rounded-full px-4 font-semibold">
+                    <Plus className="w-4 h-4" />
+                    <span>Log result</span>
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px] bg-[#FCF9F2] border-[#2D4B3A]/20 text-[#2D4B3A] max-h-[90vh] overflow-y-auto no-scrollbar rounded-2xl">
+            <DialogContent className="sm:max-w-[440px] max-h-[90vh] overflow-y-auto">
                 <DialogHeader className="text-left">
-                    <DialogTitle className="text-xl font-black text-[#2D4B3A]">Log Lab Result</DialogTitle>
-                    <DialogDescription className="text-[#4A5D4D] text-sm">
-                        Enter your bloodwork or test results to track progress.
+                    <DialogTitle>Log lab result</DialogTitle>
+                    <DialogDescription>
+                        Enter your bloodwork or test results to track progress over time.
                     </DialogDescription>
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit} className="space-y-5 mt-2">
-                    {/* Common Suggestions */}
                     <div className="space-y-2">
-                        <Label className="text-xs text-[#4A5D4D] font-semibold uppercase">Common Markers</Label>
+                        <Label className="text-xs text-white/80 font-semibold">Common markers</Label>
                         <div className="flex flex-wrap gap-2">
                             {commonMarkers.map((m) => (
                                 <button
                                     key={m.name}
                                     type="button"
                                     onClick={() => handleSuggestionClick(m)}
-                                    className="text-[11px] font-medium px-3 py-1.5 bg-[#EFE2D6] hover:bg-[#E4EBE0] border border-[#2D4B3A]/20 text-[#2D4B3A] rounded-full transition-colors whitespace-nowrap cursor-pointer"
+                                    className="text-[11px] font-medium px-3 py-1.5 bg-white/10 hover:bg-white/18 border border-white/18 text-white rounded-full transition-colors whitespace-nowrap cursor-pointer"
                                 >
                                     {m.name}
                                 </button>
@@ -148,88 +194,137 @@ export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
                         </div>
                     </div>
 
-                    <div className="space-y-4 pt-2 border-t border-[#2D4B3A]/14">
+                    <div className="space-y-4 pt-3 border-t border-white/14">
                         <div className="space-y-2">
-                            <Label htmlFor="name" className="text-[#2D4B3A] font-semibold ml-1">Test Name *</Label>
+                            <Label htmlFor="lab-name">Test name *</Label>
                             <Input
-                                id="name"
+                                id="lab-name"
                                 value={name}
-                                onChange={(e) => setName(e.target.value)}
+                                onChange={(e) => {
+                                    setName(e.target.value)
+                                    resetConfirmation()
+                                }}
                                 placeholder="e.g. Free Testosterone"
-                                className="rounded-xl h-12"
                                 required
                             />
                         </div>
 
                         <div className="flex space-x-3">
                             <div className="space-y-2 flex-grow">
-                                <Label htmlFor="value" className="text-[#2D4B3A] font-semibold ml-1">Result Value *</Label>
+                                <Label htmlFor="lab-value">Result value *</Label>
                                 <Input
-                                    id="value"
+                                    id="lab-value"
                                     type="number"
                                     step="0.01"
+                                    min="0"
                                     value={value}
-                                    onChange={(e) => setValue(e.target.value)}
+                                    onChange={(e) => {
+                                        setValue(e.target.value)
+                                        resetConfirmation()
+                                    }}
                                     placeholder="e.g. 50"
-                                    className="rounded-xl h-12 text-xl font-bold font-mono"
+                                    className="text-lg font-bold font-mono tabular-nums"
                                     required
                                 />
                             </div>
                             <div className="space-y-2 w-28">
-                                <Label htmlFor="unit" className="text-[#2D4B3A] font-semibold ml-1">Unit *</Label>
+                                <Label htmlFor="lab-unit">Unit *</Label>
                                 <Input
-                                    id="unit"
+                                    id="lab-unit"
                                     value={unit}
-                                    onChange={(e) => setUnit(e.target.value)}
+                                    onChange={(e) => {
+                                        setUnit(e.target.value)
+                                        resetConfirmation()
+                                    }}
                                     placeholder="e.g. ng/dL"
-                                    className="rounded-xl h-12"
                                     required
                                 />
                             </div>
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="date" className="text-[#2D4B3A] font-semibold ml-1">Date of Lab Draw *</Label>
+                            <Label htmlFor="lab-date">Date of lab draw *</Label>
                             <Input
-                                id="date"
+                                id="lab-date"
                                 type="date"
                                 value={recordDate}
                                 onChange={(e) => setRecordDate(e.target.value)}
-                                className="rounded-xl h-12 [color-scheme:light]"
                                 required
                             />
                         </div>
 
                         <div className="space-y-2">
-                            <Label htmlFor="notes" className="text-[#2D4B3A] font-semibold ml-1">Notes (Optional)</Label>
+                            <Label htmlFor="lab-notes">Notes (optional)</Label>
                             <Input
-                                id="notes"
+                                id="lab-notes"
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
-                                placeholder="e.g. Fasted 12h, Feeling fatigued"
-                                className="rounded-xl h-12 text-sm"
+                                placeholder="e.g. Fasted 12h"
                             />
                         </div>
                     </div>
 
+                    {pendingImplausible && (
+                        <div
+                            role="alert"
+                            className="p-3.5 rounded-2xl bg-[#e56b5e]/18 border border-[#ffd0ca]/40 space-y-2.5 text-xs text-[#ffd0ca]"
+                        >
+                            <div className="flex items-start gap-2">
+                                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                                <div className="space-y-1">
+                                    <p className="font-semibold text-white">
+                                        Please double-check this value and unit
+                                    </p>
+                                    <p className="leading-relaxed">
+                                        <strong>
+                                            {pendingImplausible.numVal} {pendingImplausible.unit}
+                                        </strong>{' '}
+                                        is {pendingImplausible.reason}
+                                        {pendingImplausible.rangeText
+                                            ? ` (range: ${pendingImplausible.rangeText})`
+                                            : ''}
+                                        . Confirm both the number and unit before saving.
+                                    </p>
+                                </div>
+                            </div>
+                            <label className="flex items-center gap-2 cursor-pointer text-white font-medium">
+                                <input
+                                    type="checkbox"
+                                    checked={implausibleConfirmed}
+                                    onChange={(e) => setImplausibleConfirmed(e.target.checked)}
+                                    className="size-4 accent-[#3cc4b4]"
+                                />
+                                <span>
+                                    Confirm value ({pendingImplausible.numVal}) and unit (
+                                    {pendingImplausible.unit})
+                                </span>
+                            </label>
+                        </div>
+                    )}
+
                     {error && (
-                        <div className="p-3 bg-[#9A3422]/10 border border-[#9A3422]/30 rounded-xl text-[#7D2A1B] text-sm font-medium">
+                        <div
+                            role="alert"
+                            className="p-3 bg-[#e56b5e]/16 border border-[#ffd0ca]/35 rounded-2xl text-[#ffd0ca] text-sm font-medium"
+                        >
                             {error}
                         </div>
                     )}
 
                     <Button
                         type="submit"
-                        disabled={isLoading}
-                        className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] rounded-xl h-12 font-bold text-base mt-2"
+                        disabled={isLoading || (Boolean(pendingImplausible) && !implausibleConfirmed)}
+                        className="w-full h-11 font-bold text-sm"
                     >
                         {isLoading ? (
                             <>
-                                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                                Saving Result...
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                <span>Saving result...</span>
                             </>
+                        ) : pendingImplausible ? (
+                            'Confirm & save lab result'
                         ) : (
-                            'Save Lab Result'
+                            'Save lab result'
                         )}
                     </Button>
                 </form>

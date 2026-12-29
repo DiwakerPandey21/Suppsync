@@ -9,6 +9,14 @@ const google = createGoogleGenerativeAI({
     apiKey: process.env.GEMINI_API_KEY || '',
 })
 
+const SAFETY_SYSTEM_PROMPT = `You are the SuppSync wellness and supplement tracking assistant.
+Strict safety rules:
+- Never provide a medical diagnosis or prescribe treatments.
+- Never recommend supplement doses beyond the product label.
+- Refer the user to a doctor or pharmacist for prescription medicines, medical conditions, pregnancy or nursing, and abnormal lab results.
+- Direct urgent or severe symptoms to seek emergency medical care immediately.
+- If the request explicitly asks for structured JSON extraction (such as extracting lab markers from a report image or generating strict JSON fields), follow the requested JSON schema precisely without adding extra markdown outside the JSON.`
+
 const geminiRequestSchema = z.object({
     prompt: z
         .string()
@@ -84,6 +92,7 @@ export async function POST(req: Request) {
 
             const result = await generateText({
                 model: google('gemini-2.5-flash'),
+                system: SAFETY_SYSTEM_PROMPT,
                 messages,
             })
 
@@ -92,6 +101,7 @@ export async function POST(req: Request) {
 
         const result = await generateText({
             model: google('gemini-2.5-flash'),
+            system: SAFETY_SYSTEM_PROMPT,
             prompt,
         })
 

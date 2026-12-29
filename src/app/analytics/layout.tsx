@@ -1,7 +1,10 @@
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+    title: 'SuppSync - Analytics',
+    description: 'Adherence, subjective check-ins, and lab trends.',
+}
+
 export default function AnalyticsLayout({ children }: { children: React.ReactNode }) {
-    return (
-        <main className="w-full max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-            {children}
-        </main>
-    )
+    return <div className="w-full min-w-0">{children}</div>
 }

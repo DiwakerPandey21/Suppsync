@@ -7,8 +7,8 @@ export const metadata: Metadata = {
 
 export default function StackBuilderLayout({ children }: { children: React.ReactNode }) {
     return (
-        <main className="w-full max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="w-full min-w-0 pb-[108px] md:pb-8">
             {children}
-        </main>
+        </div>
     )
 }

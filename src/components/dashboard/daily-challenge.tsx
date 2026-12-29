@@ -5,6 +5,8 @@ import {
     Target, Check, Gift, Clock, CheckCircle2, Dumbbell,
     ClipboardCheck, Flame, BookOpen, Users, Droplets, Timer, Share2
 } from 'lucide-react'
+import { getLocalDateString } from '@/lib/stats-helpers'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { awardXp } from './xp-bar'
 
 const CHALLENGES = [
@@ -39,7 +41,7 @@ const subscribe = (cb: () => void) => {
 const getSnapshot = () => {
     try {
         if (typeof window === 'undefined') return false
-        const key = `challenge_${new Date().toLocaleDateString('en-CA')}`
+        const key = `challenge_${getLocalDateString()}`
         return window.localStorage.getItem(key) === 'done'
     } catch {
         return false
@@ -49,6 +51,7 @@ const getSnapshot = () => {
 const getServerSnapshot = () => false
 
 export function DailyChallenge() {
+    const { showToast } = useHavenShell()
     const [challenge] = useState(getDailyChallenge)
     const completed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
     const Icon = challenge.icon
@@ -56,50 +59,52 @@ export function DailyChallenge() {
     const complete = async () => {
         if (completed) return
         try {
-            const key = `challenge_${new Date().toLocaleDateString('en-CA')}`
+            const key = `challenge_${getLocalDateString()}`
             window.localStorage.setItem(key, 'done')
             window.dispatchEvent(new Event('daily-challenge-updated'))
         } catch {
             // Storage restricted; proceed with XP award
         }
         await awardXp(challenge.xp)
+        showToast(`Challenge completed (+${challenge.xp} XP)`)
     }
 
     return (
         <div className="w-full">
             <div
-                className={`border rounded-2xl p-4 transition-colors ${
+                className={`border rounded-[24px] p-4 transition-colors ${
                     completed
-                        ? 'bg-[#E4EBE0] border-[#445642]/25'
-                        : 'bg-[#FCF9F2] border-[#C79672]/45 shadow-[0_6px_20px_rgba(45, 75, 58,0.06)]'
+                        ? 'bg-[#3cc4b4]/16 border-[#7ee8d0]/35'
+                        : 'bg-white/[0.075] border-white/14'
                 }`}
             >
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center space-x-3 min-w-0">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${completed ? 'bg-[#445642]/15 text-[#445642]' : 'bg-[#D5DFCE]/55 text-[#2D4B3A]'}`}>
+                        <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${completed ? 'bg-[#8ef0d6] text-[#1d3a35]' : 'bg-white/10 text-[#7ee8d0]'}`}>
                             <Icon className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
                             <div className="flex items-center space-x-1.5">
-                                <Target className={`w-3.5 h-3.5 shrink-0 ${completed ? 'text-[#445642]' : 'text-[#7D2A1B]'}`} />
-                                <p className={`text-[11px] uppercase font-bold tracking-wider ${completed ? 'text-[#445642]' : 'text-[#7D2A1B]'}`}>Daily Challenge</p>
+                                <Target className={`w-3.5 h-3.5 shrink-0 ${completed ? 'text-[#e3fbb0]' : 'text-[#7ee8d0]'}`} />
+                                <p className={`text-[11px] font-semibold ${completed ? 'text-[#e3fbb0]' : 'text-white/75'}`}>Daily Challenge</p>
                             </div>
-                            <p className="text-xs text-[#2D4B3A] font-medium mt-0.5 truncate">{challenge.text}</p>
+                            <p className="text-xs text-white font-medium mt-0.5 truncate">{challenge.text}</p>
                         </div>
                     </div>
 
                     {completed ? (
-                        <div className="flex items-center space-x-1 bg-[#445642] px-2.5 py-1 rounded-full shrink-0">
-                            <Check className="w-3 h-3 text-white" />
-                            <span className="text-[11px] font-bold text-white">Done</span>
+                        <div className="flex items-center space-x-1 bg-[#8ef0d6] text-[#1d3a35] px-2.5 py-1 rounded-full shrink-0">
+                            <Check className="w-3 h-3" />
+                            <span className="text-[11px] font-bold">Done</span>
                         </div>
                     ) : (
                         <button
+                            type="button"
                             onClick={complete}
-                            className="flex items-center space-x-1 bg-[#9A3422] hover:bg-[#7D2A1B] px-2.5 py-1.5 rounded-full transition-colors shrink-0 cursor-pointer"
+                            className="flex items-center space-x-1 bg-white hover:bg-[#e3fbb0] text-[#1b1d19] px-3 py-1.5 rounded-full transition-colors shrink-0 cursor-pointer"
                         >
-                            <Gift className="w-3 h-3 text-white" />
-                            <span className="text-[11px] font-bold text-white">+{challenge.xp} XP</span>
+                            <Gift className="w-3 h-3" />
+                            <span className="text-[11px] font-bold tabular-nums">+{challenge.xp} XP</span>
                         </button>
                     )}
                 </div>

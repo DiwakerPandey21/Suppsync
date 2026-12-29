@@ -1,44 +1,52 @@
 'use client'
 
-import React, { useEffect, useState, useMemo, useRef, useSyncExternalStore } from 'react'
-import { createClient } from '@/utils/supabase/client'
-import {
-    Trophy,
-    Flame,
-    Pill,
-    FlaskConical,
-    Target,
-    Zap,
-    Shield,
-    Settings,
-    Share2,
-    Download,
-    QrCode,
-    Edit3,
-    Save,
-    Camera,
-    Activity,
-    Copy,
-    FileText,
-    RefreshCw,
-    Calendar,
-} from 'lucide-react'
-import { cn } from '@/lib/utils'
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { createPortal } from 'react-dom'
+import QRCode from 'qrcode'
+import { toPng } from 'html-to-image'
+import {
+    Activity,
+    Calendar,
+    Camera,
+    Check,
+    Copy,
+    Download,
+    Edit3,
+    FileText,
+    Flame,
+    FlaskConical,
+    Pill,
+    QrCode,
+    RefreshCw,
+    Save,
+    Settings,
+    Share2,
+    Shield,
+    Target,
+    Trophy,
+    X,
+    Zap,
+} from 'lucide-react'
+import { createClient } from '@/utils/supabase/client'
+import { cn } from '@/lib/utils'
+import { Window } from '@/components/haven/haven-controls'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { ProgressPhotos } from '@/components/profile/progress-photos'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionCard } from '@/components/ui/section-card'
 import { StatTile } from '@/components/ui/stat-tile'
-import QRCode from 'qrcode'
-import { toPng } from 'html-to-image'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
 import {
     computeCurrentStreak,
     computeLevelFromXp,
     computeWindowAdherencePct,
     getLocalDateString,
     syncUserStatsToProfileAndLeaderboard,
+    type ScheduleAdherenceInput,
 } from '@/lib/stats-helpers'
 import { ensureUserProfile, resolveProfileIdentity } from '@/lib/profile-helpers'
 
@@ -66,13 +74,20 @@ type Stats = {
 }
 
 const COVER_THEMES = [
-    { id: 'wine-editorial', name: 'Wine Editorial', from: '#2D4B3A', via: '#20372A', to: '#1A2E23' },
-    { id: 'deep-ember', name: 'Deep Ember', from: '#7D2A1B', via: '#2D4B3A', to: '#20372A' },
-    { id: 'glacier-teal', name: 'Glacier Teal', from: '#445642', via: '#1A2E23', to: '#2D4B3A' },
-    { id: 'crimson-blush', name: 'Crimson Dusk', from: '#825130', via: '#2D4B3A', to: '#1A2E23' },
-    { id: 'dark-wine', name: 'Dark Wine', from: '#1A2E23', via: '#20372A', to: '#2D4B3A' },
-    { id: 'coral-ember', name: 'Ember Reserve', from: '#7D2A1B', via: '#20372A', to: '#1A2E23' },
+    { id: 'haven-mint', name: 'Haven Mint', from: '#1d3a35', via: '#2c4f46', to: '#3cc4b4' },
+    { id: 'deep-canopy', name: 'Deep Canopy', from: '#2c2f29', via: '#1d3a35', to: '#2aa797' },
+    { id: 'glacial-aqua', name: 'Glacial Aqua', from: '#1b1d19', via: '#26443d', to: '#7ee8d0' },
+    { id: 'evening-olive', name: 'Evening Olive', from: '#2c2f29', via: '#3a4238', to: '#1d3a35' },
 ]
+
+const EXPORT_TEMPLATES = [
+    { id: 'HavenMint', label: 'Haven Mint', bg: 'linear-gradient(135deg, #1b1d19 0%, #1d3a35 55%, #2a6b61 100%)' },
+    { id: 'DeepCanopy', label: 'Deep Canopy', bg: 'linear-gradient(135deg, #1b1d19 0%, #2c2f29 55%, #1d3a35 100%)' },
+    { id: 'TealGlow', label: 'Teal Glow', bg: 'linear-gradient(135deg, #1d3a35 0%, #2aa797 65%, #3cc4b4 100%)' },
+    { id: 'CarbonGlass', label: 'Carbon Glass', bg: 'linear-gradient(135deg, #1b1d19 0%, #2c2f29 65%, #4a4d45 100%)' },
+] as const
+
+type ExportTemplateId = (typeof EXPORT_TEMPLATES)[number]['id']
 
 const emptySubscribe = () => () => {}
 
@@ -103,6 +118,7 @@ function safeLocalStorageRemove(key: string): void {
 
 export default function ProfilePage() {
     const [supabase] = useState(() => createClient())
+    const { showToast } = useHavenShell()
     const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
     const wrappedRef = useRef<HTMLDivElement>(null)
@@ -127,6 +143,7 @@ export default function ProfilePage() {
     const [userNickname, setUserNickname] = useState('')
     const [memberSince, setMemberSince] = useState('—')
     const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState<string | null>(null)
     const [isSaving, setIsSaving] = useState(false)
     const [isEditing, setIsEditing] = useState(false)
     const [profileError, setProfileError] = useState<string | null>(null)
@@ -143,7 +160,7 @@ export default function ProfilePage() {
     const [showIdCardModal, setShowIdCardModal] = useState(false)
     const [copiedUrl, setCopiedUrl] = useState(false)
 
-    const [wrappedTemplate, setWrappedTemplate] = useState<'Wine' | 'DeepEmber' | 'GlacierTeal' | 'DarkWine'>('Wine')
+    const [wrappedTemplate, setWrappedTemplate] = useState<ExportTemplateId>('HavenMint')
     const [isExporting, setIsExporting] = useState(false)
     const [qrPngUrl, setQrPngUrl] = useState('')
 
@@ -152,111 +169,127 @@ export default function ProfilePage() {
         return userId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)
     }, [userId])
 
-    useEffect(() => {
-        async function fetchStats() {
-            try {
-                const {
-                    data: { user },
-                } = await supabase.auth.getUser()
-                if (!user) return
-
-                setUserId(user.id)
-
-                const todayStr = getLocalDateString()
-                const profile = await ensureUserProfile(supabase, user)
-                const identity = resolveProfileIdentity(profile, user)
-
-                setUserName(identity.username)
-                setUserNickname(identity.displayName)
-                setBio(identity.bio)
-                setMemberSince(identity.memberSince)
-                setEditedUsername(identity.username)
-                setEditedNickname(identity.displayName)
-                setEditedBio(identity.bio)
-
-                const [suppRes, schedRes, bioRes, allLogsRes] = await Promise.all([
-                    supabase
-                        .from('supplements')
-                        .select('id', { count: 'exact', head: true })
-                        .eq('user_id', user.id),
-                    supabase
-                        .from('schedules')
-                        .select('id', { count: 'exact', head: true })
-                        .eq('user_id', user.id)
-                        .eq('is_active', true),
-                    supabase
-                        .from('biomarkers')
-                        .select('name')
-                        .eq('user_id', user.id),
-                    supabase.from('logs').select('log_date, status').eq('user_id', user.id),
-                ])
-
-                const allLogs = Array.isArray(allLogsRes.data)
-                    ? (allLogsRes.data as Array<{ log_date: string; status: string }>)
-                    : []
-                const takenLogs = allLogs.filter((l) => l.status === 'taken')
-                const takenDates = takenLogs.map((l) => l.log_date).filter(Boolean)
-                const uniqueDaysCount = new Set(takenDates).size
-                const takenCount = takenLogs.length
-
-                const activeSchedulesCount = schedRes.count || 0
-                const adherencePct = computeWindowAdherencePct(
-                    takenLogs,
-                    activeSchedulesCount,
-                    7,
-                    todayStr
-                )
-
-                const bioRows = Array.isArray(bioRes.data)
-                    ? (bioRes.data as Array<{ name?: string | null }>)
-                    : []
-                const biomarkerCount = bioRows.length
-                const trackedMarkersCount = new Set(
-                    bioRows
-                        .map((r) => (typeof r.name === 'string' ? r.name.toLowerCase().trim() : ''))
-                        .filter(Boolean)
-                ).size
-
-                const levelSummary = computeLevelFromXp(profile?.xp ?? 0)
-                const computedStreak = computeCurrentStreak(takenDates, todayStr)
-
-                setStats({
-                    totalLogsTaken: takenCount,
-                    currentStreak: computedStreak,
-                    supplementCount: suppRes.count || 0,
-                    biomarkerCount,
-                    trackedMarkersCount,
-                    daysActive: uniqueDaysCount,
-                    xp: levelSummary.xp,
-                    level: levelSummary.level,
-                    adherencePct,
-                })
-
-                void syncUserStatsToProfileAndLeaderboard(supabase, user.id, {
-                    xp: levelSummary.xp,
-                    streak: computedStreak,
-                    displayName: identity.displayName,
-                })
-
-                const localTheme = safeLocalStorageGet('suppsync-cover-theme')
-                if (localTheme) {
-                    const match = COVER_THEMES.find((t) => t.id === localTheme)
-                    if (match) setActiveTheme(match)
-                } else {
-                    const seed = user.id.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
-                    setActiveTheme(COVER_THEMES[seed % COVER_THEMES.length])
-                }
-
-                const customCover = safeLocalStorageGet('suppsync-custom-cover')
-                if (customCover) setCustomCoverUrl(customCover)
-            } catch (err) {
-                console.error('Failed to load profile stats:', err)
-            } finally {
-                setIsLoading(false)
+    const fetchStats = useCallback(async () => {
+        setIsLoading(true)
+        setLoadError(null)
+        try {
+            const {
+                data: { user },
+                error: authErr,
+            } = await supabase.auth.getUser()
+            if (authErr) throw authErr
+            if (!user) {
+                setLoadError('Sign in to view your profile and consistency milestones.')
+                return
             }
+
+            setUserId(user.id)
+
+            const todayStr = getLocalDateString()
+            const profile = await ensureUserProfile(supabase, user)
+            const identity = resolveProfileIdentity(profile, user)
+
+            setUserName(identity.username)
+            setUserNickname(identity.displayName)
+            setBio(identity.bio)
+            setMemberSince(identity.memberSince)
+            setEditedUsername(identity.username)
+            setEditedNickname(identity.displayName)
+            setEditedBio(identity.bio)
+
+            const [suppRes, schedRes, bioRes, allLogsRes] = await Promise.all([
+                supabase
+                    .from('supplements')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('user_id', user.id),
+                supabase
+                    .from('schedules')
+                    .select('created_at, is_active')
+                    .eq('user_id', user.id)
+                    .eq('is_active', true),
+                supabase.from('biomarkers').select('name').eq('user_id', user.id),
+                supabase.from('logs').select('log_date, status').eq('user_id', user.id),
+            ])
+
+            if (suppRes.error || schedRes.error || bioRes.error || allLogsRes.error) {
+                throw new Error('Could not load all profile activity records.')
+            }
+
+            const allLogs = Array.isArray(allLogsRes.data)
+                ? (allLogsRes.data as Array<{ log_date: string; status: string }>)
+                : []
+            const takenLogs = allLogs.filter((l) => l.status === 'taken')
+            const takenDates = takenLogs.map((l) => l.log_date).filter(Boolean)
+            const uniqueDaysCount = new Set(takenDates).size
+            const takenCount = takenLogs.length
+
+            const activeSchedules = Array.isArray(schedRes.data)
+                ? (schedRes.data as ScheduleAdherenceInput[])
+                : []
+            const adherencePct = computeWindowAdherencePct(
+                takenLogs,
+                activeSchedules,
+                7,
+                todayStr
+            )
+
+            const bioRows = Array.isArray(bioRes.data)
+                ? (bioRes.data as Array<{ name?: string | null }>)
+                : []
+            const biomarkerCount = bioRows.length
+            const trackedMarkersCount = new Set(
+                bioRows
+                    .map((r) => (typeof r.name === 'string' ? r.name.toLowerCase().trim() : ''))
+                    .filter(Boolean)
+            ).size
+
+            const levelSummary = computeLevelFromXp(profile?.xp ?? 0)
+            const computedStreak = computeCurrentStreak(takenDates, todayStr)
+
+            setStats({
+                totalLogsTaken: takenCount,
+                currentStreak: computedStreak,
+                supplementCount: suppRes.count || 0,
+                biomarkerCount,
+                trackedMarkersCount,
+                daysActive: uniqueDaysCount,
+                xp: levelSummary.xp,
+                level: levelSummary.level,
+                adherencePct,
+            })
+
+            void syncUserStatsToProfileAndLeaderboard(supabase, user.id, {
+                xp: levelSummary.xp,
+                streak: computedStreak,
+                displayName: identity.displayName,
+            })
+
+            const localTheme = safeLocalStorageGet('suppsync-cover-theme')
+            if (localTheme) {
+                const match = COVER_THEMES.find((t) => t.id === localTheme)
+                if (match) setActiveTheme(match)
+            } else {
+                const seed = user.id.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
+                setActiveTheme(COVER_THEMES[seed % COVER_THEMES.length])
+            }
+
+            const customCover = safeLocalStorageGet('suppsync-custom-cover')
+            if (customCover) setCustomCoverUrl(customCover)
+        } catch (err) {
+            console.error('Failed to load profile stats:', err)
+            setLoadError(
+                err instanceof Error
+                    ? `${err.message} Check your connection and try again.`
+                    : 'Unable to load your profile right now. Try refreshing.'
+            )
+        } finally {
+            setIsLoading(false)
         }
-        fetchStats()
     }, [supabase])
+
+    useEffect(() => {
+        void fetchStats()
+    }, [fetchStats])
 
     useEffect(() => {
         if (!isMounted || !userId || !userName) return
@@ -266,7 +299,7 @@ export default function ProfilePage() {
             errorCorrectionLevel: 'H',
             margin: 2,
             width: 512,
-            color: { dark: '#2D4B3A', light: '#FCF9F2' },
+            color: { dark: '#1d3a35', light: '#ffffff' },
         })
             .then((url) => setQrPngUrl(url))
             .catch(() => {})
@@ -338,35 +371,31 @@ export default function ProfilePage() {
         [stats]
     )
 
-    const journeyMilestones = useMemo(
+    const journeyCheckpoints = useMemo(
         () => [
             {
                 id: 'joined',
                 title: 'Account Created',
                 detail: `Joined SuppSync${memberSince !== '—' ? ` · ${memberSince}` : ''}`,
                 completed: true,
-                dotClass: 'bg-[#2D4B3A]',
             },
             {
                 id: 'first-dose',
                 title: 'First Dose Logged',
                 detail: 'Started supplement tracking',
                 completed: stats.totalLogsTaken >= 1,
-                dotClass: stats.totalLogsTaken >= 1 ? 'bg-[#445642]' : 'bg-[#D5DFCE]',
             },
             {
                 id: 'first-lab',
                 title: 'First Lab Entry',
                 detail: 'Recorded bloodwork in Labs',
                 completed: stats.biomarkerCount >= 1,
-                dotClass: stats.biomarkerCount >= 1 ? 'bg-[#C79672]' : 'bg-[#D5DFCE]',
             },
             {
                 id: 'hundred-doses',
                 title: '100 Logged Doses',
                 detail: 'Long-term tracking milestone',
                 completed: stats.totalLogsTaken >= 100,
-                dotClass: stats.totalLogsTaken >= 100 ? 'bg-[#9A3422]' : 'bg-[#D5DFCE]',
             },
         ],
         [memberSince, stats.totalLogsTaken, stats.biomarkerCount]
@@ -379,9 +408,15 @@ export default function ProfilePage() {
         setIsSaving(true)
         setProfileError(null)
         try {
-            const nextUsername = editedUsername.trim() || userName || 'member'
-            const nextNickname = editedNickname.trim() || 'SuppSync Member'
+            const nextUsername = editedUsername.trim() || userName
+            const nextNickname = editedNickname.trim() || userNickname || nextUsername || 'Account'
             const nextBio = editedBio.trim()
+
+            if (!nextUsername) {
+                setProfileError('Please enter a username before saving.')
+                setIsSaving(false)
+                return
+            }
 
             const { error } = await supabase.from('profiles').upsert({
                 id: userId,
@@ -399,6 +434,7 @@ export default function ProfilePage() {
             setUserNickname(nextNickname)
             setBio(nextBio)
             setIsEditing(false)
+            showToast('Profile saved')
             void syncUserStatsToProfileAndLeaderboard(supabase, userId, {
                 xp: stats.xp,
                 streak: stats.currentStreak,
@@ -406,7 +442,7 @@ export default function ProfilePage() {
             })
         } catch (e) {
             console.error('Failed to update profile settings:', e)
-            setProfileError('Could not save profile changes.')
+            setProfileError('Could not save profile changes. Please try again.')
         } finally {
             setIsSaving(false)
         }
@@ -426,8 +462,10 @@ export default function ProfilePage() {
                 return
             }
             setCustomCoverUrl(dataUrl)
+            showToast('Cover image updated')
         }
         reader.readAsDataURL(file)
+        e.target.value = ''
     }
 
     const handleCycleCover = () => {
@@ -437,6 +475,7 @@ export default function ProfilePage() {
         const nextTheme = COVER_THEMES[(idx + 1) % COVER_THEMES.length]
         setActiveTheme(nextTheme)
         safeLocalStorageSet('suppsync-cover-theme', nextTheme.id)
+        showToast(`Theme switched to ${nextTheme.name}`)
     }
 
     const handleResetCover = () => {
@@ -445,6 +484,7 @@ export default function ProfilePage() {
         const seededTheme = COVER_THEMES[userSeed % COVER_THEMES.length]
         setActiveTheme(seededTheme)
         safeLocalStorageSet('suppsync-cover-theme', seededTheme.id)
+        showToast('Cover theme reset')
     }
 
     const exportWrappedImage = async () => {
@@ -458,11 +498,13 @@ export default function ProfilePage() {
                 style: { transform: 'scale(1)', left: '0', top: '0' },
             })
             const link = document.createElement('a')
-            link.download = `SuppSync-Summary-${userName || 'member'}.png`
+            link.download = `SuppSync-Summary-${userName || 'profile'}.png`
             link.href = dataUrl
             link.click()
+            showToast('Summary card downloaded')
         } catch (error) {
             console.error('Export failure:', error)
+            showToast('Could not export summary card')
         } finally {
             setIsExporting(false)
         }
@@ -475,11 +517,13 @@ export default function ProfilePage() {
         try {
             const dataUrl = await toPng(node, { pixelRatio: 2, cacheBust: true })
             const link = document.createElement('a')
-            link.download = `SuppSync-Card-${userName || 'member'}.png`
+            link.download = `SuppSync-Card-${userName || 'profile'}.png`
             link.href = dataUrl
             link.click()
+            showToast('Member card downloaded')
         } catch (error) {
             console.error('Export ID failure:', error)
+            showToast('Could not export member card')
         } finally {
             setIsExporting(false)
         }
@@ -491,424 +535,508 @@ export default function ProfilePage() {
             if (navigator?.clipboard?.writeText) {
                 await navigator.clipboard.writeText(publicUrl)
                 setCopiedUrl(true)
+                showToast('Public profile URL copied')
                 setTimeout(() => setCopiedUrl(false), 2000)
             }
         } catch {
-            // ignore clipboard failure
+            showToast('Could not copy URL')
         }
     }
 
     if (isLoading) {
         return (
-            <div className="w-full h-96 flex items-center justify-center">
-                <div className="w-8 h-8 border-t-2 border-b-2 border-[#2D4B3A] rounded-full animate-spin" />
-            </div>
+            <Window strong>
+                <PageContainer>
+                    <LoadingSkeleton rows={4} />
+                </PageContainer>
+            </Window>
+        )
+    }
+
+    if (loadError) {
+        return (
+            <Window strong>
+                <PageContainer>
+                    <ErrorState
+                        title="Could not load profile"
+                        message={loadError}
+                        onRetry={() => void fetchStats()}
+                    />
+                </PageContainer>
+            </Window>
         )
     }
 
     const publicUrl =
         isMounted && userName ? `${window.location.origin}/u/${encodeURIComponent(userName)}` : ''
-
-    const safeInitial = (userName || userNickname || '?').charAt(0).toUpperCase()
+    const safeInitial = (userNickname || userName || 'A').charAt(0).toUpperCase()
+    const selectedExportTemplate =
+        EXPORT_TEMPLATES.find((t) => t.id === wrappedTemplate) ?? EXPORT_TEMPLATES[0]
+    const biomarkerSublabel = `${stats.trackedMarkersCount} tracked ${
+        stats.trackedMarkersCount === 1 ? 'marker' : 'markers'
+    } · ${stats.biomarkerCount} ${stats.biomarkerCount === 1 ? 'entry' : 'entries'}`
 
     return (
-        <PageContainer className="px-0 sm:px-0 lg:px-0 space-y-8 pb-24 relative">
-            <PageHeader
-                title="Profile"
-                subtitle="Your identity, consistency milestones, progress photos, and shareable summary."
-                badges={
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-xl bg-[#EFE2D6] border border-[#2D4B3A]/16 text-[#2D4B3A]">
-                        <Calendar className="w-3.5 h-3.5 text-[#4A5D4D]" />
-                        <span>Member since {memberSince}</span>
-                    </span>
-                }
-            />
+        <Window strong>
+            <PageContainer className="space-y-8 relative">
+                <PageHeader
+                    title="Profile"
+                    subtitle="Your identity, consistency milestones, progress photos, and shareable summary."
+                    badges={
+                        <span className="hv-chip text-white/95 border border-white/16">
+                            <Calendar className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                            <span>Member since {memberSince}</span>
+                        </span>
+                    }
+                />
 
-            {profileError && (
-                <div className="p-3 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-[#7D2A1B] text-xs font-medium">
-                    {profileError}
-                </div>
-            )}
-
-            {/* Hero Cover & Readable Identity Card */}
-            <SectionCard padding="none" className="overflow-hidden rounded-3xl shadow-[var(--shadow-elevated)]">
-                <div
-                    style={{
-                        background: `linear-gradient(to right, ${activeTheme.from}, ${activeTheme.via}, ${activeTheme.to})`,
-                    }}
-                    className="w-full h-44 sm:h-48 relative overflow-hidden"
-                >
-                    {customCoverUrl && (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src={customCoverUrl} alt="Profile cover" className="absolute inset-0 w-full h-full object-cover" />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1A2E23]/45 via-transparent to-transparent pointer-events-none" />
-
-                    <div className="absolute top-4 right-4 flex items-center space-x-2 bg-[#1A2E23]/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[#F6F1E5]/20 z-30 text-xs font-medium text-[#F6F1E5]">
-                        <button
-                            type="button"
-                            onClick={handleCycleCover}
-                            className="hover:text-[#E4EBE0] flex items-center space-x-1 cursor-pointer"
-                        >
-                            <RefreshCw className="w-3 h-3" />
-                            <span>Theme</span>
-                        </button>
-                        <div className="w-[1px] h-3 bg-[#F6F1E5]/25" />
-                        <button
-                            type="button"
-                            onClick={() => coverUploadRef.current?.click()}
-                            className="hover:text-[#E4EBE0] flex items-center space-x-1 cursor-pointer"
-                        >
-                            <Camera className="w-3 h-3" />
-                            <span>Upload</span>
-                        </button>
-                        <div className="w-[1px] h-3 bg-[#F6F1E5]/25" />
-                        <button type="button" onClick={handleResetCover} className="hover:text-[#E4EBE0] cursor-pointer">
-                            Reset
-                        </button>
+                {profileError && (
+                    <div
+                        role="alert"
+                        className="rounded-[22px] border border-[#ffd0ca]/35 bg-[#e56b5e]/16 px-4 py-3 text-xs font-medium text-[#ffd0ca]"
+                    >
+                        {profileError}
                     </div>
+                )}
 
-                    <input
-                        type="file"
-                        ref={coverUploadRef}
-                        onChange={handleCoverFile}
-                        accept="image/*"
-                        className="hidden"
-                    />
-                </div>
-
-                {/* Profile Identity on #FCF9F2 (Avatar overlapping cover only) */}
-                <div className="px-6 sm:px-8 pb-6 pt-3 bg-[#FCF9F2] relative flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
-                    <div className="flex flex-col md:flex-row items-center md:items-end space-y-4 md:space-y-0 md:space-x-6">
-                        <div className="relative -mt-12 w-24 h-24 rounded-full bg-[#FCF9F2] flex items-center justify-center p-1.5 border border-[#2D4B3A]/20 shadow-xl shrink-0 z-20">
-                            <div className="w-full h-full rounded-full bg-[#2D4B3A] flex items-center justify-center text-3xl font-bold text-[#F6F1E5]">
-                                {safeInitial}
-                            </div>
-                        </div>
-
-                        <div className="text-center md:text-left space-y-1.5 relative z-20">
-                            <div className="flex flex-col md:flex-row items-center md:items-center md:space-x-3">
-                                <h2 className="text-2xl font-bold text-[#2D4B3A] tracking-tight">{userNickname}</h2>
-                                <span className="text-xs text-[#4A5D4D] font-medium">@{userName || 'member'}</span>
-                            </div>
-
-                            <p className="text-xs text-[#4A5D4D] max-w-md">{bio}</p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-4 bg-[#F6F1E5] border border-[#2D4B3A]/15 px-4 py-3 rounded-2xl relative z-20">
-                        <div className="text-center px-2">
-                            <span className="text-[11px] text-[#4A5D4D] block">Adherence</span>
-                            <span className="text-lg font-bold text-[#2D4B3A]">
-                                {stats.adherencePct !== null ? `${stats.adherencePct}%` : '—'}
-                            </span>
-                        </div>
-                        <div className="w-[1px] h-6 bg-[#2D4B3A]/15" />
-                        <div className="text-center px-2">
-                            <span className="text-[11px] text-[#4A5D4D] block">Streak</span>
-                            <span className="text-lg font-bold text-[#7D2A1B] flex items-center justify-center">
-                                <Flame className="w-3.5 h-3.5 mr-0.5" />
-                                {stats.currentStreak}d
-                            </span>
-                        </div>
-                        <div className="w-[1px] h-6 bg-[#2D4B3A]/15" />
-                        <div className="text-center px-2">
-                            <span className="text-[11px] text-[#4A5D4D] block">Level</span>
-                            <span className="text-lg font-bold text-[#445642]">{stats.level}</span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Inline Quick Actions Strip */}
-                <div className="px-6 sm:px-8 py-3.5 border-t border-[#2D4B3A]/12 bg-[#F6F1E5]/70 flex flex-wrap items-center justify-center md:justify-end gap-2.5">
-                    <button
-                        type="button"
-                        onClick={() => setShowWrappedModal(true)}
-                        className="px-3.5 py-2 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/15 hover:bg-[#E4EBE0] text-xs font-semibold text-[#2D4B3A] flex items-center space-x-1.5 cursor-pointer transition-colors"
+                {/* Hero Cover & Readable Identity Card */}
+                <SectionCard padding="none" className="overflow-hidden">
+                    <div
+                        style={{
+                            background: `linear-gradient(to right, ${activeTheme.from}, ${activeTheme.via}, ${activeTheme.to})`,
+                        }}
+                        className="w-full h-36 sm:h-44 relative overflow-hidden"
                     >
-                        <Share2 className="w-3.5 h-3.5 text-[#445642]" />
-                        <span>Summary</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setShowQrModal(true)}
-                        className="px-3.5 py-2 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/15 hover:bg-[#E4EBE0] text-xs font-semibold text-[#2D4B3A] flex items-center space-x-1.5 cursor-pointer transition-colors"
-                    >
-                        <QrCode className="w-3.5 h-3.5 text-[#2D4B3A]" />
-                        <span>QR Code</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setShowIdCardModal(true)}
-                        className="px-3.5 py-2 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/15 hover:bg-[#E4EBE0] text-xs font-semibold text-[#2D4B3A] flex items-center space-x-1.5 cursor-pointer transition-colors"
-                    >
-                        <FileText className="w-3.5 h-3.5 text-[#7D2A1B]" />
-                        <span>Member Card</span>
-                    </button>
-                    <Link
-                        href="/settings"
-                        className="px-3.5 py-2 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] text-xs font-semibold text-[#F6F1E5] flex items-center space-x-1.5 transition-colors"
-                    >
-                        <Settings className="w-3.5 h-3.5" />
-                        <span>Settings</span>
-                    </Link>
-                </div>
-            </SectionCard>
+                        {customCoverUrl && (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                                src={customCoverUrl}
+                                alt="Profile cover"
+                                className="absolute inset-0 w-full h-full object-cover"
+                            />
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#1b1d19]/60 via-transparent to-transparent pointer-events-none" />
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-                {/* Main Column */}
-                <div className="lg:col-span-2 space-y-8 min-w-0">
-                    {/* Real Performance Summary */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                        <StatTile label="Doses Logged" value={stats.totalLogsTaken} />
-                        <StatTile label="Active Days" value={stats.daysActive} tone="teal" />
-                        <StatTile label="Supplements" value={stats.supplementCount} tone="ember" />
-                        <StatTile
-                            label="Lab Entries"
-                            value={stats.biomarkerCount}
-                            sublabel={`${stats.trackedMarkersCount} ${
-                                stats.trackedMarkersCount === 1 ? 'tracked marker' : 'tracked markers'
-                            }`}
+                        <div className="absolute top-3.5 right-3.5 flex items-center gap-2 bg-[#1b1d19]/80 px-3.5 py-1.5 rounded-full border border-white/20 z-20 text-xs font-semibold text-white">
+                            <button
+                                type="button"
+                                onClick={handleCycleCover}
+                                className="hover:text-[#e3fbb0] flex items-center gap-1 cursor-pointer transition-colors"
+                            >
+                                <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                                <span>Theme</span>
+                            </button>
+                            <span className="w-px h-3 bg-white/25" aria-hidden="true" />
+                            <button
+                                type="button"
+                                onClick={() => coverUploadRef.current?.click()}
+                                className="hover:text-[#e3fbb0] flex items-center gap-1 cursor-pointer transition-colors"
+                            >
+                                <Camera className="w-3 h-3" aria-hidden="true" />
+                                <span>Upload</span>
+                            </button>
+                            <span className="w-px h-3 bg-white/25" aria-hidden="true" />
+                            <button
+                                type="button"
+                                onClick={handleResetCover}
+                                className="hover:text-[#e3fbb0] cursor-pointer transition-colors"
+                            >
+                                Reset
+                            </button>
+                        </div>
+
+                        <input
+                            type="file"
+                            ref={coverUploadRef}
+                            onChange={handleCoverFile}
+                            accept="image/*"
+                            className="hidden"
                         />
                     </div>
 
-                    {/* Unified Milestones Section (Badges + Journey Milestones) */}
-                    <SectionCard
-                        title="Milestones"
-                        subtitle="Earned badges, active progress, and key tracking checkpoints."
-                        icon={<Trophy className="w-4 h-4 text-[#7D2A1B]" />}
-                        action={
-                            <span className="text-xs text-[#4A5D4D] font-semibold">
-                                {unlockedCount}/{badges.length} Unlocked
-                            </span>
-                        }
-                    >
-                        <div className="space-y-6">
-                            {/* Badges Grid */}
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                                {badges.map((badge) => (
-                                    <div
-                                        key={badge.id}
-                                        className={cn(
-                                            'p-4 rounded-2xl border transition-colors flex flex-col justify-between min-h-[135px]',
-                                            badge.unlocked
-                                                ? 'bg-[#F6F1E5] border-[#2D4B3A]/20'
-                                                : 'bg-[#EFE2D6]/65 border-[#2D4B3A]/10'
-                                        )}
-                                    >
-                                        <div className="space-y-2">
-                                            <div className="flex items-center justify-between">
-                                                <span
-                                                    className={cn(
-                                                        'text-[10px] font-semibold px-2 py-0.5 rounded',
-                                                        badge.rarity === 'Legendary'
-                                                            ? 'text-white bg-[#9A3422]'
-                                                            : badge.rarity === 'Epic'
-                                                            ? 'text-[#1A2E23] bg-[#D5DFCE]'
-                                                            : badge.rarity === 'Rare'
-                                                            ? 'text-[#445642] bg-[#E4EBE0]'
-                                                            : 'text-[#2D4B3A] bg-[#EFE2D6]'
-                                                    )}
-                                                >
-                                                    {badge.rarity}
-                                                </span>
-                                                <Trophy
-                                                    className={cn(
-                                                        'w-3.5 h-3.5',
-                                                        badge.unlocked
-                                                            ? badge.rarity === 'Legendary'
-                                                                ? 'text-[#9A3422]'
-                                                                : 'text-[#2D4B3A]'
-                                                            : 'text-[#825130]'
-                                                    )}
-                                                />
-                                            </div>
-
-                                            <p className="text-xs font-bold text-[#2D4B3A] leading-tight">
-                                                {badge.name}
-                                            </p>
-                                            <p className="text-[11px] text-[#4A5D4D] leading-normal">
-                                                {badge.description}
-                                            </p>
-                                        </div>
-
-                                        {!badge.unlocked && (
-                                            <div className="w-full bg-[#EFE2D6] h-1.5 rounded-full overflow-hidden mt-3">
-                                                <div
-                                                    className="h-full bg-[#2D4B3A]"
-                                                    style={{
-                                                        width: `${Math.min(
-                                                            100,
-                                                            (badge.currentValue / badge.requirement) * 100
-                                                        )}%`,
-                                                    }}
-                                                />
-                                            </div>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Journey Milestones */}
-                            <div className="pt-5 border-t border-[#2D4B3A]/12 space-y-3">
-                                <h3 className="text-xs font-bold uppercase tracking-wider text-[#4A5D4D]">
-                                    Journey Checkpoints
-                                </h3>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#4A5D4D]">
-                                    {journeyMilestones.map((item) => (
-                                        <div
-                                            key={item.id}
-                                            className="p-3 rounded-xl bg-[#F6F1E5]/70 border border-[#2D4B3A]/12 flex items-start gap-3"
-                                        >
-                                            <span
-                                                className={cn(
-                                                    'w-2.5 h-2.5 rounded-full mt-1 shrink-0 border border-[#FCF9F2]',
-                                                    item.dotClass
-                                                )}
-                                            />
-                                            <div>
-                                                <span className="font-semibold text-[#2D4B3A] block">
-                                                    {item.title}
-                                                </span>
-                                                <p className="text-[11px] text-[#4A5D4D] mt-0.5">
-                                                    {item.detail}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    ))}
+                    {/* Identity sits on a solid dark-olive Haven surface (>= 4.5:1 contrast, never over cover gradient) */}
+                    <div className="px-5 sm:px-7 py-5 bg-[#2c2f29]/90 border-t border-white/14 flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
+                        <div className="flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-5">
+                            <div className="relative -mt-12 w-22 h-22 rounded-full bg-[#2c2f29] flex items-center justify-center p-1.5 border border-[#7ee8d0]/40 shadow-xl shrink-0 z-20">
+                                <div
+                                    className="w-full h-full rounded-full flex items-center justify-center text-3xl font-bold text-[#1d3a35]"
+                                    style={{ background: 'var(--hv-grad)' }}
+                                >
+                                    {safeInitial}
                                 </div>
                             </div>
-                        </div>
-                    </SectionCard>
 
-                    {/* Export Summary Card */}
-                    <SectionCard>
-                        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-                            <div className="space-y-1.5 text-center md:text-left">
-                                <h3 className="text-lg font-bold text-[#2D4B3A]">Shareable Summary Card</h3>
-                                <p className="text-xs text-[#4A5D4D] max-w-sm">
-                                    Export a 9:16 summary image showing your current streak, logged doses, and supplement count.
+                            <div className="text-center md:text-left space-y-1">
+                                <div className="flex flex-col md:flex-row items-center md:items-baseline gap-1 md:gap-2.5">
+                                    <h2 className="text-2xl font-bold text-white tracking-tight">
+                                        {userNickname}
+                                    </h2>
+                                    {userName ? (
+                                        <span className="text-xs font-semibold text-[#7ee8d0]">
+                                            @{userName}
+                                        </span>
+                                    ) : null}
+                                </div>
+                                <p className="text-xs text-white/82 max-w-md leading-relaxed">
+                                    {bio}
                                 </p>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => setShowWrappedModal(true)}
-                                className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] px-5 py-2.5 rounded-xl text-xs font-semibold flex items-center space-x-2 cursor-pointer shrink-0"
-                            >
-                                <span>Create Summary Card</span>
-                                <Share2 className="w-3.5 h-3.5" />
-                            </button>
                         </div>
-                    </SectionCard>
-                </div>
 
-                {/* Right Column */}
-                <div className="space-y-6 min-w-0">
-                    {/* Edit Profile */}
-                    <SectionCard
-                        title="Profile Details"
-                        action={
-                            !isEditing ? (
-                                <button
+                        <div className="flex items-center gap-4 bg-white/[0.075] border border-white/14 px-4 py-3 rounded-[22px] shrink-0">
+                            <div className="text-center px-2">
+                                <span className="text-[11px] text-white/80 block">7d Adherence</span>
+                                <span className="text-lg font-bold text-white tabular-nums">
+                                    {stats.adherencePct !== null ? `${stats.adherencePct}%` : '—'}
+                                </span>
+                            </div>
+                            <div className="w-px h-7 bg-white/16" aria-hidden="true" />
+                            <div className="text-center px-2">
+                                <span className="text-[11px] text-white/80 block">Streak</span>
+                                <span className="text-lg font-bold text-[#e3fbb0] flex items-center justify-center gap-1 tabular-nums">
+                                    <Flame className="w-3.5 h-3.5" aria-hidden="true" />
+                                    {stats.currentStreak}d
+                                </span>
+                            </div>
+                            <div className="w-px h-7 bg-white/16" aria-hidden="true" />
+                            <div className="text-center px-2">
+                                <span className="text-[11px] text-white/80 block">Level</span>
+                                <span className="text-lg font-bold text-[#7ee8d0] tabular-nums">
+                                    {stats.level}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Inline Quick Actions Strip */}
+                    <div className="px-5 sm:px-7 py-3.5 border-t border-white/14 bg-white/[0.04] flex flex-wrap items-center justify-center md:justify-end gap-2.5">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowWrappedModal(true)}
+                        >
+                            <Share2 className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                            <span>Summary</span>
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowQrModal(true)}
+                        >
+                            <QrCode className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                            <span>QR Code</span>
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowIdCardModal(true)}
+                        >
+                            <FileText className="w-3.5 h-3.5 text-[#e3fbb0]" aria-hidden="true" />
+                            <span>Member Card</span>
+                        </Button>
+                        <Button asChild size="sm">
+                            <Link href="/settings">
+                                <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Settings</span>
+                            </Link>
+                        </Button>
+                    </div>
+                </SectionCard>
+
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                    {/* Main Column */}
+                    <div className="lg:col-span-2 space-y-6 min-w-0">
+                        {/* Real Performance Summary */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <StatTile label="Doses Logged" value={stats.totalLogsTaken} />
+                            <StatTile label="Active Days" value={stats.daysActive} tone="teal" />
+                            <StatTile label="Supplements" value={stats.supplementCount} tone="ember" />
+                            <StatTile
+                                label="Lab Entries"
+                                value={stats.biomarkerCount}
+                                sublabel={biomarkerSublabel}
+                            />
+                        </div>
+
+                        {/* Single Unified Milestones Section */}
+                        <SectionCard
+                            title="Milestones"
+                            subtitle="Earned badges, active progress, and key tracking checkpoints."
+                            icon={<Trophy className="w-4 h-4" />}
+                            action={
+                                <span className="hv-chip text-white/95 border border-white/14">
+                                    {unlockedCount}/{badges.length} Unlocked
+                                </span>
+                            }
+                        >
+                            <div className="space-y-6">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                                    {badges.map((badge) => {
+                                        const pct = Math.min(
+                                            100,
+                                            Math.round((badge.currentValue / badge.requirement) * 100)
+                                        )
+                                        return (
+                                            <div
+                                                key={badge.id}
+                                                className={cn(
+                                                    'p-4 rounded-[22px] border flex flex-col justify-between min-h-[135px]',
+                                                    badge.unlocked
+                                                        ? 'bg-white/[0.11] border-[#7ee8d0]/35'
+                                                        : 'bg-white/[0.04] border-white/12'
+                                                )}
+                                            >
+                                                <div className="space-y-2">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span
+                                                            className={cn(
+                                                                'text-[11px] font-semibold px-2.5 py-0.5 rounded-full',
+                                                                badge.unlocked
+                                                                    ? 'bg-[#e3fbb0] text-[#1d3a35]'
+                                                                    : 'bg-white/10 text-white/80'
+                                                            )}
+                                                        >
+                                                            {badge.rarity}
+                                                        </span>
+                                                        <span className="text-[11px] font-medium text-white/80">
+                                                            {badge.unlocked ? 'Unlocked' : `${pct}%`}
+                                                        </span>
+                                                    </div>
+
+                                                    <p className="text-sm font-semibold text-white leading-tight">
+                                                        {badge.name}
+                                                    </p>
+                                                    <p className="text-xs text-white/80 leading-normal">
+                                                        {badge.description}
+                                                    </p>
+                                                </div>
+
+                                                {!badge.unlocked && (
+                                                    <div className="w-full bg-white/12 h-1.5 rounded-full overflow-hidden mt-3">
+                                                        <div
+                                                            className="h-full rounded-full"
+                                                            style={{
+                                                                width: `${pct}%`,
+                                                                background: 'var(--hv-grad)',
+                                                            }}
+                                                        />
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+
+                                <div className="pt-5 border-t border-white/14 space-y-3">
+                                    <h3 className="text-sm font-semibold text-white">
+                                        Journey Checkpoints
+                                    </h3>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                        {journeyCheckpoints.map((item) => (
+                                            <div
+                                                key={item.id}
+                                                className="p-3.5 rounded-[20px] bg-white/[0.05] border border-white/12 flex items-start gap-3"
+                                            >
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={cn(
+                                                        'w-5 h-5 rounded-full mt-0.5 shrink-0 flex items-center justify-center border',
+                                                        item.completed
+                                                            ? 'bg-[#3cc4b4] border-[#7ee8d0] text-[#1d3a35]'
+                                                            : 'bg-white/10 border-white/24 text-white/60'
+                                                    )}
+                                                >
+                                                    {item.completed ? (
+                                                        <Check className="w-3 h-3 stroke-[3px]" />
+                                                    ) : null}
+                                                </span>
+                                                <div className="min-w-0">
+                                                    <span className="font-semibold text-white block">
+                                                        {item.title}
+                                                    </span>
+                                                    <p className="text-xs text-white/80 mt-0.5">
+                                                        {item.detail}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </SectionCard>
+
+                        {/* Export Summary Card */}
+                        <SectionCard>
+                            <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+                                <div className="space-y-1.5 text-center md:text-left">
+                                    <h3 className="text-[17.5px] font-semibold text-white">
+                                        Shareable Summary Card
+                                    </h3>
+                                    <p className="text-xs text-white/82 max-w-sm leading-relaxed">
+                                        Export a 9:16 Haven Glass summary image showing your current streak, logged doses, and supplement count.
+                                    </p>
+                                </div>
+                                <Button
                                     type="button"
-                                    onClick={() => setIsEditing(true)}
-                                    className="text-xs font-semibold text-[#445642] hover:underline flex items-center cursor-pointer"
+                                    variant="mint"
+                                    onClick={() => setShowWrappedModal(true)}
+                                    className="shrink-0"
                                 >
-                                    <Edit3 className="w-3.5 h-3.5 mr-1" /> Edit
-                                </button>
-                            ) : (
-                                <div className="flex space-x-3">
-                                    <button
-                                        type="button"
-                                        onClick={handleSaveProfile}
-                                        disabled={isSaving}
-                                        className="text-xs font-semibold text-[#445642] hover:underline flex items-center cursor-pointer"
-                                    >
-                                        <Save className="w-3 h-3 mr-1" /> {isSaving ? 'Saving...' : 'Save'}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setIsEditing(false)
-                                            setEditedUsername(userName)
-                                            setEditedNickname(userNickname)
-                                            setEditedBio(bio)
-                                        }}
-                                        className="text-xs font-semibold text-[#7D2A1B] hover:underline cursor-pointer"
-                                    >
-                                        Cancel
-                                    </button>
-                                </div>
-                            )
-                        }
-                    >
-                        {isEditing ? (
-                            <div className="space-y-3">
-                                <div>
-                                    <label className="text-[11px] text-[#4A5D4D] font-medium block mb-1">
-                                        Display Name
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={editedNickname}
-                                        onChange={(e) => setEditedNickname(e.target.value)}
-                                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-lg px-3 py-2 text-xs text-[#2D4B3A] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="text-[11px] text-[#4A5D4D] font-medium block mb-1">
-                                        Username
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={editedUsername}
-                                        onChange={(e) => setEditedUsername(e.target.value)}
-                                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-lg px-3 py-2 text-xs text-[#2D4B3A] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="text-[11px] text-[#4A5D4D] font-medium block mb-1">Bio</label>
-                                    <textarea
-                                        value={editedBio}
-                                        onChange={(e) => setEditedBio(e.target.value)}
-                                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-lg p-3 text-xs text-[#2D4B3A] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40 min-h-[60px]"
-                                    />
-                                </div>
+                                    <span>Create summary card</span>
+                                    <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                                </Button>
                             </div>
-                        ) : (
-                            <div className="text-xs text-[#4A5D4D] space-y-2">
-                                <div>
-                                    Name: <strong className="text-[#2D4B3A]">{userNickname}</strong>
-                                </div>
-                                <div>
-                                    Username: <strong className="text-[#2D4B3A]">@{userName || 'member'}</strong>
-                                </div>
-                                <div>
-                                    Bio: <strong className="text-[#2D4B3A]">{bio}</strong>
-                                </div>
-                            </div>
-                        )}
-                    </SectionCard>
+                        </SectionCard>
+                    </div>
 
-                    <SectionCard>
-                        <ProgressPhotos />
-                    </SectionCard>
+                    {/* Right Column */}
+                    <div className="space-y-6 min-w-0">
+                        {/* Edit Profile */}
+                        <SectionCard
+                            title="Profile Details"
+                            action={
+                                !isEditing ? (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setIsEditing(true)}
+                                    >
+                                        <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                                        <span>Edit</span>
+                                    </Button>
+                                ) : (
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="mint"
+                                            onClick={handleSaveProfile}
+                                            disabled={isSaving}
+                                        >
+                                            <Save className="w-3.5 h-3.5" aria-hidden="true" />
+                                            <span>{isSaving ? 'Saving...' : 'Save profile'}</span>
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => {
+                                                setIsEditing(false)
+                                                setProfileError(null)
+                                                setEditedUsername(userName)
+                                                setEditedNickname(userNickname)
+                                                setEditedBio(bio)
+                                            }}
+                                        >
+                                            Cancel
+                                        </Button>
+                                    </div>
+                                )
+                            }
+                        >
+                            {isEditing ? (
+                                <div className="space-y-3.5">
+                                    <div className="space-y-1.5">
+                                        <label
+                                            htmlFor="profile-display-name"
+                                            className="text-xs text-white/82 font-medium block"
+                                        >
+                                            Display Name
+                                        </label>
+                                        <Input
+                                            id="profile-display-name"
+                                            type="text"
+                                            value={editedNickname}
+                                            onChange={(e) => setEditedNickname(e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label
+                                            htmlFor="profile-username"
+                                            className="text-xs text-white/82 font-medium block"
+                                        >
+                                            Username
+                                        </label>
+                                        <Input
+                                            id="profile-username"
+                                            type="text"
+                                            value={editedUsername}
+                                            onChange={(e) => setEditedUsername(e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <label
+                                            htmlFor="profile-bio"
+                                            className="text-xs text-white/82 font-medium block"
+                                        >
+                                            Bio
+                                        </label>
+                                        <textarea
+                                            id="profile-bio"
+                                            value={editedBio}
+                                            onChange={(e) => setEditedBio(e.target.value)}
+                                            className="w-full rounded-[22px] border border-white/28 bg-white/10 p-3.5 text-sm text-white placeholder:text-white/65 focus:outline-none focus-visible:border-[#e3fbb0] focus-visible:ring-[3px] focus-visible:ring-[#e3fbb0]/40 min-h-[76px]"
+                                        />
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="text-xs text-white/82 space-y-2.5">
+                                    <div>
+                                        <span className="text-white/70">Name:</span>{' '}
+                                        <strong className="text-white font-semibold">{userNickname}</strong>
+                                    </div>
+                                    <div>
+                                        <span className="text-white/70">Username:</span>{' '}
+                                        <strong className="text-[#7ee8d0] font-semibold">
+                                            {userName ? `@${userName}` : 'Not set'}
+                                        </strong>
+                                    </div>
+                                    <div>
+                                        <span className="text-white/70">Bio:</span>{' '}
+                                        <strong className="text-white font-medium">{bio}</strong>
+                                    </div>
+                                </div>
+                            )}
+                        </SectionCard>
+
+                        <SectionCard>
+                            <ProgressPhotos />
+                        </SectionCard>
+                    </div>
                 </div>
-            </div>
+            </PageContainer>
 
             {isMounted &&
                 createPortal(
                     <>
                         {/* Summary Story Export Modal */}
                         {showWrappedModal && (
-                            <div className="fixed inset-0 bg-[#1A2E23]/75 backdrop-blur-md flex items-center justify-center p-4 z-[9999] overflow-y-auto">
-                                <div className="bg-[#FCF9F2] border border-[#2D4B3A]/20 rounded-3xl p-6 max-w-4xl w-full flex flex-col md:flex-row gap-6 relative shadow-2xl">
+                            <div
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label="Shareable summary card preview"
+                                className="fixed inset-0 bg-[#1b1d19]/72 flex items-center justify-center p-4 z-[9999] overflow-y-auto"
+                            >
+                                <div className="hv-glass hv-strong rounded-[28px] p-6 max-w-4xl w-full flex flex-col md:flex-row gap-6 relative text-white">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowWrappedModal(false)}
+                                        aria-label="Close summary card preview"
+                                        className="absolute top-4 right-4 rounded-full p-1.5 text-white/80 hover:bg-white/14 hover:text-white cursor-pointer"
+                                    >
+                                        <X className="w-4 h-4" />
+                                    </button>
+
                                     <div className="flex-grow flex flex-col items-center">
-                                        <h3 className="text-xs font-semibold text-[#4A5D4D] mb-4">
-                                            Story Preview (1080x1920)
+                                        <h3 className="text-xs font-semibold text-white/82 mb-4">
+                                            Story Preview (1080×1920)
                                         </h3>
 
-                                        <div className="border border-[#2D4B3A]/20 rounded-2xl overflow-hidden shadow-2xl relative w-[270px] h-[480px] bg-[#2D4B3A]">
+                                        <div className="border border-white/20 rounded-2xl overflow-hidden shadow-2xl relative w-[270px] h-[480px] bg-[#1b1d19]">
                                             <div
                                                 ref={wrappedRef}
                                                 style={{
@@ -916,134 +1044,142 @@ export default function ProfilePage() {
                                                     height: '1920px',
                                                     transform: 'scale(0.25)',
                                                     transformOrigin: 'top left',
+                                                    background: selectedExportTemplate.bg,
                                                 }}
-                                                className={cn(
-                                                    'bg-gradient-to-br p-16 flex flex-col justify-between absolute left-0 top-0',
-                                                    wrappedTemplate === 'Wine'
-                                                        ? 'from-[#2D4B3A] via-[#20372A] to-[#1A2E23]'
-                                                        : wrappedTemplate === 'DeepEmber'
-                                                        ? 'from-[#7D2A1B] via-[#2D4B3A] to-[#1A2E23]'
-                                                        : wrappedTemplate === 'GlacierTeal'
-                                                        ? 'from-[#445642] via-[#20372A] to-[#1A2E23]'
-                                                        : 'from-[#1A2E23] via-[#20372A] to-[#2D4B3A]'
-                                                )}
+                                                className="p-16 flex flex-col justify-between absolute left-0 top-0 text-white"
                                             >
                                                 <div className="space-y-12">
                                                     <div className="flex justify-between items-start">
                                                         <div className="flex items-center space-x-4">
-                                                            <Activity className="w-8 h-8 text-[#E4EBE0]" />
-                                                            <span className="text-xl font-bold text-[#F6F1E5] uppercase tracking-widest">
+                                                            <Activity className="w-10 h-10 text-[#7ee8d0]" />
+                                                            <span className="text-2xl font-bold text-white tracking-tight">
                                                                 SuppSync Summary
                                                             </span>
                                                         </div>
                                                     </div>
 
                                                     <div className="flex items-center space-x-6">
-                                                        <div className="w-24 h-24 rounded-full bg-[#1A2E23] p-1 border-2 border-[#D5DFCE]">
-                                                            <div className="w-full h-full rounded-full flex items-center justify-center text-3xl font-bold text-[#F6F1E5]">
+                                                        <div
+                                                            className="w-24 h-24 rounded-full p-1 border-2 border-[#7ee8d0]"
+                                                            style={{ background: '#2c2f29' }}
+                                                        >
+                                                            <div
+                                                                className="w-full h-full rounded-full flex items-center justify-center text-3xl font-bold text-[#1d3a35]"
+                                                                style={{ background: 'linear-gradient(135deg, #e3fbb0 0%, #8ef0d6 45%, #3cc4b4 100%)' }}
+                                                            >
                                                                 {safeInitial}
                                                             </div>
                                                         </div>
                                                         <div className="space-y-1">
-                                                            <h4 className="text-3xl font-bold text-[#F6F1E5]">{userNickname}</h4>
-                                                            <p className="text-sm font-medium text-[#E4EBE0]">
-                                                                @{userName || 'member'}
-                                                            </p>
+                                                            <h4 className="text-4xl font-bold text-white">
+                                                                {userNickname}
+                                                            </h4>
+                                                            {userName ? (
+                                                                <p className="text-xl font-medium text-[#7ee8d0]">
+                                                                    @{userName}
+                                                                </p>
+                                                            ) : null}
                                                         </div>
                                                     </div>
                                                 </div>
 
                                                 <div className="space-y-8">
-                                                    <div className="grid grid-cols-2 gap-8 pt-8 border-t border-[#F6F1E5]/20">
+                                                    <div className="grid grid-cols-2 gap-8 pt-8 border-t border-white/20">
                                                         <div>
-                                                            <span className="text-xs text-[#E4EBE0] uppercase block">
-                                                                Adherence
+                                                            <span className="text-lg text-white/80 block">
+                                                                7-Day Adherence
                                                             </span>
-                                                            <span className="text-3xl font-bold text-[#F6F1E5]">
+                                                            <span className="text-5xl font-bold text-white tabular-nums">
                                                                 {stats.adherencePct !== null
                                                                     ? `${stats.adherencePct}%`
                                                                     : '—'}
                                                             </span>
                                                         </div>
                                                         <div>
-                                                            <span className="text-xs text-[#E4EBE0] uppercase block">
+                                                            <span className="text-lg text-white/80 block">
                                                                 Streak
                                                             </span>
-                                                            <span className="text-3xl font-bold text-[#E4EBE0]">
+                                                            <span className="text-5xl font-bold text-[#e3fbb0] tabular-nums">
                                                                 {stats.currentStreak} Days
                                                             </span>
                                                         </div>
                                                         <div>
-                                                            <span className="text-xs text-[#E4EBE0] uppercase block">
+                                                            <span className="text-lg text-white/80 block">
                                                                 Supplements
                                                             </span>
-                                                            <span className="text-3xl font-bold text-[#F6F1E5]">
+                                                            <span className="text-5xl font-bold text-white tabular-nums">
                                                                 {stats.supplementCount}
                                                             </span>
                                                         </div>
                                                         <div>
-                                                            <span className="text-xs text-[#E4EBE0] uppercase block">
+                                                            <span className="text-lg text-white/80 block">
                                                                 Doses Logged
                                                             </span>
-                                                            <span className="text-3xl font-bold text-[#E4EBE0]">
+                                                            <span className="text-5xl font-bold text-[#7ee8d0] tabular-nums">
                                                                 {stats.totalLogsTaken}
                                                             </span>
                                                         </div>
                                                     </div>
                                                 </div>
 
-                                                <div className="pt-8 flex justify-between items-center border-t border-[#F6F1E5]/20">
-                                                    <span className="text-xs text-[#F6F1E5]">SuppSync</span>
-                                                    <span className="text-xs text-[#F6F1E5]">@{userName || 'member'}</span>
+                                                <div className="pt-8 flex justify-between items-center border-t border-white/20">
+                                                    <span className="text-lg text-white/90">SuppSync</span>
+                                                    <span className="text-lg text-[#7ee8d0]">
+                                                        {userName ? `@${userName}` : `Level ${stats.level}`}
+                                                    </span>
                                                 </div>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="w-full md:w-[300px] flex flex-col justify-between space-y-6">
+                                    <div className="w-full md:w-[300px] flex flex-col justify-between space-y-6 pt-4 md:pt-0">
                                         <div className="space-y-4">
-                                            <h3 className="text-sm font-bold text-[#2D4B3A]">Export Settings</h3>
+                                            <h3 className="text-base font-semibold text-white">
+                                                Export Settings
+                                            </h3>
                                             <div className="space-y-2">
-                                                <label className="text-xs text-[#4A5D4D] font-medium block">Theme</label>
+                                                <label
+                                                    htmlFor="export-theme-select"
+                                                    className="text-xs text-white/82 font-medium block"
+                                                >
+                                                    Theme
+                                                </label>
                                                 <select
+                                                    id="export-theme-select"
                                                     value={wrappedTemplate}
                                                     onChange={(e) =>
-                                                        setWrappedTemplate(
-                                                            e.target.value as
-                                                                | 'Wine'
-                                                                | 'DeepEmber'
-                                                                | 'GlacierTeal'
-                                                                | 'DarkWine'
-                                                        )
+                                                        setWrappedTemplate(e.target.value as ExportTemplateId)
                                                     }
-                                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-lg px-3 py-2 text-xs text-[#2D4B3A] [color-scheme:light] focus:outline-none"
+                                                    className="h-10 w-full rounded-[40px] border border-white/28 bg-white/10 px-4 text-sm text-white [color-scheme:dark] focus:outline-none focus-visible:border-[#e3fbb0]"
                                                 >
-                                                    {(['Wine', 'DeepEmber', 'GlacierTeal', 'DarkWine'] as const).map((t) => (
-                                                        <option key={t} value={t}>
-                                                            {t}
+                                                    {EXPORT_TEMPLATES.map((t) => (
+                                                        <option key={t.id} value={t.id} className="bg-[#2c2f29] text-white">
+                                                            {t.label}
                                                         </option>
                                                     ))}
                                                 </select>
                                             </div>
                                         </div>
 
-                                        <div className="space-y-3 pt-6 border-t border-[#2D4B3A]/12">
-                                            <button
+                                        <div className="space-y-3 pt-6 border-t border-white/14">
+                                            <Button
                                                 type="button"
+                                                variant="mint"
                                                 disabled={isExporting}
                                                 onClick={exportWrappedImage}
-                                                className="w-full h-11 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold text-xs rounded-xl flex items-center justify-center space-x-2 cursor-pointer"
+                                                className="w-full h-11"
                                             >
-                                                <Download className="w-4 h-4" />
+                                                <Download className="w-4 h-4" aria-hidden="true" />
                                                 <span>{isExporting ? 'Generating...' : 'Download PNG'}</span>
-                                            </button>
-                                            <button
+                                            </Button>
+                                            <Button
                                                 type="button"
+                                                variant="outline"
                                                 onClick={() => setShowWrappedModal(false)}
-                                                className="w-full h-11 border border-[#2D4B3A]/25 hover:bg-[#EFE2D6] text-[#2D4B3A] font-medium text-xs rounded-xl cursor-pointer"
+                                                className="w-full h-11"
                                             >
                                                 Close
-                                            </button>
+                                            </Button>
                                         </div>
                                     </div>
                                 </div>
@@ -1052,146 +1188,179 @@ export default function ProfilePage() {
 
                         {/* QR Profile Modal */}
                         {showQrModal && (
-                            <div className="fixed inset-0 bg-[#1A2E23]/75 backdrop-blur-md flex items-center justify-center p-4 z-[9999]">
-                                <div className="bg-[#FCF9F2] border border-[#2D4B3A]/20 rounded-3xl p-6 max-w-sm w-full space-y-6 text-center shadow-2xl">
+                            <div
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label="Public profile QR code"
+                                className="fixed inset-0 bg-[#1b1d19]/72 flex items-center justify-center p-4 z-[9999]"
+                            >
+                                <div className="hv-glass hv-strong rounded-[28px] p-6 max-w-sm w-full space-y-6 text-center text-white">
                                     <div className="space-y-4">
-                                        <h3 className="text-xs font-semibold text-[#4A5D4D] uppercase tracking-wider">
+                                        <h3 className="text-sm font-semibold text-white/82">
                                             Public Profile QR
                                         </h3>
 
-                                        <div className="bg-white p-3 rounded-2xl w-48 h-48 mx-auto flex items-center justify-center shadow-md border border-[#2D4B3A]/15 relative">
-                                            {qrPngUrl && (
+                                        <div className="bg-white p-3 rounded-[22px] w-48 h-48 mx-auto flex items-center justify-center shadow-md border border-white/25">
+                                            {qrPngUrl ? (
                                                 /* eslint-disable-next-line @next/next/no-img-element */
                                                 <img src={qrPngUrl} alt="Profile QR Code" className="w-full h-full" />
+                                            ) : (
+                                                <span className="text-xs text-[#1b1d19]">Generating QR...</span>
                                             )}
                                         </div>
 
                                         <div className="space-y-1">
-                                            <h4 className="text-sm font-bold text-[#2D4B3A]">{userNickname}</h4>
-                                            <span className="text-xs text-[#445642] font-medium">
-                                                @{userName || 'member'}
-                                            </span>
+                                            <h4 className="text-base font-bold text-white">{userNickname}</h4>
+                                            {userName ? (
+                                                <span className="text-xs text-[#7ee8d0] font-semibold">
+                                                    @{userName}
+                                                </span>
+                                            ) : null}
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-2 text-xs font-medium">
-                                        <a
-                                            href={qrPngUrl || '#'}
-                                            download={`SuppSync-QR-${userName || 'member'}.png`}
-                                            className="h-10 border border-[#2D4B3A]/25 hover:bg-[#EFE2D6] text-[#2D4B3A] rounded-xl flex items-center justify-center space-x-2"
-                                        >
-                                            <Download className="w-3.5 h-3.5" />
-                                            <span>Download</span>
-                                        </a>
-                                        <button
+                                    <div className="grid grid-cols-2 gap-2.5">
+                                        <Button asChild variant="outline" size="sm" className="h-10">
+                                            <a
+                                                href={qrPngUrl || '#'}
+                                                download={`SuppSync-QR-${userName || 'profile'}.png`}
+                                            >
+                                                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                                                <span>Download</span>
+                                            </a>
+                                        </Button>
+                                        <Button
                                             type="button"
+                                            variant="mint"
+                                            size="sm"
                                             onClick={handleCopyPublicUrl}
-                                            className="h-10 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] rounded-xl flex items-center justify-center space-x-2 cursor-pointer"
+                                            className="h-10"
                                         >
-                                            <Copy className="w-3.5 h-3.5" />
+                                            <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                                             <span>{copiedUrl ? 'Copied' : 'Copy URL'}</span>
-                                        </button>
+                                        </Button>
                                     </div>
 
-                                    <button
+                                    <Button
                                         type="button"
+                                        variant="outline"
                                         onClick={() => setShowQrModal(false)}
-                                        className="w-full h-10 border border-[#2D4B3A]/25 hover:bg-[#EFE2D6] text-[#2D4B3A] text-xs font-medium rounded-xl cursor-pointer"
+                                        className="w-full h-10"
                                     >
                                         Close
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         )}
 
                         {/* Member Card Modal */}
                         {showIdCardModal && (
-                            <div className="fixed inset-0 bg-[#1A2E23]/75 backdrop-blur-md flex items-center justify-center p-4 z-[9999]">
-                                <div className="bg-[#FCF9F2] border border-[#2D4B3A]/20 rounded-3xl p-6 max-w-sm w-full space-y-6 text-center shadow-2xl">
+                            <div
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label="Shareable member card"
+                                className="fixed inset-0 bg-[#1b1d19]/72 flex items-center justify-center p-4 z-[9999]"
+                            >
+                                <div className="hv-glass hv-strong rounded-[28px] p-6 max-w-sm w-full space-y-6 text-center text-white">
                                     <div
                                         ref={idCardRef}
-                                        className="w-[300px] sm:w-[320px] h-[440px] sm:h-[460px] bg-gradient-to-b from-[#2D4B3A] via-[#20372A] to-[#1A2E23] border border-[#D5DFCE]/25 rounded-3xl p-6 flex flex-col justify-between text-left relative overflow-hidden shadow-2xl mx-auto"
+                                        style={{
+                                            background: 'linear-gradient(160deg, #1b1d19 0%, #2c2f29 45%, #1d3a35 100%)',
+                                        }}
+                                        className="w-[300px] sm:w-[320px] h-[440px] sm:h-[460px] border border-white/22 rounded-[28px] p-6 flex flex-col justify-between text-left relative overflow-hidden shadow-2xl mx-auto text-white"
                                     >
                                         <div className="space-y-4">
-                                            <div className="flex items-center space-x-2 border-b border-[#F6F1E5]/15 pb-3">
-                                                <Activity className="w-5 h-5 text-[#E4EBE0]" />
+                                            <div className="flex items-center space-x-2.5 border-b border-white/14 pb-3">
+                                                <Activity className="w-5 h-5 text-[#7ee8d0]" />
                                                 <div>
-                                                    <span className="text-[11px] font-semibold text-[#D5DFCE] block">
+                                                    <span className="text-[11px] font-semibold text-white/80 block">
                                                         SuppSync
                                                     </span>
-                                                    <span className="text-xs font-bold text-[#F6F1E5]">Member Card</span>
+                                                    <span className="text-xs font-bold text-white">Member Card</span>
                                                 </div>
                                             </div>
 
                                             <div className="flex items-center space-x-4">
-                                                <div className="w-14 h-14 rounded-full bg-[#1A2E23] border border-[#D5DFCE]/30 flex items-center justify-center text-xl font-bold text-[#F6F1E5] shrink-0">
+                                                <div
+                                                    className="w-14 h-14 rounded-full border border-[#7ee8d0]/40 flex items-center justify-center text-xl font-bold text-[#1d3a35] shrink-0"
+                                                    style={{ background: 'linear-gradient(135deg, #e3fbb0 0%, #8ef0d6 45%, #3cc4b4 100%)' }}
+                                                >
                                                     {safeInitial}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <span className="text-xs text-[#E4EBE0] block truncate">
-                                                        @{userName || 'member'}
-                                                    </span>
-                                                    <h4 className="text-base font-bold text-[#F6F1E5] leading-none mt-1 truncate">
+                                                    {userName ? (
+                                                        <span className="text-xs text-[#7ee8d0] block truncate">
+                                                            @{userName}
+                                                        </span>
+                                                    ) : null}
+                                                    <h4 className="text-base font-bold text-white leading-none mt-1 truncate">
                                                         {userNickname}
                                                     </h4>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <div className="space-y-2.5 pt-4 border-t border-[#F6F1E5]/15 text-xs">
-                                            <div className="flex justify-between border-b border-[#F6F1E5]/10 pb-1">
-                                                <span className="text-[#D5DFCE]">Level</span>
-                                                <span className="text-[#F6F1E5] font-semibold">Level {stats.level}</span>
+                                        <div className="space-y-2.5 pt-4 border-t border-white/14 text-xs">
+                                            <div className="flex justify-between border-b border-white/10 pb-1">
+                                                <span className="text-white/80">Level</span>
+                                                <span className="text-[#7ee8d0] font-semibold">
+                                                    Level {stats.level}
+                                                </span>
                                             </div>
-                                            <div className="flex justify-between border-b border-[#F6F1E5]/10 pb-1">
-                                                <span className="text-[#D5DFCE]">Adherence</span>
-                                                <span className="text-[#F6F1E5] font-semibold">
+                                            <div className="flex justify-between border-b border-white/10 pb-1">
+                                                <span className="text-white/80">7-Day Adherence</span>
+                                                <span className="text-white font-semibold tabular-nums">
                                                     {stats.adherencePct !== null ? `${stats.adherencePct}%` : '—'}
                                                 </span>
                                             </div>
-                                            <div className="flex justify-between border-b border-[#F6F1E5]/10 pb-1">
-                                                <span className="text-[#D5DFCE]">Streak</span>
-                                                <span className="text-[#E4EBE0] font-semibold">
+                                            <div className="flex justify-between border-b border-white/10 pb-1">
+                                                <span className="text-white/80">Streak</span>
+                                                <span className="text-[#e3fbb0] font-semibold tabular-nums">
                                                     {stats.currentStreak} Days
                                                 </span>
                                             </div>
-                                            <div className="flex justify-between border-b border-[#F6F1E5]/10 pb-1">
-                                                <span className="text-[#D5DFCE]">Lab Entries</span>
-                                                <span className="text-[#F6F1E5] font-semibold">
+                                            <div className="flex justify-between border-b border-white/10 pb-1">
+                                                <span className="text-white/80">Lab Entries</span>
+                                                <span className="text-white font-semibold tabular-nums">
                                                     {stats.biomarkerCount} ({stats.trackedMarkersCount} markers)
                                                 </span>
                                             </div>
                                         </div>
 
-                                        <div className="flex justify-between items-end border-t border-[#F6F1E5]/15 pt-4">
-                                            <span className="text-[11px] text-[#D5DFCE]">suppsync</span>
+                                        <div className="flex justify-between items-end border-t border-white/14 pt-4">
+                                            <span className="text-[11px] text-white/80">
+                                                Member since {memberSince}
+                                            </span>
                                             {qrPngUrl && (
                                                 /* eslint-disable-next-line @next/next/no-img-element */
                                                 <img
                                                     src={qrPngUrl}
                                                     alt="Member QR Code"
-                                                    className="w-12 h-12 bg-[#FCF9F2] p-0.5 rounded"
+                                                    className="w-12 h-12 bg-white p-0.5 rounded-lg"
                                                 />
                                             )}
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
-                                        <button
+                                    <div className="grid grid-cols-2 gap-2.5">
+                                        <Button
                                             type="button"
+                                            variant="outline"
                                             onClick={() => setShowIdCardModal(false)}
-                                            className="h-10 border border-[#2D4B3A]/25 hover:bg-[#EFE2D6] text-[#2D4B3A] rounded-xl cursor-pointer"
+                                            className="h-10"
                                         >
                                             Close
-                                        </button>
-                                        <button
+                                        </Button>
+                                        <Button
                                             type="button"
+                                            variant="mint"
+                                            disabled={isExporting}
                                             onClick={exportIdCard}
-                                            className="h-10 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] rounded-xl flex items-center justify-center space-x-1.5 cursor-pointer"
+                                            className="h-10"
                                         >
-                                            <Download className="w-3.5 h-3.5" />
-                                            <span>Download</span>
-                                        </button>
+                                            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                                            <span>{isExporting ? 'Saving...' : 'Download'}</span>
+                                        </Button>
                                     </div>
                                 </div>
                             </div>
@@ -1199,6 +1368,6 @@ export default function ProfilePage() {
                     </>,
                     document.body
                 )}
-        </PageContainer>
+        </Window>
     )
 }

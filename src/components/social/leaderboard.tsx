@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/utils/supabase/client'
-import { Trophy, Medal, Flame, Zap, Loader2 } from 'lucide-react'
+import { Trophy, Medal, Flame, Zap } from 'lucide-react'
 import { motion } from 'framer-motion'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
 import { cn } from '@/lib/utils'
 import {
     computeCurrentStreak,
@@ -32,9 +33,11 @@ export function Leaderboard() {
     const [supabase] = useState(() => createClient())
     const [entries, setEntries] = useState<LeaderEntry[]>([])
     const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState<string | null>(null)
     const [myId, setMyId] = useState<string | null>(null)
 
     const load = useCallback(async () => {
+        setLoadError(null)
         try {
             const {
                 data: { user },
@@ -92,14 +95,25 @@ export function Leaderboard() {
                     : profilesQuery.eq('is_public', true),
             ])
 
+            if (cacheRes.error && profilesRes.error) {
+                setLoadError('Unable to load leaderboard standings.')
+                return
+            }
+
             const merged = new Map<string, LeaderEntry>()
 
             if (Array.isArray(cacheRes.data)) {
                 for (const row of cacheRes.data as LeaderEntry[]) {
                     if (!row?.user_id) continue
+                    const cachedName =
+                        typeof row.display_name === 'string' &&
+                        row.display_name.trim() &&
+                        !/^suppsync\s+member$/i.test(row.display_name.trim())
+                            ? row.display_name.trim()
+                            : null
                     merged.set(row.user_id, {
                         user_id: row.user_id,
-                        display_name: row.display_name || null,
+                        display_name: cachedName,
                         xp: Math.max(0, Math.floor(Number(row.xp) || 0)),
                         streak: Math.max(0, Math.floor(Number(row.streak) || 0)),
                     })
@@ -117,12 +131,12 @@ export function Leaderboard() {
                         (typeof p.display_name === 'string' && p.display_name.trim()) ||
                         (typeof p.username === 'string' && p.username.trim()) ||
                         existing?.display_name ||
-                        'SuppSync Member'
+                        'Account'
 
                     merged.set(p.id, {
                         user_id: p.id,
                         display_name: resolvedName,
-                        xp: Math.max(existing?.xp ?? 0, profileXp),
+                        xp: p.id === user?.id ? Math.max(existing?.xp ?? 0, myXp, profileXp) : Math.max(existing?.xp ?? 0, profileXp),
                         streak:
                             p.id === user?.id
                                 ? myStreak
@@ -134,7 +148,7 @@ export function Leaderboard() {
             if (user && !merged.has(user.id)) {
                 merged.set(user.id, {
                     user_id: user.id,
-                    display_name: myDisplayName || 'SuppSync Member',
+                    display_name: myDisplayName || 'Account',
                     xp: myXp,
                     streak: myStreak,
                 })
@@ -151,6 +165,7 @@ export function Leaderboard() {
             setEntries(sorted)
         } catch (err) {
             console.error('Failed to load leaderboard:', err)
+            setLoadError('Failed to load leaderboard.')
         } finally {
             setIsLoading(false)
         }
@@ -161,18 +176,20 @@ export function Leaderboard() {
     }, [load])
 
     if (isLoading) {
-        return (
-            <div className="flex justify-center py-12">
-                <Loader2 className="w-6 h-6 animate-spin text-[#2D4B3A]" />
-            </div>
-        )
+        return <LoadingSkeleton rows={2} />
+    }
+
+    if (loadError) {
+        return <ErrorState message={loadError} onRetry={load} />
     }
 
     if (entries.length === 0) {
         return (
             <div className="text-center py-12">
-                <Trophy className="w-10 h-10 text-[#4A5D4D] mx-auto mb-3" />
-                <p className="text-sm text-[#4A5D4D]">Leaderboard is empty. Start logging to earn XP.</p>
+                <Trophy className="w-10 h-10 text-[#7ee8d0] mx-auto mb-3" aria-hidden="true" />
+                <p className="text-sm text-white/80">
+                    Leaderboard is empty. Start logging to earn XP.
+                </p>
             </div>
         )
     }
@@ -188,34 +205,34 @@ export function Leaderboard() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center space-x-2 pb-2 border-b border-[#2D4B3A]/12">
-                <Trophy className="w-4 h-4 text-[#7D2A1B]" />
-                <h3 className="text-sm font-semibold text-[#2D4B3A]">Leaderboard</h3>
+            <div className="flex items-center space-x-2 pb-3 border-b border-white/14">
+                <Trophy className="w-4 h-4 text-[#e3fbb0]" aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-white">Leaderboard</h3>
             </div>
 
             <div className="grid grid-cols-3 gap-2 pt-4 items-end justify-center min-h-[150px] px-1">
                 {podiumData.map((user) => {
                     const isFirst = user.rank === 1
                     const isSecond = user.rank === 2
-                    const safeName = user.display_name || 'Member'
+                    const safeName = (user.display_name && user.display_name.trim()) || 'Account'
 
                     return (
                         <motion.div
                             key={user.user_id}
                             className="flex flex-col items-center justify-end h-full relative"
-                            initial={{ opacity: 0, y: 20 }}
+                            initial={{ opacity: 0, y: 16 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.25, delay: user.rank * 0.05 }}
                         >
                             <div className="relative mb-2">
                                 <div
                                     className={cn(
-                                        'w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shadow-md border-2',
+                                        'w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold border-2',
                                         isFirst
-                                            ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#C79672] scale-110'
+                                            ? 'bg-[image:var(--hv-grad)] text-[#1d3a35] border-[#e3fbb0] scale-110'
                                             : isSecond
-                                            ? 'bg-[#E4EBE0] text-[#2D4B3A] border-[#445642]'
-                                            : 'bg-[#D5DFCE] text-[#1A2E23] border-[#825130]'
+                                            ? 'bg-white text-[#1b1d19] border-[#7ee8d0]'
+                                            : 'bg-white/14 text-white border-white/30'
                                     )}
                                 >
                                     {safeName.charAt(0).toUpperCase() || '?'}
@@ -224,38 +241,43 @@ export function Leaderboard() {
                                     className={cn(
                                         'absolute -top-2 -right-1 flex items-center justify-center w-5 h-5 rounded-full text-[10px] font-bold border',
                                         isFirst
-                                            ? 'bg-[#9A3422] border-[#7D2A1B] text-white'
+                                            ? 'bg-[#e3fbb0] border-[#1d3a35] text-[#1d3a35]'
                                             : isSecond
-                                            ? 'bg-[#F6F1E5] border-[#2D4B3A]/30 text-[#2D4B3A]'
-                                            : 'bg-[#2D4B3A] border-[#20372A] text-[#F6F1E5]'
+                                            ? 'bg-[#7ee8d0] border-[#1d3a35] text-[#1d3a35]'
+                                            : 'bg-white/20 border-white/30 text-white'
                                     )}
                                 >
                                     {user.rank}
                                 </span>
                             </div>
 
-                            <p className="text-[11px] font-semibold text-[#2D4B3A] text-center max-w-[72px] truncate leading-none mb-1">
+                            <p className="text-[11px] font-semibold text-white text-center max-w-[90px] truncate leading-none mb-1">
                                 {safeName}
                             </p>
-                            <p className="text-[10px] text-[#4A5D4D] mb-2">
+                            <p className="text-[10.5px] text-white/80 mb-2 tabular-nums">
                                 {user.xp ?? 0} XP &bull; Lv.{computeLevelFromXp(user.xp ?? 0).level}
                             </p>
 
                             <div
                                 className={cn(
-                                    'w-full rounded-t-xl border-t border-x flex flex-col justify-end items-center pb-2',
+                                    'w-full rounded-t-2xl border-t border-x flex flex-col justify-end items-center pb-2',
                                     isFirst
-                                        ? 'h-16 bg-[#D5DFCE]/50 border-[#2D4B3A]/25'
+                                        ? 'h-16 bg-[#3cc4b4]/25 border-[#7ee8d0]/40'
                                         : isSecond
-                                        ? 'h-12 bg-[#E4EBE0] border-[#445642]/25'
-                                        : 'h-9 bg-[#EFE2D6] border-[#2D4B3A]/15'
+                                        ? 'h-12 bg-white/12 border-white/22'
+                                        : 'h-9 bg-white/[0.06] border-white/14'
                                 )}
                             >
                                 <Medal
                                     className={cn(
                                         'w-3.5 h-3.5',
-                                        isFirst ? 'text-[#7D2A1B]' : isSecond ? 'text-[#445642]' : 'text-[#2D4B3A]'
+                                        isFirst
+                                            ? 'text-[#e3fbb0]'
+                                            : isSecond
+                                            ? 'text-[#7ee8d0]'
+                                            : 'text-white/80'
                                     )}
+                                    aria-hidden="true"
                                 />
                             </div>
                         </motion.div>
@@ -266,37 +288,43 @@ export function Leaderboard() {
             <div className="space-y-2 mt-4">
                 {remaining.map((entry, idx) => {
                     const isMe = entry.user_id === myId
-                    const safeName = entry.display_name || 'Member'
+                    const safeName = (entry.display_name && entry.display_name.trim()) || 'Account'
                     return (
                         <div
                             key={entry.user_id}
                             className={cn(
-                                'flex items-center justify-between p-3 rounded-xl border transition-colors',
+                                'flex items-center justify-between p-3 rounded-2xl border transition-colors',
                                 isMe
-                                    ? 'bg-[#E4EBE0] border-[#445642]/30'
-                                    : 'bg-[#F6F1E5] border-[#2D4B3A]/12 hover:border-[#2D4B3A]/25'
+                                    ? 'bg-[#3cc4b4]/16 border-[#7ee8d0]/35'
+                                    : 'bg-white/[0.06] border-white/14 hover:border-white/28'
                             )}
                         >
                             <div className="flex items-center space-x-3 min-w-0">
-                                <span className="text-xs text-[#4A5D4D] font-semibold w-5 text-center shrink-0">
+                                <span className="text-xs text-white/75 font-semibold w-5 text-center shrink-0 tabular-nums">
                                     #{idx + 4}
                                 </span>
-                                <div className="w-7 h-7 rounded-full bg-[#2D4B3A] flex items-center justify-center text-xs font-bold text-[#F6F1E5] shrink-0">
+                                <div className="w-7 h-7 rounded-full bg-white/14 flex items-center justify-center text-xs font-bold text-white shrink-0">
                                     {safeName.charAt(0).toUpperCase() || '?'}
                                 </div>
-                                <p className="text-xs font-semibold text-[#2D4B3A] truncate">
+                                <p className="text-xs font-semibold text-white truncate">
                                     {safeName}
-                                    {isMe && <span className="text-[#445642] text-[10px] ml-1.5">(You)</span>}
+                                    {isMe && (
+                                        <span className="text-[#e3fbb0] text-[10px] ml-1.5">(You)</span>
+                                    )}
                                 </p>
                             </div>
                             <div className="flex items-center space-x-2.5 shrink-0">
                                 <div className="flex items-center space-x-1">
-                                    <Flame className="w-3 h-3 text-[#7D2A1B]" />
-                                    <span className="text-[11px] text-[#4A5D4D]">{entry.streak ?? 0}</span>
+                                    <Flame className="w-3 h-3 text-[#e3fbb0]" aria-hidden="true" />
+                                    <span className="text-[11px] text-white/82 tabular-nums">
+                                        {entry.streak ?? 0}
+                                    </span>
                                 </div>
-                                <div className="flex items-center space-x-1 bg-[#EFE2D6] border border-[#2D4B3A]/15 px-2 py-0.5 rounded-lg">
-                                    <Zap className="w-3 h-3 text-[#2D4B3A]" />
-                                    <span className="text-[10px] font-semibold text-[#2D4B3A]">{entry.xp ?? 0}</span>
+                                <div className="flex items-center space-x-1 bg-white/10 border border-white/16 px-2 py-0.5 rounded-full">
+                                    <Zap className="w-3 h-3 text-[#7ee8d0]" aria-hidden="true" />
+                                    <span className="text-[10.5px] font-semibold text-white tabular-nums">
+                                        {entry.xp ?? 0}
+                                    </span>
                                 </div>
                             </div>
                         </div>

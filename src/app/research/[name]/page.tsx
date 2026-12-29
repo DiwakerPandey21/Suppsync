@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useParams } from 'next/navigation'
-import { BookOpen, Loader2, ArrowLeft, Beaker, AlertCircle, Clock, FlaskConical } from 'lucide-react'
+import { BookOpen, Loader2, ArrowLeft, Beaker, AlertCircle, Clock, FlaskConical, ShieldAlert } from 'lucide-react'
 import Link from 'next/link'
+import { Card, Window } from '@/components/haven/haven-controls'
 
 type ResearchData = {
     overview: string
@@ -94,112 +95,146 @@ Respond with ONLY a JSON object (no markdown, no backticks):
 
     if (isLoading) {
         return (
-            <div className="flex min-h-screen items-center justify-center flex-col">
-                <Loader2 className="w-8 h-8 animate-spin text-[#2D4B3A] mb-3" />
-                <p className="text-sm text-[#4A5D4D]">Loading reference for {name}...</p>
-            </div>
+            <Window strong>
+                <div className="flex min-h-[45vh] items-center justify-center flex-col gap-3 py-10 text-white">
+                    <Loader2 className="w-8 h-8 animate-spin text-[#7ee8d0]" aria-hidden="true" />
+                    <p className="text-sm text-white/82">Loading reference for {name}...</p>
+                </div>
+            </Window>
         )
     }
 
     if (!data) {
         return (
-            <div className="flex min-h-screen flex-col pt-8 pb-32 max-w-2xl mx-auto w-full">
-                <Link
-                    href="/library"
-                    className="text-[#4A5D4D] text-sm flex items-center mb-6 hover:text-[#2D4B3A] font-medium w-fit"
-                >
-                    <ArrowLeft className="w-4 h-4 mr-1" /> Back to Library
-                </Link>
-                <div className="p-6 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/15 space-y-3 shadow-[0_6px_24px_rgba(45, 75, 58,0.06)]">
-                    <h1 className="text-xl font-bold text-[#2D4B3A]">{name}</h1>
-                    <p className="text-sm text-[#4A5D4D]">
-                        {errorMsg || 'Research summary is unavailable right now.'}
-                    </p>
-                    <div className="pt-2">
-                        <Link
-                            href="/login"
-                            className="inline-block px-4 py-2 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold"
-                        >
-                            Sign In
-                        </Link>
-                    </div>
+            <Window strong>
+                <div className="max-w-2xl mx-auto px-1 sm:px-3 py-6 space-y-5 text-white">
+                    <Link
+                        href="/library"
+                        className="text-white/80 text-sm inline-flex items-center gap-1.5 hover:text-[#e3fbb0] font-medium transition-colors"
+                    >
+                        <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                        <span>Back to Library</span>
+                    </Link>
+
+                    <Card className="p-6 space-y-4">
+                        <h1 className="text-xl font-bold text-white">{name}</h1>
+                        <p className="text-sm text-white/82">
+                            {errorMsg || 'Research summary is unavailable right now.'}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                            <Link
+                                href="/login"
+                                className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-white hover:bg-[#e3fbb0] text-[#1b1d19] text-xs font-semibold transition-colors"
+                            >
+                                Sign in
+                            </Link>
+                            <Link
+                                href="/disclaimer"
+                                className="text-xs font-medium text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2"
+                            >
+                                Medical disclaimer
+                            </Link>
+                        </div>
+                    </Card>
                 </div>
-            </div>
+            </Window>
         )
     }
 
     return (
-        <div className="flex min-h-screen flex-col pt-8 pb-32 max-w-2xl mx-auto w-full">
-            <Link
-                href="/library"
-                className="text-[#4A5D4D] text-sm flex items-center mb-4 hover:text-[#2D4B3A] font-medium w-fit"
-            >
-                <ArrowLeft className="w-4 h-4 mr-1" /> Back to Library
-            </Link>
+        <Window strong>
+            <div className="max-w-2xl mx-auto px-1 sm:px-3 py-6 space-y-4 text-white">
+                <Link
+                    href="/library"
+                    className="text-white/80 text-sm inline-flex items-center gap-1.5 hover:text-[#e3fbb0] font-medium transition-colors"
+                >
+                    <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                    <span>Back to Library</span>
+                </Link>
 
-            <div className="flex items-center space-x-2.5 mb-1">
-                <div className="w-9 h-9 rounded-xl bg-[#E4EBE0] border border-[#445642]/25 flex items-center justify-center shrink-0">
-                    <BookOpen className="w-4 h-4 text-[#445642]" />
+                <div className="flex items-center gap-3 pt-1">
+                    <div className="w-10 h-10 rounded-full bg-white/10 border border-white/16 flex items-center justify-center shrink-0">
+                        <BookOpen className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
+                    </div>
+                    <div>
+                        <h1 className="text-2xl font-bold text-white tracking-tight">{name}</h1>
+                        <p className="text-xs text-white/80">
+                            Reference summary (educational only) ·{' '}
+                            <Link href="/disclaimer" className="text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2">
+                                Medical disclaimer
+                            </Link>
+                        </p>
+                    </div>
                 </div>
-                <h1 className="text-2xl font-bold text-[#2D4B3A] tracking-tight">{name}</h1>
-            </div>
-            <p className="text-xs text-[#4A5D4D] mb-6">Reference Summary (educational only)</p>
 
-            <div className="bg-[#FCF9F2] border border-[#2D4B3A]/15 rounded-2xl p-5 mb-4 shadow-[0_4px_16px_rgba(45, 75, 58,0.05)]">
-                <p className="text-sm text-[#2D4B3A] leading-relaxed">{data.overview}</p>
-            </div>
+                <Card index={0} className="space-y-3 border-[#e3fbb0]/25 bg-white/[0.09]">
+                    <div className="flex items-start gap-2.5 text-xs text-white/85">
+                        <ShieldAlert className="w-4 h-4 text-[#e3fbb0] shrink-0 mt-0.5" aria-hidden="true" />
+                        <p className="leading-relaxed">
+                            AI-generated summaries are for informational tracking only and are not medical advice. Consult a doctor or pharmacist for dosing, medications, conditions, or pregnancy.{' '}
+                            <Link href="/disclaimer" className="font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2">
+                                Read full disclaimer
+                            </Link>
+                        </p>
+                    </div>
+                </Card>
 
-            <div className="bg-[#E4EBE0]/70 border border-[#445642]/25 rounded-2xl p-5 mb-4">
-                <h2 className="text-sm font-semibold text-[#445642] flex items-center mb-3">
-                    <Beaker className="w-4 h-4 mr-2" /> Potential Benefits
-                </h2>
-                <ul className="space-y-2">
-                    {data.benefits.map((b, i) => (
-                        <li key={i} className="text-xs text-[#2D4B3A] flex items-start">
-                            <span className="text-[#445642] mr-2 mt-0.5 font-bold">&bull;</span> {b}
-                        </li>
-                    ))}
-                </ul>
-            </div>
+                <Card index={1}>
+                    <p className="text-sm text-white/90 leading-relaxed">{data.overview}</p>
+                </Card>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-                <div className="bg-[#FCF9F2] border border-[#2D4B3A]/15 rounded-2xl p-4">
-                    <h2 className="text-xs font-semibold text-[#2D4B3A] flex items-center mb-2">
-                        <FlaskConical className="w-3.5 h-3.5 mr-1.5 text-[#445642]" /> Dosage
+                <Card index={2}>
+                    <h2 className="text-sm font-semibold text-[#7ee8d0] flex items-center mb-3">
+                        <Beaker className="w-4 h-4 mr-2" aria-hidden="true" /> Potential Benefits
                     </h2>
-                    <p className="text-xs text-[#4A5D4D] leading-relaxed">{data.dosage}</p>
+                    <ul className="space-y-2">
+                        {data.benefits.map((b, i) => (
+                            <li key={i} className="text-xs text-white/85 flex items-start">
+                                <span className="text-[#7ee8d0] mr-2 mt-0.5 font-bold">&bull;</span> {b}
+                            </li>
+                        ))}
+                    </ul>
+                </Card>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Card index={3}>
+                        <h2 className="text-xs font-semibold text-white flex items-center mb-2">
+                            <FlaskConical className="w-3.5 h-3.5 mr-1.5 text-[#7ee8d0]" aria-hidden="true" /> Dosage
+                        </h2>
+                        <p className="text-xs text-white/82 leading-relaxed">{data.dosage}</p>
+                    </Card>
+                    <Card index={4}>
+                        <h2 className="text-xs font-semibold text-white flex items-center mb-2">
+                            <Clock className="w-3.5 h-3.5 mr-1.5 text-[#e3fbb0]" aria-hidden="true" /> Timing
+                        </h2>
+                        <p className="text-xs text-white/82 leading-relaxed">{data.timing}</p>
+                    </Card>
                 </div>
-                <div className="bg-[#EFE2D6]/75 border border-[#2D4B3A]/15 rounded-2xl p-4">
-                    <h2 className="text-xs font-semibold text-[#2D4B3A] flex items-center mb-2">
-                        <Clock className="w-3.5 h-3.5 mr-1.5 text-[#7D2A1B]" /> Timing
+
+                <Card index={5} className="border-[#ffd0ca]/30 bg-[#e56b5e]/12">
+                    <h2 className="text-sm font-semibold text-[#ffd0ca] flex items-center mb-3">
+                        <AlertCircle className="w-4 h-4 mr-2" aria-hidden="true" /> Side Effects
                     </h2>
-                    <p className="text-xs text-[#2D4B3A] leading-relaxed">{data.timing}</p>
-                </div>
-            </div>
+                    <ul className="space-y-2">
+                        {data.side_effects.map((s, i) => (
+                            <li key={i} className="text-xs text-white/90 flex items-start">
+                                <span className="text-[#ffd0ca] mr-2 mt-0.5 font-bold">&bull;</span> {s}
+                            </li>
+                        ))}
+                    </ul>
+                </Card>
 
-            <div className="bg-[#FCF9F2] border border-[#9A3422]/30 rounded-2xl p-5 mb-4">
-                <h2 className="text-sm font-semibold text-[#7D2A1B] flex items-center mb-3">
-                    <AlertCircle className="w-4 h-4 mr-2" /> Side Effects
-                </h2>
-                <ul className="space-y-2">
-                    {data.side_effects.map((s, i) => (
-                        <li key={i} className="text-xs text-[#2D4B3A] flex items-start">
-                            <span className="text-[#7D2A1B] mr-2 mt-0.5 font-bold">&bull;</span> {s}
-                        </li>
-                    ))}
-                </ul>
+                <Card index={6}>
+                    <h2 className="text-sm font-semibold text-white mb-3">Known Interactions</h2>
+                    <ul className="space-y-2">
+                        {data.interactions.map((inter, i) => (
+                            <li key={i} className="text-xs text-white/85 flex items-start">
+                                <span className="text-[#8ef0d6] mr-2 mt-0.5 font-bold">&bull;</span> {inter}
+                            </li>
+                        ))}
+                    </ul>
+                </Card>
             </div>
-
-            <div className="bg-[#D5DFCE]/35 border border-[#2D4B3A]/20 rounded-2xl p-5">
-                <h2 className="text-sm font-semibold text-[#2D4B3A] mb-3">Known Interactions</h2>
-                <ul className="space-y-2">
-                    {data.interactions.map((inter, i) => (
-                        <li key={i} className="text-xs text-[#1A2E23] flex items-start">
-                            <span className="text-[#2D4B3A] mr-2 mt-0.5 font-bold">&bull;</span> {inter}
-                        </li>
-                    ))}
-                </ul>
-            </div>
-        </div>
+        </Window>
     )
 }

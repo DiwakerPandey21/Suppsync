@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -26,15 +27,16 @@ import {
     Sparkles,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { GlassCard } from '@/components/dashboard/glass-card'
+import { Input } from '@/components/ui/input'
 import { AnimatedCounter } from '@/components/ui/animated-counter'
 import { ConfettiBurst } from '@/components/dashboard/confetti-burst'
-import { PageContainer } from '@/components/ui/page-container'
+import { Card, Window } from '@/components/haven/haven-controls'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionCard } from '@/components/ui/section-card'
 import { StatTile } from '@/components/ui/stat-tile'
 import { EmptyState } from '@/components/ui/empty-state'
-import Link from 'next/link'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
 import { cn } from '@/lib/utils'
 import { computeCurrentStreak, computeLevelFromXp, getLocalDateString } from '@/lib/stats-helpers'
 
@@ -50,15 +52,15 @@ type Goal = {
 }
 
 const CATEGORIES = [
-    { id: 'muscle', label: 'Muscle & Strength', icon: Dumbbell, color: 'text-[#2D4B3A]' },
-    { id: 'sleep', label: 'Sleep', icon: Moon, color: 'text-[#445642]' },
-    { id: 'energy', label: 'Energy', icon: Zap, color: 'text-[#7D2A1B]' },
-    { id: 'focus', label: 'Focus', icon: Brain, color: 'text-[#2D4B3A]' },
-    { id: 'health', label: 'General Health', icon: Heart, color: 'text-[#7D2A1B]' },
-    { id: 'recovery', label: 'Recovery', icon: Activity, color: 'text-[#445642]' },
-    { id: 'hydration', label: 'Hydration', icon: Droplets, color: 'text-[#445642]' },
-    { id: 'nutrition', label: 'Nutrition', icon: Utensils, color: 'text-[#825130]' },
-    { id: 'consistency', label: 'Consistency', icon: Flame, color: 'text-[#7D2A1B]' },
+    { id: 'muscle', label: 'Muscle & Strength', icon: Dumbbell, color: 'text-[#7ee8d0]' },
+    { id: 'sleep', label: 'Sleep', icon: Moon, color: 'text-[#e3fbb0]' },
+    { id: 'energy', label: 'Energy', icon: Zap, color: 'text-[#e3fbb0]' },
+    { id: 'focus', label: 'Focus', icon: Brain, color: 'text-[#7ee8d0]' },
+    { id: 'health', label: 'General Health', icon: Heart, color: 'text-[#ffd0ca]' },
+    { id: 'recovery', label: 'Recovery', icon: Activity, color: 'text-[#7ee8d0]' },
+    { id: 'hydration', label: 'Hydration', icon: Droplets, color: 'text-[#7ee8d0]' },
+    { id: 'nutrition', label: 'Nutrition', icon: Utensils, color: 'text-[#e3fbb0]' },
+    { id: 'consistency', label: 'Consistency', icon: Flame, color: 'text-[#e3fbb0]' },
 ]
 
 const GOAL_TEMPLATES = [
@@ -84,11 +86,13 @@ function parseLocalDate(dateStr: string | null | undefined): string | null {
 
 export default function GoalsPage() {
     const [supabase] = useState(() => createClient())
+    const { showToast } = useHavenShell()
     const [goals, setGoals] = useState<Goal[]>([])
     const [profileXp, setProfileXp] = useState(0)
     const [profileLevel, setProfileLevel] = useState(1)
     const [loggingStreak, setLoggingStreak] = useState(0)
     const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState<string | null>(null)
     const [showForm, setShowForm] = useState(false)
     const [editingGoalId, setEditingGoalId] = useState<string | null>(null)
     const [formTitle, setFormTitle] = useState('')
@@ -103,6 +107,7 @@ export default function GoalsPage() {
 
     const loadData = useCallback(async () => {
         setIsLoading(true)
+        setLoadError(null)
         setErrorMsg(null)
         try {
             const {
@@ -135,7 +140,7 @@ export default function GoalsPage() {
             ])
 
             if (goalsRes.error) {
-                setErrorMsg('Unable to load goals.')
+                setLoadError('Unable to load goals. Please try again.')
             } else if (goalsRes.data) {
                 setGoals(goalsRes.data as Goal[])
             }
@@ -152,7 +157,7 @@ export default function GoalsPage() {
             }
         } catch (err) {
             console.error('Error loading goals:', err)
-            setErrorMsg('Failed to load goals data.')
+            setLoadError('Failed to load goals data.')
         } finally {
             setIsLoading(false)
         }
@@ -187,7 +192,12 @@ export default function GoalsPage() {
         setShowForm(true)
     }
 
-    const saveGoal = async (override?: { title: string; category: string; target: number; unit: string }) => {
+    const saveGoal = async (override?: {
+        title: string
+        category: string
+        target: number
+        unit: string
+    }) => {
         const titleToUse = (override?.title ?? formTitle).trim()
         const catToUse = override?.category ?? formCat
         const targetToUse = Math.max(1, override?.target ?? formTarget)
@@ -222,6 +232,7 @@ export default function GoalsPage() {
                     .eq('user_id', user.id)
 
                 if (error) throw error
+                showToast('Goal updated')
             } else {
                 const { error } = await supabase.from('goals').insert({
                     user_id: user.id,
@@ -233,6 +244,7 @@ export default function GoalsPage() {
                     deadline: deadlineToUse,
                 })
                 if (error) throw error
+                showToast(`Added "${titleToUse}"`)
             }
 
             resetForm()
@@ -256,6 +268,7 @@ export default function GoalsPage() {
         if (newVal >= targetVal && currentVal < targetVal) {
             setConfettiTrigger(true)
             setTimeout(() => setConfettiTrigger(false), 200)
+            showToast(`Completed "${goal.title || 'Goal'}"`)
         }
 
         setGoals((prev) => prev.map((g) => (g.id === id ? { ...g, current_value: newVal } : g)))
@@ -268,12 +281,15 @@ export default function GoalsPage() {
 
     const deleteGoal = async (id: string) => {
         const previous = goals
+        const removed = goals.find((g) => g.id === id)
         setGoals((prev) => prev.filter((g) => g.id !== id))
         const { error } = await supabase.from('goals').delete().eq('id', id)
         if (error) {
             setGoals(previous)
             setErrorMsg('Failed to delete goal.')
+            return
         }
+        showToast(`Deleted "${removed?.title || 'goal'}"`)
     }
 
     const getCatMeta = (cat: string | null | undefined) =>
@@ -316,23 +332,10 @@ export default function GoalsPage() {
             title="Goal Templates"
             subtitle={
                 goals.length === 0
-                    ? 'Adopt a proven starter goal in one click, or create a custom target.'
-                    : 'Add a pre-configured goal to your tracker with one click.'
+                    ? 'Start with a proven starter goal in one tap, or create a custom target.'
+                    : 'Add a pre-configured goal to your tracker with one tap.'
             }
-            icon={<Sparkles className="w-4 h-4 text-[#445642]" />}
-            action={
-                goals.length === 0 ? (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={openCustomGoalForm}
-                        className="text-xs font-semibold border-[rgba(45, 75, 58,0.35)] bg-[#F6F1E5] text-[#2D4B3A] hover:bg-[#E4EBE0]"
-                    >
-                        Create Custom Goal
-                    </Button>
-                ) : undefined
-            }
+            icon={<Sparkles className="w-4 h-4" />}
         >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {GOAL_TEMPLATES.map((tmpl, idx) => {
@@ -340,19 +343,19 @@ export default function GoalsPage() {
                     return (
                         <div
                             key={idx}
-                            className="p-4 rounded-2xl bg-[#F6F1E5]/75 border border-[#2D4B3A]/14 hover:border-[#2D4B3A]/30 transition-colors space-y-4 flex flex-col justify-between"
+                            className="p-4 rounded-2xl bg-white/[0.06] border border-white/14 hover:border-white/28 transition-colors space-y-4 flex flex-col justify-between"
                         >
                             <div className="space-y-2">
                                 <div className="flex justify-between items-center gap-2">
-                                    <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
-                                        <cat.icon className={`w-3.5 h-3.5 ${cat.color}`} />
+                                    <span className="text-[11px] font-semibold text-white/80 flex items-center space-x-1.5">
+                                        <cat.icon className={cn('w-3.5 h-3.5', cat.color)} aria-hidden="true" />
                                         <span>{cat.label}</span>
                                     </span>
-                                    <span className="text-[11px] font-semibold text-[#4A5D4D] shrink-0">
+                                    <span className="text-[11px] font-semibold text-[#7ee8d0] shrink-0 tabular-nums">
                                         {tmpl.target} {tmpl.unit}
                                     </span>
                                 </div>
-                                <h3 className="text-sm font-bold text-[#2D4B3A] leading-snug">{tmpl.title}</h3>
+                                <h3 className="text-sm font-semibold text-white leading-snug">{tmpl.title}</h3>
                             </div>
 
                             <button
@@ -366,10 +369,10 @@ export default function GoalsPage() {
                                     })
                                 }
                                 disabled={saving}
-                                className="w-full py-2 rounded-xl bg-[#EFE2D6] hover:bg-[#2D4B3A] text-[#2D4B3A] hover:text-[#F6F1E5] border border-[#2D4B3A]/18 font-semibold text-xs transition-colors flex items-center justify-center space-x-1 cursor-pointer"
+                                className="w-full py-2 px-3 rounded-full bg-white/10 hover:bg-white text-white hover:text-[#1b1d19] border border-white/18 font-semibold text-xs transition-colors flex items-center justify-center space-x-1 cursor-pointer"
                             >
-                                <span>Add Goal</span>
-                                <ChevronRight className="w-3.5 h-3.5" />
+                                <span>Add goal</span>
+                                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
                         </div>
                     )
@@ -382,7 +385,7 @@ export default function GoalsPage() {
         <SectionCard
             title="Your Goals"
             subtitle="Filter by category or update daily progress."
-            icon={<Target className="w-4 h-4 text-[#2D4B3A]" />}
+            icon={<Target className="w-4 h-4" />}
             action={
                 goals.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5 justify-end">
@@ -390,10 +393,10 @@ export default function GoalsPage() {
                             type="button"
                             onClick={() => setSelectedCategoryFilter('all')}
                             className={cn(
-                                'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer',
+                                'px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer',
                                 selectedCategoryFilter === 'all'
-                                    ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
-                                    : 'bg-[#F6F1E5] border-[#2D4B3A]/16 text-[#2D4B3A] hover:bg-[#E4EBE0]'
+                                    ? 'bg-white text-[#1b1d19] border-white'
+                                    : 'bg-white/10 border-white/18 text-white hover:bg-white/18'
                             )}
                         >
                             All ({goals.length})
@@ -407,13 +410,13 @@ export default function GoalsPage() {
                                     key={cat.id}
                                     onClick={() => setSelectedCategoryFilter(cat.id)}
                                     className={cn(
-                                        'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer flex items-center space-x-1.5',
+                                        'px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer flex items-center space-x-1.5',
                                         selectedCategoryFilter === cat.id
-                                            ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
-                                            : 'bg-[#F6F1E5] border-[#2D4B3A]/16 text-[#2D4B3A] hover:bg-[#E4EBE0]'
+                                            ? 'bg-white text-[#1b1d19] border-white'
+                                            : 'bg-white/10 border-white/18 text-white hover:bg-white/18'
                                     )}
                                 >
-                                    <cat.icon className="w-3.5 h-3.5" />
+                                    <cat.icon className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>
                                         {cat.label} ({count})
                                     </span>
@@ -424,18 +427,14 @@ export default function GoalsPage() {
                 ) : undefined
             }
         >
-            {isLoading ? (
-                <div className="flex justify-center py-16">
-                    <Loader2 className="w-6 h-6 animate-spin text-[#2D4B3A]" />
-                </div>
-            ) : filteredGoals.length === 0 ? (
+            {filteredGoals.length === 0 ? (
                 <EmptyState
                     icon={<Target className="w-5 h-5" />}
                     title={goals.length === 0 ? 'No active goals yet' : 'No goals in this category'}
                     description={
                         goals.length === 0
-                            ? 'Pick any starter template above to adopt it in one click, or use Create Custom Goal.'
-                            : 'Select All Goals to see your other targets.'
+                            ? 'Pick any starter template above to add it in one tap, or create your own custom goal.'
+                            : 'Switch back to All to see your other targets.'
                     }
                     action={
                         goals.length > 0 ? (
@@ -446,14 +445,24 @@ export default function GoalsPage() {
                                 onClick={() => setSelectedCategoryFilter('all')}
                                 className="text-xs"
                             >
-                                Show All Goals
+                                Show all goals
                             </Button>
-                        ) : undefined
+                        ) : (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={openCustomGoalForm}
+                                className="text-xs"
+                            >
+                                Create custom goal
+                            </Button>
+                        )
                     }
                 />
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {filteredGoals.map((goal) => {
+                    {filteredGoals.map((goal, idx) => {
                         const title = goal.title || 'Untitled Goal'
                         const currentVal = goal.current_value ?? 0
                         const targetVal = Math.max(1, goal.target_value ?? 1)
@@ -464,18 +473,25 @@ export default function GoalsPage() {
                         const formattedDeadline = parseLocalDate(goal.deadline)
 
                         return (
-                            <GlassCard key={goal.id} gradient={isComplete ? 'emerald' : 'blue'} glow={isComplete}>
+                            <Card
+                                key={goal.id}
+                                index={idx}
+                                className={cn(
+                                    'flex flex-col justify-between text-white',
+                                    isComplete && 'border-[#7ee8d0]/45'
+                                )}
+                            >
                                 <div className="flex items-start justify-between gap-2 mb-3">
                                     <div className="flex items-center space-x-2 min-w-0">
-                                        <cat.icon className={`w-4 h-4 shrink-0 ${cat.color}`} />
-                                        <h3 className="text-sm font-bold text-[#2D4B3A] truncate">{title}</h3>
+                                        <cat.icon className={cn('w-4 h-4 shrink-0', cat.color)} aria-hidden="true" />
+                                        <h3 className="text-sm font-semibold text-white truncate">{title}</h3>
                                     </div>
                                     <div className="flex items-center space-x-1 shrink-0">
                                         <button
                                             type="button"
                                             onClick={() => startEdit(goal)}
                                             aria-label={`Edit ${title}`}
-                                            className="p-1 text-[#4A5D4D] hover:text-[#2D4B3A] transition-colors cursor-pointer"
+                                            className="p-1 text-white/75 hover:text-white transition-colors cursor-pointer"
                                         >
                                             <Pencil className="w-3.5 h-3.5" />
                                         </button>
@@ -483,7 +499,7 @@ export default function GoalsPage() {
                                             type="button"
                                             onClick={() => deleteGoal(goal.id)}
                                             aria-label={`Delete ${title}`}
-                                            className="p-1 text-[#4A5D4D] hover:text-[#7D2A1B] transition-colors cursor-pointer"
+                                            className="p-1 text-white/75 hover:text-[#ffd0ca] transition-colors cursor-pointer"
                                         >
                                             <X className="w-3.5 h-3.5" />
                                         </button>
@@ -491,27 +507,29 @@ export default function GoalsPage() {
                                 </div>
 
                                 <div className="flex items-baseline justify-between mb-2">
-                                    <span className="text-2xl font-black text-[#2D4B3A]">
+                                    <span className="text-2xl font-bold text-white tabular-nums">
                                         <AnimatedCounter value={pct} suffix="%" />
                                     </span>
-                                    <span className="text-xs text-[#4A5D4D] font-semibold">
+                                    <span className="text-xs text-white/80 font-semibold tabular-nums">
                                         {currentVal} / {targetVal} {unitLabel}
                                     </span>
                                 </div>
 
-                                <div className="h-2.5 bg-[#EFE2D6] rounded-full overflow-hidden mb-3 border border-[#2D4B3A]/15">
+                                <div className="h-2.5 bg-white/10 rounded-full overflow-hidden mb-3 border border-white/14">
                                     <div
                                         className={cn(
                                             'h-full rounded-full transition-all duration-300',
-                                            isComplete ? 'bg-[#445642]' : 'bg-[#2D4B3A]'
+                                            isComplete
+                                                ? 'bg-[image:var(--hv-grad)]'
+                                                : 'bg-[#3cc4b4]'
                                         )}
                                         style={{ width: `${pct}%` }}
                                     />
                                 </div>
 
                                 {formattedDeadline && (
-                                    <div className="flex items-center space-x-1.5 text-[11px] text-[#4A5D4D] mb-3 font-medium">
-                                        <Calendar className="w-3 h-3" />
+                                    <div className="flex items-center space-x-1.5 text-[11px] text-white/78 mb-3 font-medium">
+                                        <Calendar className="w-3 h-3" aria-hidden="true" />
                                         <span>Target: {formattedDeadline}</span>
                                     </div>
                                 )}
@@ -520,21 +538,21 @@ export default function GoalsPage() {
                                     <button
                                         type="button"
                                         onClick={() => updateProgress(goal.id, -1)}
-                                        className="flex-1 bg-[#F6F1E5] hover:bg-[#EFE2D6] text-[#2D4B3A] rounded-xl py-1.5 text-xs font-semibold transition-colors border border-[#2D4B3A]/18 cursor-pointer"
+                                        className="flex-1 bg-white/10 hover:bg-white/18 text-white rounded-full py-1.5 text-xs font-semibold transition-colors border border-white/16 cursor-pointer"
                                     >
                                         -1
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => updateProgress(goal.id, 1)}
-                                        className="flex-1 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] rounded-xl py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                                        className="flex-1 bg-white hover:bg-[#e3fbb0] text-[#1b1d19] rounded-full py-1.5 text-xs font-semibold transition-colors cursor-pointer"
                                     >
                                         +1
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => updateProgress(goal.id, 5)}
-                                        className="flex-1 bg-[#EFE2D6] hover:bg-[#D5DFCE] text-[#2D4B3A] rounded-xl py-1.5 text-xs font-semibold transition-colors border border-[#2D4B3A]/15 cursor-pointer"
+                                        className="flex-1 bg-white/14 hover:bg-white/22 text-white rounded-full py-1.5 text-xs font-semibold transition-colors border border-white/16 cursor-pointer"
                                     >
                                         +5
                                     </button>
@@ -544,17 +562,20 @@ export default function GoalsPage() {
                                             onClick={() => updateProgress(goal.id, targetVal - currentVal)}
                                             title="Mark complete"
                                             aria-label="Mark complete"
-                                            className="px-2.5 bg-[#E4EBE0] hover:bg-[#445642] text-[#445642] hover:text-[#FFFFFF] rounded-xl py-1.5 text-xs font-bold transition-colors border border-[#445642]/30 cursor-pointer"
+                                            className="px-2.5 bg-[#3cc4b4]/22 hover:bg-[#3cc4b4] text-[#e3fbb0] hover:text-[#1d3a35] rounded-full py-1.5 text-xs font-bold transition-colors border border-[#7ee8d0]/35 cursor-pointer"
                                         >
                                             <Check className="w-3.5 h-3.5" />
                                         </button>
                                     ) : (
-                                        <span className="px-2.5 bg-[#E4EBE0] text-[#445642] rounded-xl py-1.5 text-xs font-semibold flex items-center border border-[#445642]/25">
+                                        <span
+                                            aria-label="Completed"
+                                            className="px-2.5 bg-[#3cc4b4]/25 text-[#e3fbb0] rounded-full py-1.5 text-xs font-semibold flex items-center border border-[#7ee8d0]/40"
+                                        >
                                             <CheckCircle2 className="w-3.5 h-3.5" />
                                         </span>
                                     )}
                                 </div>
-                            </GlassCard>
+                            </Card>
                         )
                     })}
                 </div>
@@ -563,22 +584,22 @@ export default function GoalsPage() {
     )
 
     return (
-        <PageContainer className="px-0 sm:px-0 lg:px-0 space-y-8 pb-24">
+        <Window strong className="space-y-6">
             <ConfettiBurst trigger={confettiTrigger} />
 
             <PageHeader
                 eyebrow={
                     <Link
                         href="/dashboard"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A5D4D] hover:text-[#2D4B3A] transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/78 hover:text-[#e3fbb0] transition-colors"
                     >
-                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Back to Dashboard</span>
                     </Link>
                 }
                 title={
                     <span className="inline-flex items-center gap-2.5">
-                        <Target className="w-6 h-6 text-[#445642]" />
+                        <Target className="w-6 h-6 text-[#7ee8d0]" aria-hidden="true" />
                         <span>Goals &amp; Planning</span>
                     </span>
                 }
@@ -594,29 +615,31 @@ export default function GoalsPage() {
                             }
                         }}
                         size="sm"
-                        className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-bold text-xs px-4 h-10 rounded-xl cursor-pointer"
+                        className="h-10 px-5 rounded-full font-bold text-xs cursor-pointer"
                     >
-                        <Plus className="w-4 h-4 mr-1.5" />
-                        {showForm ? 'Close Form' : 'New Goal'}
+                        <Plus className="w-4 h-4" />
+                        <span>{showForm ? 'Close form' : 'New goal'}</span>
                     </Button>
                 }
             />
 
             {errorMsg && (
-                <div className="p-3.5 rounded-2xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-xs font-medium text-[#7D2A1B] flex items-center justify-between">
+                <div
+                    role="alert"
+                    className="p-3.5 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca] flex items-center justify-between gap-3"
+                >
                     <span>{errorMsg}</span>
                     <button
                         type="button"
                         onClick={() => setErrorMsg(null)}
                         aria-label="Dismiss error"
-                        className="text-[#2D4B3A] hover:text-[#1A2E23] cursor-pointer"
+                        className="text-white/80 hover:text-white cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>
                 </div>
             )}
 
-            {/* Grounded Summary Metrics */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatTile
                     label="Active Goals"
@@ -646,7 +669,6 @@ export default function GoalsPage() {
                 />
             </div>
 
-            {/* Create / Edit Goal Form */}
             <AnimatePresence>
                 {showForm && (
                     <motion.div
@@ -661,7 +683,7 @@ export default function GoalsPage() {
                                     type="button"
                                     onClick={resetForm}
                                     aria-label="Close goal form"
-                                    className="text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
+                                    className="text-white/80 hover:text-white cursor-pointer"
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -669,20 +691,24 @@ export default function GoalsPage() {
                         >
                             <div className="space-y-4">
                                 <div>
-                                    <label htmlFor="goal-title" className="text-xs font-semibold text-[#2D4B3A] block mb-1.5">
-                                        Goal Title
+                                    <label
+                                        htmlFor="goal-title"
+                                        className="text-xs font-semibold text-white/85 block mb-1.5"
+                                    >
+                                        Goal title
                                     </label>
-                                    <input
+                                    <Input
                                         id="goal-title"
                                         value={formTitle}
                                         onChange={(e) => setFormTitle(e.target.value)}
                                         placeholder="e.g. Hit 8 hours of sleep for 14 nights"
-                                        className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-3 text-sm text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                                     />
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <span className="text-xs font-semibold text-[#2D4B3A] block">Category</span>
+                                    <span className="text-xs font-semibold text-white/85 block">
+                                        Category
+                                    </span>
                                     <div className="flex flex-wrap gap-2">
                                         {CATEGORIES.map((cat) => (
                                             <button
@@ -690,13 +716,13 @@ export default function GoalsPage() {
                                                 key={cat.id}
                                                 onClick={() => setFormCat(cat.id)}
                                                 className={cn(
-                                                    'flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer border',
+                                                    'flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer border',
                                                     formCat === cat.id
-                                                        ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
-                                                        : 'bg-[#F6F1E5] border-[#2D4B3A]/20 text-[#2D4B3A] hover:bg-[#E4EBE0]'
+                                                        ? 'bg-white text-[#1b1d19] border-white'
+                                                        : 'bg-white/10 border-white/18 text-white hover:bg-white/18'
                                                 )}
                                             >
-                                                <cat.icon className="w-3.5 h-3.5" />
+                                                <cat.icon className="w-3.5 h-3.5" aria-hidden="true" />
                                                 <span>{cat.label}</span>
                                             </button>
                                         ))}
@@ -705,10 +731,13 @@ export default function GoalsPage() {
 
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     <div>
-                                        <label htmlFor="goal-target" className="text-xs font-semibold text-[#2D4B3A] block mb-1.5">
-                                            Target Value
+                                        <label
+                                            htmlFor="goal-target"
+                                            className="text-xs font-semibold text-white/85 block mb-1.5"
+                                        >
+                                            Target value
                                         </label>
-                                        <input
+                                        <Input
                                             id="goal-target"
                                             type="number"
                                             min={1}
@@ -716,31 +745,34 @@ export default function GoalsPage() {
                                             onChange={(e) =>
                                                 setFormTarget(Math.max(1, parseInt(e.target.value, 10) || 1))
                                             }
-                                            className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3 py-2.5 text-sm text-[#2D4B3A] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                                         />
                                     </div>
                                     <div>
-                                        <label htmlFor="goal-unit" className="text-xs font-semibold text-[#2D4B3A] block mb-1.5">
+                                        <label
+                                            htmlFor="goal-unit"
+                                            className="text-xs font-semibold text-white/85 block mb-1.5"
+                                        >
                                             Unit
                                         </label>
-                                        <input
+                                        <Input
                                             id="goal-unit"
                                             value={formUnit}
                                             onChange={(e) => setFormUnit(e.target.value)}
                                             placeholder="days, sessions, %"
-                                            className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3 py-2.5 text-sm text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                                         />
                                     </div>
                                     <div>
-                                        <label htmlFor="goal-deadline" className="text-xs font-semibold text-[#2D4B3A] block mb-1.5">
-                                            Target Date (Optional)
+                                        <label
+                                            htmlFor="goal-deadline"
+                                            className="text-xs font-semibold text-white/85 block mb-1.5"
+                                        >
+                                            Target date (optional)
                                         </label>
-                                        <input
+                                        <Input
                                             id="goal-deadline"
                                             type="date"
                                             value={formDeadline}
                                             onChange={(e) => setFormDeadline(e.target.value)}
-                                            className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3 py-2.5 text-sm text-[#2D4B3A] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40 [color-scheme:light]"
                                         />
                                     </div>
                                 </div>
@@ -753,14 +785,14 @@ export default function GoalsPage() {
                                         type="button"
                                         onClick={() => saveGoal()}
                                         disabled={saving || !formTitle.trim()}
-                                        className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-bold"
+                                        className="font-bold"
                                     >
                                         {saving ? (
                                             <Loader2 className="w-4 h-4 animate-spin" />
                                         ) : editingGoalId ? (
-                                            'Save Changes'
+                                            'Save changes'
                                         ) : (
-                                            'Save Goal'
+                                            'Save goal'
                                         )}
                                     </Button>
                                 </div>
@@ -770,8 +802,11 @@ export default function GoalsPage() {
                 )}
             </AnimatePresence>
 
-            {/* Lead prominently with Goal Templates when goals.length === 0 */}
-            {!isLoading && goals.length === 0 ? (
+            {isLoading ? (
+                <LoadingSkeleton rows={4} />
+            ) : loadError ? (
+                <ErrorState message={loadError} onRetry={loadData} />
+            ) : goals.length === 0 ? (
                 <>
                     {templatesSection}
                     {goalsSection}
@@ -782,6 +817,6 @@ export default function GoalsPage() {
                     {templatesSection}
                 </>
             )}
-        </PageContainer>
+        </Window>
     )
 }

@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Check, Copy, Handshake, Mail } from 'lucide-react'
 
+import { Window } from '@/components/haven/haven-controls'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PageContainer } from '@/components/ui/page-container'
@@ -69,115 +70,117 @@ export default function PartnersPage() {
     }
 
     return (
-        <PageContainer className="max-w-2xl space-y-6 text-foreground">
-            <Link
-                href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to SuppSync</span>
-            </Link>
+        <Window strong>
+            <PageContainer className="max-w-2xl space-y-6 text-white">
+                <Link
+                    href="/"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-[#e3fbb0] transition-colors"
+                >
+                    <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Back to SuppSync</span>
+                </Link>
 
-            <PageHeader
-                eyebrow="Collaborations"
-                title="Partnerships"
-                subtitle={
-                    supportEmail ? (
-                        <>
-                            Interested in collaborating with SuppSync? Compose an inquiry to send directly to{' '}
-                            <a
-                                href={`mailto:${supportEmail}`}
-                                className="font-medium text-[#7D2A1B] hover:text-foreground underline underline-offset-2"
-                            >
-                                {supportEmail}
-                            </a>
-                            .
-                        </>
-                    ) : (
-                        'Interested in collaborating with SuppSync? Compose your partnership inquiry below and copy it to share.'
-                    )
-                }
-            />
+                <PageHeader
+                    eyebrow="Collaborations"
+                    title="Partnerships"
+                    subtitle={
+                        supportEmail ? (
+                            <>
+                                Interested in collaborating with SuppSync? Compose an inquiry to send directly to{' '}
+                                <a
+                                    href={`mailto:${supportEmail}`}
+                                    className="font-medium text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2"
+                                >
+                                    {supportEmail}
+                                </a>
+                                .
+                            </>
+                        ) : (
+                            'Interested in collaborating with SuppSync? Compose your partnership inquiry below and copy it to share.'
+                        )
+                    }
+                />
 
-            <SectionCard
-                title="Partnership Inquiry"
-                subtitle="Tell us about your team, research, or brand collaboration goals."
-                icon={<Handshake className="w-4 h-4 text-[#445642]" />}
-            >
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="space-y-1.5">
-                        <label htmlFor="partner-name" className="text-xs font-medium text-foreground block">
-                            Contact Name
-                        </label>
-                        <Input
-                            id="partner-name"
-                            type="text"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            required
-                            placeholder="Your full name"
-                            className="h-10"
-                        />
-                    </div>
+                <SectionCard
+                    title="Partnership Inquiry"
+                    subtitle="Tell us about your team, research, or brand collaboration goals."
+                    icon={<Handshake className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />}
+                >
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        <div className="space-y-1.5">
+                            <label htmlFor="partner-name" className="text-xs font-medium text-white block">
+                                Contact Name
+                            </label>
+                            <Input
+                                id="partner-name"
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                required
+                                placeholder="Your full name"
+                                className="h-10"
+                            />
+                        </div>
 
-                    <div className="space-y-1.5">
-                        <label htmlFor="partner-email" className="text-xs font-medium text-foreground block">
-                            Email Address
-                        </label>
-                        <Input
-                            id="partner-email"
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
-                            placeholder="you@company.com"
-                            className="h-10"
-                        />
-                    </div>
+                        <div className="space-y-1.5">
+                            <label htmlFor="partner-email" className="text-xs font-medium text-white block">
+                                Email Address
+                            </label>
+                            <Input
+                                id="partner-email"
+                                type="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
+                                placeholder="you@company.com"
+                                className="h-10"
+                            />
+                        </div>
 
-                    <div className="space-y-1.5">
-                        <label htmlFor="partner-pitch" className="text-xs font-medium text-foreground block">
-                            Inquiry Details
-                        </label>
-                        <textarea
-                            id="partner-pitch"
-                            value={pitch}
-                            onChange={(e) => setPitch(e.target.value)}
-                            required
-                            placeholder="Share how you would like to collaborate..."
-                            className="w-full rounded-[var(--radius-control)] border border-input bg-[#FFFFFF] p-3.5 text-sm text-foreground placeholder:text-muted-foreground min-h-[120px] shadow-xs outline-none [color-scheme:light] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40"
-                        />
-                    </div>
+                        <div className="space-y-1.5">
+                            <label htmlFor="partner-pitch" className="text-xs font-medium text-white block">
+                                Inquiry Details
+                            </label>
+                            <textarea
+                                id="partner-pitch"
+                                value={pitch}
+                                onChange={(e) => setPitch(e.target.value)}
+                                required
+                                placeholder="Share how you would like to collaborate..."
+                                className="w-full rounded-[var(--radius-card)] border border-white/28 bg-white/10 p-3.5 text-sm text-white placeholder:text-white/65 min-h-[120px] shadow-xs outline-none [color-scheme:dark] focus-visible:border-[#e3fbb0] focus-visible:bg-white/14 focus-visible:ring-[3px] focus-visible:ring-[#e3fbb0]/40"
+                            />
+                        </div>
 
-                    {error && (
-                        <p className="text-xs font-medium text-[#7D2A1B]" role="alert">
-                            {error}
-                        </p>
-                    )}
-
-                    <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                        {supportEmail && (
-                            <Button type="submit" className="flex-1 h-10 text-xs font-semibold">
-                                <Mail className="w-4 h-4" />
-                                <span>Open in Email Client</span>
-                            </Button>
+                        {error && (
+                            <p className="text-xs font-medium text-[#ffd0ca]" role="alert">
+                                {error}
+                            </p>
                         )}
-                        <Button
-                            type="button"
-                            variant={supportEmail ? 'outline' : 'default'}
-                            onClick={handleCopy}
-                            className={supportEmail ? 'h-10 px-4 text-xs' : 'flex-1 h-10 text-xs font-semibold'}
-                        >
-                            {copied ? (
-                                <Check className={supportEmail ? 'w-4 h-4 text-[#445642]' : 'w-4 h-4'} />
-                            ) : (
-                                <Copy className="w-4 h-4" />
+
+                        <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                            {supportEmail && (
+                                <Button type="submit" className="flex-1 h-10 text-xs font-semibold cursor-pointer">
+                                    <Mail className="w-4 h-4" aria-hidden="true" />
+                                    <span>Open in Email Client</span>
+                                </Button>
                             )}
-                            <span>{copied ? 'Copied' : 'Copy Inquiry'}</span>
-                        </Button>
-                    </div>
-                </form>
-            </SectionCard>
-        </PageContainer>
+                            <Button
+                                type="button"
+                                variant={supportEmail ? 'outline' : 'default'}
+                                onClick={handleCopy}
+                                className={supportEmail ? 'h-10 px-4 text-xs cursor-pointer' : 'flex-1 h-10 text-xs font-semibold cursor-pointer'}
+                            >
+                                {copied ? (
+                                    <Check className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
+                                ) : (
+                                    <Copy className="w-4 h-4" aria-hidden="true" />
+                                )}
+                                <span>{copied ? 'Copied' : 'Copy Inquiry'}</span>
+                            </Button>
+                        </div>
+                    </form>
+                </SectionCard>
+            </PageContainer>
+        </Window>
     )
 }

@@ -29,9 +29,14 @@ import {
     Copy,
     Smartphone,
     BookOpen,
-    RefreshCw,
     Pencil,
     NotebookPen,
+    Moon,
+    Dumbbell,
+    Sparkles,
+    Wind,
+    HeartPulse,
+    Layers,
 } from 'lucide-react'
 import { toPng } from 'html-to-image'
 import Link from 'next/link'
@@ -39,11 +44,13 @@ import { AddSupplementDialog } from '@/components/library/add-supplement-dialog'
 import { AddScheduleDialog } from '@/components/library/add-schedule-dialog'
 import { AiAnalysisDialog } from '@/components/library/ai-analysis-dialog'
 import { StackCoachDrawer } from '@/components/library/stack-coach-drawer'
-import { PageContainer } from '@/components/ui/page-container'
+import { PillTabs, Window, type Item as TabItem } from '@/components/haven/haven-controls'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionCard } from '@/components/ui/section-card'
 import { StatTile } from '@/components/ui/stat-tile'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
@@ -69,18 +76,24 @@ import {
     safeColorHex,
     safeResearchHref,
 } from '@/lib/library-helpers'
-import { classifyTimeSlot } from '@/lib/schedule-helpers'
+import { classifyTimeSlot, groupDuplicateSlotSchedules } from '@/lib/schedule-helpers'
 import {
     computeCurrentStreak,
+    computeWindowAdherencePct,
     getLocalDateString,
     syncUserStatsToProfileAndLeaderboard,
+    type ScheduleAdherenceInput,
 } from '@/lib/stats-helpers'
 import { ensureUserProfile, resolveProfileIdentity } from '@/lib/profile-helpers'
 
-type ProfileSummary = {
-    username?: string | null
-    current_streak?: number | null
-}
+const LIBRARY_TAB_ITEMS: TabItem[] = [
+    { id: 'All', label: 'All stack', icon: <Layers className="w-4 h-4" /> },
+    { id: 'Sleep', label: 'Sleep', icon: <Moon className="w-4 h-4" /> },
+    { id: 'Recovery', label: 'Recovery', icon: <Dumbbell className="w-4 h-4" /> },
+    { id: 'Focus', label: 'Focus', icon: <Sparkles className="w-4 h-4" /> },
+    { id: 'Stress', label: 'Stress', icon: <Wind className="w-4 h-4" /> },
+    { id: 'Longevity', label: 'Longevity', icon: <HeartPulse className="w-4 h-4" /> },
+]
 
 function ActionQueryWatcher({
     actionName,
@@ -120,10 +133,10 @@ function ProgressMiniRing({
     const circ = 2 * Math.PI * r
     const clamped = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0))
     return (
-        <div className="bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.14)] p-3.5 rounded-2xl flex flex-col items-center justify-center">
+        <div className="bg-white/[0.06] border border-white/14 p-3.5 rounded-2xl flex flex-col items-center justify-center">
             <div className="relative w-12 h-12 flex items-center justify-center mb-2">
                 <svg className="w-full h-full transform -rotate-90" aria-hidden="true">
-                    <circle cx="24" cy="24" r={r} className="stroke-[#D5DFCE]" strokeWidth="3.5" fill="transparent" />
+                    <circle cx="24" cy="24" r={r} className="stroke-white/20" strokeWidth="3.5" fill="transparent" />
                     <circle
                         cx="24"
                         cy="24"
@@ -136,9 +149,9 @@ function ProgressMiniRing({
                         strokeLinecap="round"
                     />
                 </svg>
-                <span className="absolute text-[10px] font-bold text-[#2D4B3A]">{displayValue}</span>
+                <span className="absolute text-[10px] font-bold text-white tabular-nums">{displayValue}</span>
             </div>
-            <span className="text-[11px] font-semibold text-[#4A5D4D]">{label}</span>
+            <span className="text-[11px] font-semibold text-white/80">{label}</span>
         </div>
     )
 }
@@ -148,52 +161,103 @@ function formatAmount(value: number): string {
     return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, '')
 }
 
-function formatSlotTotals(slotSchedules: readonly Schedule[]): string {
-    if (slotSchedules.length === 0) return ''
-    const byUnit = new Map<string, number>()
+/** Shows daily total per slot ONLY when every schedule in that slot uses the same unit. */
+function formatSlotTotals(slotSchedules: readonly Schedule[]): string | null {
+    if (slotSchedules.length === 0) return null
+    let sharedUnitLower: string | null = null
+    let sharedUnitDisplay = ''
+    let totalAmount = 0
+
     for (const s of slotSchedules) {
-        const unit = (s.dosage_unit || 'serving').trim()
+        const unit = (s.dosage_unit || '').trim()
         const amt = Number.isFinite(s.dosage_amount) ? s.dosage_amount : 0
-        byUnit.set(unit, (byUnit.get(unit) ?? 0) + amt)
+        if (!unit || amt <= 0) return null
+
+        const lower = unit.toLowerCase()
+        if (sharedUnitLower === null) {
+            sharedUnitLower = lower
+            sharedUnitDisplay = unit
+        } else if (sharedUnitLower !== lower) {
+            return null
+        }
+        totalAmount += amt
     }
-    return Array.from(byUnit.entries())
-        .slice(0, 3)
-        .map(([unit, total]) => `${formatAmount(total)} ${unit}`)
-        .join(' · ')
+
+    if (!sharedUnitDisplay) return null
+    return `${formatAmount(totalAmount)} ${sharedUnitDisplay}`
 }
 
 type GroupedSlotEntry = {
     key: string
+    supplementId: string
     name: string
     colorHex: string
-    totalAmount: number
-    unit: string
+    totalAmount: number | null
+    unitLabel: string
     count: number
 }
 
 function groupSlotSchedules(slotSchedules: readonly Schedule[]): GroupedSlotEntry[] {
-    const map = new Map<string, GroupedSlotEntry>()
+    const map = new Map<string, {
+        supplementId: string
+        name: string
+        colorHex: string
+        schedules: Schedule[]
+    }>()
+
     for (const s of slotSchedules) {
+        const supplementId = s.supplement_id || s.supplements?.id || s.id
         const name = s.supplements?.name || 'Unnamed Supplement'
-        const unit = (s.dosage_unit || 'serving').trim()
-        const key = `${s.supplement_id || name}::${unit.toLowerCase()}`
-        const amt = Number.isFinite(s.dosage_amount) ? s.dosage_amount : 0
-        const existing = map.get(key)
+        const existing = map.get(supplementId)
         if (existing) {
-            existing.totalAmount += amt
-            existing.count += 1
+            existing.schedules.push(s)
         } else {
-            map.set(key, {
-                key,
+            map.set(supplementId, {
+                supplementId,
                 name,
                 colorHex: safeColorHex(s.supplements?.color_hex, DEFAULT_SUPPLEMENT_COLOR),
-                totalAmount: amt,
-                unit,
-                count: 1,
+                schedules: [s],
             })
         }
     }
-    return Array.from(map.values())
+
+    const entries: GroupedSlotEntry[] = []
+    for (const [key, item] of map.entries()) {
+        let sharedUnitLower: string | null = null
+        let sharedUnitDisplay = ''
+        let total = 0
+        let unitsMatch = item.schedules.length > 0
+
+        for (const s of item.schedules) {
+            const unit = (s.dosage_unit || 'serving').trim()
+            const amt = Number.isFinite(s.dosage_amount) ? s.dosage_amount : 0
+            if (amt <= 0 || !unit) {
+                unitsMatch = false
+                break
+            }
+            const lower = unit.toLowerCase()
+            if (sharedUnitLower === null) {
+                sharedUnitLower = lower
+                sharedUnitDisplay = unit
+            } else if (sharedUnitLower !== lower) {
+                unitsMatch = false
+                break
+            }
+            total += amt
+        }
+
+        entries.push({
+            key,
+            supplementId: item.supplementId,
+            name: item.name,
+            colorHex: item.colorHex,
+            totalAmount: unitsMatch ? total : null,
+            unitLabel: unitsMatch ? sharedUnitDisplay : 'mixed units',
+            count: item.schedules.length,
+        })
+    }
+
+    return entries
 }
 
 function formatScheduleTimingLabel(sched: Schedule): string {
@@ -213,20 +277,24 @@ function formatScheduleTimingLabel(sched: Schedule): string {
 export default function LibraryPage() {
     const [supabase] = useState(() => createClient())
     const router = useRouter()
+    const { setTabs, showToast } = useHavenShell()
+
     const [supplements, setSupplements] = useState<Supplement[]>([])
     const [schedules, setSchedules] = useState<Schedule[]>([])
+    const [scheduleAdherenceInputs, setScheduleAdherenceInputs] = useState<ScheduleAdherenceInput[]>([])
     const [inventory, setInventory] = useState<InventoryItem[]>([])
     const [versions, setVersions] = useState<StackVersion[]>([])
     const [recentLogs, setRecentLogs] = useState<LogRow[]>([])
     const [recentScores, setRecentScores] = useState<ScoreRow[]>([])
-    const [profile, setProfile] = useState<ProfileSummary | null>(null)
-    const [resolvedUsername, setResolvedUsername] = useState('member')
+    const [resolvedUsername, setResolvedUsername] = useState('')
+    const [resolvedDisplayName, setResolvedDisplayName] = useState('')
     const [computedStreak, setComputedStreak] = useState(0)
     const [isLoading, setIsLoading] = useState(true)
     const [pageError, setPageError] = useState<string | null>(null)
 
     const shareCardRef = useRef<HTMLDivElement>(null)
     const addSuppTriggerRef = useRef<HTMLDivElement>(null)
+    const supplementCardRefs = useRef<Record<string, HTMLDivElement | null>>({})
     const [pendingAddAction, setPendingAddAction] = useState(false)
 
     const [isExporting, setIsExporting] = useState(false)
@@ -256,6 +324,22 @@ export default function LibraryPage() {
     const [newVersionName, setNewVersionName] = useState('')
     const [isSavingVersion, setIsSavingVersion] = useState(false)
     const [versionError, setVersionError] = useState<string | null>(null)
+
+    // Register Haven PillTabs synced with activeGoal
+    useEffect(() => {
+        setTabs(
+            <PillTabs
+                label="Filter library by goal"
+                items={LIBRARY_TAB_ITEMS}
+                value={activeGoal}
+                onChange={(id) => setActiveGoal(id as LibraryGoalFilter)}
+            />
+        )
+    }, [activeGoal, setTabs])
+
+    useEffect(() => {
+        return () => setTabs(null)
+    }, [setTabs])
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -298,6 +382,7 @@ export default function LibraryPage() {
             const sevenDaysStr = getLocalDateString(sevenDaysAgo)
             const sixtyDaysStr = getLocalDateString(sixtyDaysAgo)
 
+            // Core queries strictly separated from optional tables
             const [supps, scheds, inv, logsRes] = await Promise.all([
                 supabase.from('supplements').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
                 supabase.from('schedules').select('*, supplements(*)').eq('user_id', user.id),
@@ -312,7 +397,7 @@ export default function LibraryPage() {
             const criticalErrors = [supps.error, scheds.error, inv.error, logsRes.error].filter(Boolean)
             if (criticalErrors.length > 0) {
                 console.error('Critical error loading library data:', criticalErrors)
-                setPageError('Some library data could not be refreshed. You can retry below.')
+                setPageError('Core library records could not be loaded right now. You can retry below.')
             }
 
             const normalizedLogs = Array.isArray(logsRes.data) ? (logsRes.data as LogRow[]) : []
@@ -321,12 +406,23 @@ export default function LibraryPage() {
                 .map((l) => l.log_date as string)
             const streak = computeCurrentStreak(takenDates, todayStr)
 
+            const rawSchedules = Array.isArray(scheds.data)
+                ? (scheds.data as Array<{ created_at?: string | null; is_active?: boolean | null }>)
+                : []
+            setScheduleAdherenceInputs(
+                rawSchedules.map((s) => ({
+                    created_at: s?.created_at ?? null,
+                    is_active: s?.is_active ?? true,
+                }))
+            )
+
             setSupplements(normalizeSupplements(supps.data))
             setSchedules(normalizeSchedules(scheds.data))
             setInventory(normalizeInventory(inv.data))
             setRecentLogs(normalizedLogs)
             setComputedStreak(streak)
 
+            // Optional queries never fail the core library view
             const [versResult, scoresResult, profileResult] = await Promise.allSettled([
                 supabase
                     .from('stack_versions')
@@ -344,10 +440,6 @@ export default function LibraryPage() {
             if (versResult.status === 'fulfilled' && !versResult.value.error) {
                 setVersions(normalizeStackVersions(versResult.value.data))
             } else {
-                console.warn(
-                    'Optional stack_versions query failed:',
-                    versResult.status === 'fulfilled' ? versResult.value.error : versResult.reason
-                )
                 setVersions([])
             }
 
@@ -356,20 +448,13 @@ export default function LibraryPage() {
                     Array.isArray(scoresResult.value.data) ? (scoresResult.value.data as ScoreRow[]) : []
                 )
             } else {
-                console.warn(
-                    'Optional subjective_scores query failed:',
-                    scoresResult.status === 'fulfilled' ? scoresResult.value.error : scoresResult.reason
-                )
                 setRecentScores([])
             }
 
             const profileRow = profileResult.status === 'fulfilled' ? profileResult.value : null
-            if (profileResult.status === 'rejected') {
-                console.warn('Optional profile initialization failed:', profileResult.reason)
-            }
             const identity = resolveProfileIdentity(profileRow, user)
-            setProfile(profileRow ? (profileRow as ProfileSummary) : null)
             setResolvedUsername(identity.username)
+            setResolvedDisplayName(identity.displayName)
 
             void syncUserStatsToProfileAndLeaderboard(supabase, user.id, {
                 streak,
@@ -449,6 +534,7 @@ export default function LibraryPage() {
 
             if (error) throw error
             setEditingSuppId(null)
+            showToast(`${trimmedName} saved`)
             await loadData()
         } catch (err) {
             console.error('Failed to update supplement:', err)
@@ -458,19 +544,43 @@ export default function LibraryPage() {
         }
     }
 
-    const handleDeleteSupplement = async (id: string, e: React.MouseEvent) => {
+    const handleDeleteSupplement = async (id: string, name: string, e: React.MouseEvent) => {
         e.stopPropagation()
-        if (!confirm('Delete this supplement and its associated schedules and inventory?')) return
+        if (!confirm(`Delete "${name}" and its associated schedules and inventory?`)) return
         try {
             setPageError(null)
             const { error } = await supabase.from('supplements').delete().eq('id', id)
             if (error) throw error
             if (editingSuppId === id) setEditingSuppId(null)
+            showToast(`${name} deleted`)
             await loadData()
         } catch (err) {
             console.error('Failed to delete supplement:', err)
             setPageError('Could not delete supplement. Please try again.')
         }
+    }
+
+    const handleDeleteSchedule = async (scheduleId: string, label: string) => {
+        if (!confirm(`Remove this scheduled dose (${label})?`)) return
+        try {
+            const { error } = await supabase.from('schedules').delete().eq('id', scheduleId)
+            if (error) throw error
+            showToast('Schedule removed')
+            await loadData()
+        } catch (err) {
+            console.error('Failed to remove schedule:', err)
+            setPageError('Could not remove schedule. Please try again.')
+        }
+    }
+
+    const handleReviewDuplicate = (supplementId: string) => {
+        setSearchQuery('')
+        setActiveGoal('All')
+        setExpandedCard(supplementId)
+        window.setTimeout(() => {
+            const cardEl = supplementCardRefs.current[supplementId]
+            cardEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }, 60)
     }
 
     const handleDownloadPng = async () => {
@@ -487,6 +597,7 @@ export default function LibraryPage() {
             link.download = 'suppsync-stack.png'
             link.href = dataUrl
             link.click()
+            showToast('Stack card exported')
         } catch (error) {
             console.error('Failed to export PNG:', error)
             setShareNotice('Unable to export PNG image on this browser.')
@@ -505,6 +616,7 @@ export default function LibraryPage() {
             await navigator.clipboard.writeText(urlToCopy)
             setCopiedLink(true)
             setShareNotice(null)
+            showToast('Link copied')
             setTimeout(() => setCopiedLink(false), 2000)
         } catch (err) {
             console.error('Clipboard copy failed:', err)
@@ -561,6 +673,7 @@ export default function LibraryPage() {
 
             setNewVersionName('')
             setShowCommitDialog(false)
+            showToast(`Snapshot "${trimmedName}" saved`)
             await loadData()
         } catch (err) {
             console.error('Failed to commit stack version:', err)
@@ -593,6 +706,7 @@ export default function LibraryPage() {
                 .eq('id', versionId)
             if (activateError) throw activateError
 
+            showToast(`Activated "${name}"`)
             await loadData()
         } catch (err) {
             console.error('Failed to restore version:', err)
@@ -602,11 +716,21 @@ export default function LibraryPage() {
 
     const currentStreak = computedStreak
     const activeVersionName = versions.find((v) => v.is_active)?.version_name || 'v1.0 (Current)'
+    const todayStr = getLocalDateString()
 
     const activeSchedules = useMemo(
         () => schedules.filter((s) => s.is_active !== false),
         [schedules]
     )
+
+    const adherence7dPct = useMemo(() => {
+        const takenLogs = recentLogs
+            .filter((l): l is LogRow & { log_date: string } => l.status === 'taken' && typeof l.log_date === 'string' && l.log_date.trim().length > 0)
+            .map((l) => ({ log_date: l.log_date }))
+        const scheduleInput =
+            scheduleAdherenceInputs.length > 0 ? scheduleAdherenceInputs : activeSchedules.length
+        return computeWindowAdherencePct(takenLogs, scheduleInput, 7, todayStr)
+    }, [recentLogs, scheduleAdherenceInputs, activeSchedules.length, todayStr])
 
     const statsSummary = useMemo(
         () =>
@@ -617,9 +741,14 @@ export default function LibraryPage() {
                 recentScores,
                 activeSchedulesCount: activeSchedules.length,
                 windowDays: 7,
-                todayStr: getLocalDateString(),
+                todayStr,
             }),
-        [inventory, schedules, activeSchedules.length, recentLogs, recentScores]
+        [inventory, schedules, activeSchedules.length, recentLogs, recentScores, todayStr]
+    )
+
+    const duplicateScheduleGroups = useMemo(
+        () => groupDuplicateSlotSchedules(activeSchedules).filter((group) => group.hasDuplicates),
+        [activeSchedules]
     )
 
     const realAlerts = useMemo(
@@ -639,992 +768,1051 @@ export default function LibraryPage() {
 
     const timelineSlots = useMemo(() => buildTimelineSlots(activeSchedules), [activeSchedules])
 
+    const shareHandle = resolvedUsername
+        ? `@${resolvedUsername}`
+        : resolvedDisplayName || 'Account'
+
     if (isLoading) {
         return (
-            <div className="flex min-h-screen items-center justify-center">
-                <div className="flex flex-col items-center space-y-4">
-                    <Loader2 className="w-8 h-8 text-[#2D4B3A] animate-spin" />
-                    <p className="text-xs text-[#4A5D4D] font-semibold">Loading library...</p>
-                </div>
-            </div>
+            <Window strong>
+                <LoadingSkeleton rows={4} />
+            </Window>
         )
     }
 
     return (
-        <PageContainer className="px-0 sm:px-0 lg:px-0 space-y-8 pb-24">
-            <Suspense fallback={null}>
-                <ActionQueryWatcher actionName="add-supplement" onTrigger={handleAddQueryTrigger} />
-            </Suspense>
+        <Window strong>
+            <div className="space-y-8">
+                <Suspense fallback={null}>
+                    <ActionQueryWatcher actionName="add-supplement" onTrigger={handleAddQueryTrigger} />
+                </Suspense>
 
-            <PageHeader
-                title="Library"
-                subtitle="Manage your supplement stack, daily schedule, inventory, and protocol versions."
-                badges={
-                    <>
-                        <span className="bg-[#EFE2D6] border border-[rgba(45, 75, 58,0.18)] px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#2D4B3A]">
-                            {supplements.length} supplements
-                        </span>
-                        <span className="bg-[#E4EBE0] border border-[#445642]/25 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#445642]">
-                            {statsSummary.adherencePct !== null
-                                ? `${statsSummary.adherencePct}% 7d adherence`
-                                : 'No recent logs'}
-                        </span>
-                        <span className="bg-[#FCF9F2] border border-[rgba(45, 75, 58,0.20)] px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#2D4B3A]">
-                            {activeVersionName}
-                        </span>
-                        <span className="bg-[#D5DFCE]/70 border border-[rgba(45, 75, 58,0.22)] px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#1A2E23] inline-flex items-center space-x-1">
-                            <Flame className="w-3 h-3 text-[#7D2A1B]" />
-                            <span>{currentStreak}d streak</span>
-                        </span>
-                    </>
-                }
-                actions={
-                    <div className="flex items-center flex-wrap gap-2.5 w-full md:w-auto">
-                        <div className="relative flex-1 min-w-[180px] md:flex-none">
-                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4A5D4D]" />
-                            <input
-                                type="text"
-                                aria-label="Search supplement stack"
-                                placeholder="Search stack..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl pl-10 pr-4 h-9 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:border-[#9A3422] w-full md:w-52"
-                            />
-                        </div>
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setIsCoachOpen(true)}
-                            className="bg-[#FCF9F2] hover:bg-[#E4EBE0] text-[#2D4B3A] border-[rgba(45, 75, 58,0.32)] rounded-xl h-9 px-3.5 font-semibold"
-                        >
-                            <Brain className="w-4 h-4 mr-1.5 text-[#445642]" />
-                            <span>Stack Coach</span>
-                        </Button>
-                        <AiAnalysisDialog supplements={supplements} />
-                        <div ref={addSuppTriggerRef}>
-                            <AddSupplementDialog onSuccess={loadData} />
-                        </div>
-                    </div>
-                }
-            />
-
-            {pageError && (
-                <div
-                    role="alert"
-                    className="bg-[#9A3422]/10 border border-[#9A3422]/30 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-                >
-                    <div className="flex items-center gap-2.5 text-xs font-semibold text-[#7D2A1B]">
-                        <AlertTriangle className="w-4 h-4 shrink-0" />
-                        <span>{pageError}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => void loadData()}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#2D4B3A] bg-[#FCF9F2] border border-[rgba(45, 75, 58,0.35)] px-2.5 py-1 rounded-lg hover:bg-[#E4EBE0] cursor-pointer"
-                        >
-                            <RefreshCw className="w-3 h-3" />
-                            <span>Retry</span>
-                        </button>
-                        <button
-                            type="button"
-                            aria-label="Dismiss error"
-                            onClick={() => setPageError(null)}
-                            className="p-1 text-[#2D4B3A] hover:bg-[#EFE2D6] rounded-lg cursor-pointer"
-                        >
-                            <X className="w-3.5 h-3.5" />
-                        </button>
-                    </div>
-                </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                {/* Left Column */}
-                <div className="lg:col-span-8 space-y-6 min-w-0">
-                    {/* 7-Day Stack & Check-in Metrics */}
-                    <SectionCard
-                        title="7-Day Snapshot"
-                        icon={<Activity className="w-4 h-4 text-[#445642]" />}
-                        action={
-                            <span className="text-xs font-medium text-[#4A5D4D]">
-                                {statsSummary.activeSchedulesCount} active doses / day
+                <PageHeader
+                    title="Library"
+                    subtitle="Manage your supplement stack, daily schedule, inventory, and protocol versions."
+                    badges={
+                        <>
+                            <span className="bg-white/10 border border-white/16 px-2.5 py-1 rounded-full text-[11px] font-semibold text-white tabular-nums">
+                                {supplements.length} supplements
                             </span>
-                        }
-                        className="space-y-4"
-                    >
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                            <ProgressMiniRing
-                                label="Adherence"
-                                pct={statsSummary.adherencePct ?? 0}
-                                displayValue={statsSummary.adherencePct !== null ? `${statsSummary.adherencePct}%` : '—'}
-                                strokeClass="stroke-[#445642]"
-                            />
-                            <ProgressMiniRing
-                                label="Sleep"
-                                pct={(statsSummary.avgSleep ?? 0) * 10}
-                                displayValue={statsSummary.avgSleep !== null ? statsSummary.avgSleep.toFixed(1) : '—'}
-                                strokeClass="stroke-[#2D4B3A]"
-                            />
-                            <ProgressMiniRing
-                                label="Focus"
-                                pct={(statsSummary.avgFocus ?? 0) * 10}
-                                displayValue={statsSummary.avgFocus !== null ? statsSummary.avgFocus.toFixed(1) : '—'}
-                                strokeClass="stroke-[#7D2A1B]"
-                            />
-                            <ProgressMiniRing
-                                label="Energy"
-                                pct={(statsSummary.avgEnergy ?? 0) * 10}
-                                displayValue={statsSummary.avgEnergy !== null ? statsSummary.avgEnergy.toFixed(1) : '—'}
-                                strokeClass="stroke-[#825130]"
-                            />
-                        </div>
-
-                        <div className="mt-4 bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.14)] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div>
-                                <p className="text-xs font-bold text-[#2D4B3A]">Stack Overview</p>
-                                <p className="text-xs text-[#4A5D4D] mt-0.5">
-                                    {supplements.length === 0
-                                        ? 'Add supplements to build your daily protocol and run interaction checks.'
-                                        : `Tracking ${supplements.length} supplements across ${statsSummary.activeSchedulesCount} scheduled doses.`}
-                                </p>
+                            <span className="bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#7ee8d0] tabular-nums">
+                                {adherence7dPct !== null
+                                    ? `${adherence7dPct}% 7d adherence`
+                                    : 'No recent logs'}
+                            </span>
+                            <span className="bg-white/10 border border-white/16 px-2.5 py-1 rounded-full text-[11px] font-semibold text-white">
+                                {activeVersionName}
+                            </span>
+                            <span className="bg-[#e3fbb0]/18 border border-[#e3fbb0]/30 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#e3fbb0] inline-flex items-center space-x-1 tabular-nums">
+                                <Flame className="w-3 h-3" />
+                                <span>{currentStreak}d streak</span>
+                            </span>
+                        </>
+                    }
+                    actions={
+                        <div className="flex items-center flex-wrap gap-2.5 w-full md:w-auto">
+                            <div className="relative flex-1 min-w-[180px] md:flex-none">
+                                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/70" />
+                                <input
+                                    type="text"
+                                    aria-label="Search supplement stack"
+                                    placeholder="Search stack..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="bg-white/10 border border-white/24 rounded-full pl-10 pr-4 h-9 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0] w-full md:w-52"
+                                />
                             </div>
-                            <button
+                            <Button
                                 type="button"
+                                size="sm"
+                                variant="outline"
                                 onClick={() => setIsCoachOpen(true)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E4EBE0] border border-[#445642]/25 text-xs font-semibold text-[#445642] hover:bg-[#2D4B3A] hover:text-[#F6F1E5] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+                                className="h-9 px-3.5 font-semibold"
                             >
-                                <Brain className="w-3.5 h-3.5" />
-                                <span>Ask Stack Coach</span>
-                            </button>
+                                <Brain className="w-4 h-4 mr-1.5 text-[#7ee8d0]" />
+                                <span>Stack Coach</span>
+                            </Button>
+                            <AiAnalysisDialog supplements={supplements} />
+                            <div ref={addSuppTriggerRef}>
+                                <AddSupplementDialog onSuccess={loadData} />
+                            </div>
                         </div>
-                    </SectionCard>
+                    }
+                />
 
-                    {/* Supplement Grid */}
-                    <SectionCard
-                        title="Your Supplements"
-                        icon={<Pill className="w-4 h-4 text-[#2D4B3A]" />}
-                        action={
-                            <span className="text-xs font-medium text-[#4A5D4D]">
-                                {filteredSupplements.length} shown
-                            </span>
-                        }
-                    >
-                        {filteredSupplements.length === 0 ? (
-                            <EmptyState
-                                icon={<Pill className="w-5 h-5" />}
-                                title="No supplements found"
-                                description={
-                                    supplements.length === 0
-                                        ? 'Add your first supplement to track doses, timing, and inventory.'
-                                        : 'No supplements match your current search or goal filter.'
-                                }
-                                action={
-                                    supplements.length === 0 ? (
+                {pageError && (
+                    <ErrorState
+                        title="Library refresh issue"
+                        message={pageError}
+                        onRetry={() => {
+                            setIsLoading(true)
+                            void loadData()
+                        }}
+                    />
+                )}
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    {/* Left Column */}
+                    <div className="lg:col-span-8 space-y-6 min-w-0">
+                        {/* 7-Day Stack & Check-in Metrics */}
+                        <SectionCard
+                            title="7-Day Snapshot"
+                            icon={<Activity className="w-4 h-4" />}
+                            action={
+                                <span className="text-xs font-medium text-white/80 tabular-nums">
+                                    {statsSummary.activeSchedulesCount} active doses / day
+                                </span>
+                            }
+                            className="space-y-4"
+                        >
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                                <ProgressMiniRing
+                                    label="Adherence"
+                                    pct={adherence7dPct ?? 0}
+                                    displayValue={adherence7dPct !== null ? `${adherence7dPct}%` : '—'}
+                                    strokeClass="stroke-[#3cc4b4]"
+                                />
+                                <ProgressMiniRing
+                                    label="Sleep"
+                                    pct={(statsSummary.avgSleep ?? 0) * 10}
+                                    displayValue={statsSummary.avgSleep !== null ? statsSummary.avgSleep.toFixed(1) : '—'}
+                                    strokeClass="stroke-[#7ee8d0]"
+                                />
+                                <ProgressMiniRing
+                                    label="Focus"
+                                    pct={(statsSummary.avgFocus ?? 0) * 10}
+                                    displayValue={statsSummary.avgFocus !== null ? statsSummary.avgFocus.toFixed(1) : '—'}
+                                    strokeClass="stroke-[#8ef0d6]"
+                                />
+                                <ProgressMiniRing
+                                    label="Energy"
+                                    pct={(statsSummary.avgEnergy ?? 0) * 10}
+                                    displayValue={statsSummary.avgEnergy !== null ? statsSummary.avgEnergy.toFixed(1) : '—'}
+                                    strokeClass="stroke-[#e3fbb0]"
+                                />
+                            </div>
+
+                            <div className="mt-4 bg-white/[0.06] border border-white/14 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-xs font-semibold text-white">Stack Overview</p>
+                                    <p className="text-xs text-white/80 mt-0.5">
+                                        {supplements.length === 0
+                                            ? 'Add supplements to build your daily protocol and run interaction checks.'
+                                            : `Tracking ${supplements.length} supplements across ${statsSummary.activeSchedulesCount} scheduled doses.`}
+                                    </p>
+                                    <p className="text-[11px] text-white/70 mt-1">
+                                        AI tools provide tracking guidance only.{' '}
+                                        <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                            Health disclaimer
+                                        </Link>
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCoachOpen(true)}
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#1b1d19] hover:bg-[#e3fbb0] text-xs font-semibold transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+                                >
+                                    <Brain className="w-3.5 h-3.5" />
+                                    <span>Ask Stack Coach</span>
+                                </button>
+                            </div>
+                        </SectionCard>
+
+                        {/* Duplicate Same-Slot Schedules Warning */}
+                        {duplicateScheduleGroups.length > 0 && (
+                            <SectionCard
+                                title="Repeated Same-Slot Schedules"
+                                subtitle="Review overlapping schedules in the same time window. Nothing is removed automatically."
+                                icon={<AlertTriangle className="w-4 h-4 text-[#e3fbb0]" />}
+                                className="border-[#e3fbb0]/35 bg-[#e3fbb0]/[0.06]"
+                            >
+                                <div className="space-y-2.5">
+                                    {duplicateScheduleGroups.map((group) => (
+                                        <div
+                                            key={group.key}
+                                            className="rounded-2xl bg-white/[0.06] border border-white/14 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                        >
+                                            <div className="min-w-0 space-y-1">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span className="text-sm font-semibold text-white">
+                                                        {group.supplementName}
+                                                    </span>
+                                                    <span className="text-[11px] font-semibold bg-[#e3fbb0]/18 border border-[#e3fbb0]/30 text-[#e3fbb0] px-2 py-0.5 rounded-full">
+                                                        {group.slot} · {group.schedules.length} schedules
+                                                    </span>
+                                                </div>
+                                                <p className="text-xs text-white/80">
+                                                    {group.matchingUnitTotal
+                                                        ? `Combined ${group.slot.toLowerCase()} total: ${formatAmount(group.matchingUnitTotal.amount)} ${group.matchingUnitTotal.unit}`
+                                                        : 'Schedules use different units — review individual doses.'}
+                                                </p>
+                                            </div>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => handleReviewDuplicate(group.supplementId)}
+                                                className="shrink-0"
+                                            >
+                                                Review
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </SectionCard>
+                        )}
+
+                        {/* Supplement Grid */}
+                        <SectionCard
+                            title="Your Supplements"
+                            icon={<Pill className="w-4 h-4" />}
+                            action={
+                                <span className="text-xs font-medium text-white/80 tabular-nums">
+                                    {filteredSupplements.length} shown
+                                </span>
+                            }
+                        >
+                            {filteredSupplements.length === 0 ? (
+                                <EmptyState
+                                    icon={<Pill className="w-5 h-5" />}
+                                    title="No supplements found"
+                                    description={
+                                        supplements.length === 0
+                                            ? 'Add your first supplement to track doses, timing, and inventory.'
+                                            : 'No supplements match your current search or goal filter.'
+                                    }
+                                    action={
+                                        supplements.length === 0 ? (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                onClick={() => {
+                                                    addSuppTriggerRef.current
+                                                        ?.querySelector<HTMLButtonElement>('button')
+                                                        ?.click()
+                                                }}
+                                            >
+                                                <Plus className="w-4 h-4 mr-1.5" />
+                                                Add Supplement
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => {
+                                                    setSearchQuery('')
+                                                    setActiveGoal('All')
+                                                }}
+                                            >
+                                                Reset Filters
+                                            </Button>
+                                        )
+                                    }
+                                />
+                            ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                                    {filteredSupplements.map((sup, idx) => {
+                                        const supKey = sup.id || `supp-${idx}`
+                                        const isExpanded = expandedCard === supKey
+                                        const isEditingThis = editingSuppId === sup.id
+                                        const isFav = favorites.includes(supKey)
+                                        const hasInventory = inventory.find((i) => i.supplement_id === sup.id)
+                                        const supSchedules = activeSchedules.filter((s) => s.supplement_id === sup.id)
+                                        const primaryDose = supSchedules[0]
+                                        const accentHex = safeColorHex(sup.color_hex, DEFAULT_SUPPLEMENT_COLOR)
+
+                                        const hasRealBrand =
+                                            Boolean(sup.brand) && sup.brand.trim().toLowerCase() !== 'generic'
+                                        const doseAndTime = primaryDose
+                                            ? `${formatAmount(primaryDose.dosage_amount)} ${primaryDose.dosage_unit} · ${formatScheduleTimingLabel(primaryDose)}${supSchedules.length > 1 ? ` (+${supSchedules.length - 1})` : ''}`
+                                            : 'Unscheduled · Optional timing'
+                                        const compactSubtitle = hasRealBrand
+                                            ? `${sup.brand} · ${doseAndTime}`
+                                            : doseAndTime
+
+                                        return (
+                                            <div
+                                                key={supKey}
+                                                ref={(el) => {
+                                                    if (sup.id) supplementCardRefs.current[sup.id] = el
+                                                }}
+                                                onClick={() => {
+                                                    if (!isEditingThis) {
+                                                        setExpandedCard(isExpanded ? null : supKey)
+                                                    }
+                                                }}
+                                                className={cn(
+                                                    'p-4 rounded-2xl border cursor-pointer transition-colors relative overflow-hidden flex flex-col justify-between',
+                                                    isExpanded
+                                                        ? 'border-[#7ee8d0]/60 bg-white/[0.11]'
+                                                        : 'bg-white/[0.06] border-white/14 hover:bg-white/[0.09] hover:border-white/24'
+                                                )}
+                                            >
+                                                <div
+                                                    className="absolute left-0 top-0 bottom-0 w-1.5"
+                                                    style={{ backgroundColor: accentHex }}
+                                                />
+
+                                                <div>
+                                                    <div className="flex justify-between items-start gap-2 pl-2">
+                                                        <div className="min-w-0">
+                                                            <span className="text-[11px] font-semibold text-[#7ee8d0] block truncate">
+                                                                {compactSubtitle}
+                                                            </span>
+                                                            <h3 className="text-sm font-semibold text-white leading-snug mt-0.5 break-words">
+                                                                {sup.name}
+                                                            </h3>
+                                                        </div>
+                                                        <div className="flex items-center space-x-0.5 shrink-0">
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => startEditSupplement(sup, e)}
+                                                                className="p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/14 transition-colors cursor-pointer"
+                                                                title="Edit supplement & notes"
+                                                                aria-label={`Edit ${sup.name}`}
+                                                            >
+                                                                <Pencil className="w-3.5 h-3.5" />
+                                                            </button>
+                                                            <Link
+                                                                href={safeResearchHref(sup.name)}
+                                                                onClick={(e) => e.stopPropagation()}
+                                                                className="p-1.5 rounded-lg text-white/75 hover:text-[#7ee8d0] hover:bg-white/14"
+                                                                title="Research summary"
+                                                                aria-label={`Research ${sup.name}`}
+                                                            >
+                                                                <BookOpen className="w-3.5 h-3.5" />
+                                                            </Link>
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => toggleFavorite(supKey, e)}
+                                                                className={cn(
+                                                                    'p-1.5 rounded-lg transition-colors hover:bg-white/14 cursor-pointer',
+                                                                    isFav ? 'text-[#e3fbb0]' : 'text-white/75'
+                                                                )}
+                                                                aria-label="Favorite"
+                                                            >
+                                                                <Star className={cn('w-3.5 h-3.5', isFav && 'fill-current')} />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => handleDeleteSupplement(sup.id, sup.name, e)}
+                                                                className="p-1.5 rounded-lg text-white/75 hover:text-[#ffd0ca] hover:bg-[#e56b5e]/20 transition-colors cursor-pointer"
+                                                                aria-label="Delete supplement"
+                                                            >
+                                                                <Trash className="w-3.5 h-3.5" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex items-center flex-wrap gap-1.5 mt-2.5 pl-2">
+                                                        <span className="text-[11px] font-semibold text-white bg-white/12 px-2.5 py-0.5 rounded-full">
+                                                            {sup.category}
+                                                        </span>
+                                                        {sup.form && sup.form.toLowerCase() !== 'supplement' && (
+                                                            <span className="text-[11px] font-medium text-white/85 bg-white/[0.06] border border-white/14 px-2.5 py-0.5 rounded-full">
+                                                                {sup.form}
+                                                            </span>
+                                                        )}
+                                                        {sup.notes && (
+                                                            <span className="text-[11px] font-medium text-[#1d3a35] bg-[#8ef0d6] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                                                                <NotebookPen className="w-3 h-3" />
+                                                                <span>Notes</span>
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {isExpanded && (
+                                                    <div
+                                                        className="mt-3.5 pt-3.5 border-t border-white/14 pl-2 space-y-3 text-xs"
+                                                        onClick={(e) => e.stopPropagation()}
+                                                    >
+                                                        {isEditingThis ? (
+                                                            <form
+                                                                onSubmit={(e) => void handleSaveEditSupplement(sup.id, e)}
+                                                                className="space-y-2.5"
+                                                            >
+                                                                <div className="grid grid-cols-2 gap-2">
+                                                                    <input
+                                                                        type="text"
+                                                                        aria-label="Supplement name"
+                                                                        value={editName}
+                                                                        onChange={(e) => setEditName(e.target.value)}
+                                                                        placeholder="Name"
+                                                                        className="col-span-2 bg-white/10 border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                                                        required
+                                                                    />
+                                                                    <input
+                                                                        type="text"
+                                                                        aria-label="Brand"
+                                                                        value={editBrand}
+                                                                        onChange={(e) => setEditBrand(e.target.value)}
+                                                                        placeholder="Brand (optional)"
+                                                                        className="bg-white/10 border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                                                    />
+                                                                    <input
+                                                                        type="text"
+                                                                        aria-label="Category"
+                                                                        value={editCategory}
+                                                                        onChange={(e) => setEditCategory(e.target.value)}
+                                                                        placeholder="Category"
+                                                                        className="bg-white/10 border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                                                    />
+                                                                    <select
+                                                                        aria-label="Form"
+                                                                        value={editForm}
+                                                                        onChange={(e) => setEditForm(e.target.value)}
+                                                                        className="bg-[#2c2f29] border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white [color-scheme:dark] focus:outline-none focus:border-[#e3fbb0]"
+                                                                    >
+                                                                        <option value="Powder">Powder</option>
+                                                                        <option value="Pill">Pill</option>
+                                                                        <option value="Liquid">Liquid</option>
+                                                                        <option value="Gummy">Gummy</option>
+                                                                        <option value="Supplement">Supplement</option>
+                                                                    </select>
+                                                                    <input
+                                                                        type="url"
+                                                                        aria-label="Reorder URL"
+                                                                        value={editReorderUrl}
+                                                                        onChange={(e) => setEditReorderUrl(e.target.value)}
+                                                                        placeholder="Reorder URL (https://...)"
+                                                                        className="bg-white/10 border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                                                    />
+                                                                </div>
+                                                                <textarea
+                                                                    aria-label="Journal and notes"
+                                                                    value={editNotes}
+                                                                    onChange={(e) => setEditNotes(e.target.value)}
+                                                                    placeholder="Journal / notes (e.g. take with fat-containing meal)..."
+                                                                    rows={2}
+                                                                    className="w-full bg-white/10 border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                                                />
+                                                                {editError && (
+                                                                    <p className="text-[11px] font-semibold text-[#ffd0ca]">
+                                                                        {editError}
+                                                                    </p>
+                                                                )}
+                                                                <div className="flex justify-end gap-2">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={cancelEditSupplement}
+                                                                        className="px-3 py-1.5 rounded-full border border-white/24 text-white text-[11px] font-semibold hover:bg-white/14 cursor-pointer"
+                                                                    >
+                                                                        Cancel
+                                                                    </button>
+                                                                    <button
+                                                                        type="submit"
+                                                                        disabled={isSavingEdit}
+                                                                        className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#e3fbb0] text-[#1b1d19] text-[11px] font-semibold cursor-pointer"
+                                                                    >
+                                                                        {isSavingEdit ? 'Saving...' : 'Save'}
+                                                                    </button>
+                                                                </div>
+                                                            </form>
+                                                        ) : (
+                                                            <>
+                                                                <div className="space-y-2">
+                                                                    <div className="flex flex-wrap justify-between items-center gap-2 text-white/80">
+                                                                        <span className="font-medium">Schedules:</span>
+                                                                        <AddScheduleDialog
+                                                                            supplementId={sup.id}
+                                                                            supplementName={sup.name}
+                                                                            supplementForm={sup.form}
+                                                                            existingSchedules={schedules}
+                                                                            onSuccess={loadData}
+                                                                        />
+                                                                    </div>
+                                                                    {supSchedules.length > 0 ? (
+                                                                        <div className="space-y-1.5">
+                                                                            {supSchedules.map((s) => {
+                                                                                const lbl = `${formatAmount(s.dosage_amount)} ${s.dosage_unit} · ${formatScheduleTimingLabel(s)}`
+                                                                                return (
+                                                                                    <div
+                                                                                        key={s.id}
+                                                                                        className="flex items-center justify-between gap-2 bg-white/[0.06] border border-white/12 rounded-xl px-2.5 py-1.5"
+                                                                                    >
+                                                                                        <span className="font-semibold text-white truncate">
+                                                                                            {lbl}
+                                                                                        </span>
+                                                                                        <button
+                                                                                            type="button"
+                                                                                            onClick={() => void handleDeleteSchedule(s.id, lbl)}
+                                                                                            className="text-[11px] font-semibold text-[#ffd0ca] hover:underline shrink-0 cursor-pointer"
+                                                                                            aria-label={`Remove ${lbl}`}
+                                                                                        >
+                                                                                            Remove
+                                                                                        </button>
+                                                                                    </div>
+                                                                                )
+                                                                            })}
+                                                                        </div>
+                                                                    ) : (
+                                                                        <span className="font-semibold text-white/80 block">Unscheduled</span>
+                                                                    )}
+                                                                </div>
+
+                                                                {hasInventory ? (
+                                                                    <div className="flex justify-between items-center text-white/80">
+                                                                        <span>Remaining:</span>
+                                                                        <span
+                                                                            className={cn(
+                                                                                'font-semibold tabular-nums',
+                                                                                hasInventory.amount_remaining <=
+                                                                                    (hasInventory.low_stock_threshold ?? 5)
+                                                                                    ? 'text-[#ffd0ca]'
+                                                                                    : 'text-[#8ef0d6]'
+                                                                            )}
+                                                                        >
+                                                                            {hasInventory.amount_remaining}{' '}
+                                                                            {hasInventory.unit || 'doses'}
+                                                                        </span>
+                                                                    </div>
+                                                                ) : (
+                                                                    <div className="text-white/75">Inventory not tracked</div>
+                                                                )}
+
+                                                                <div className="flex items-start justify-between gap-2 border-l-2 border-[#7ee8d0]/50 pl-2.5">
+                                                                    <p className="text-white/85">
+                                                                        {sup.notes || 'No journal notes yet.'}
+                                                                    </p>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={(e) => startEditSupplement(sup, e)}
+                                                                        className="text-[11px] font-semibold text-[#7ee8d0] hover:underline shrink-0 cursor-pointer"
+                                                                    >
+                                                                        Edit
+                                                                    </button>
+                                                                </div>
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                )}
+
+                                                <div className="flex justify-between items-center mt-3 pt-2.5 border-t border-white/12 pl-2">
+                                                    <span className="text-[11px] font-medium text-white/75">
+                                                        {isExpanded ? 'Collapse' : 'Schedule & notes'}
+                                                    </span>
+                                                    <ChevronRight
+                                                        className={cn(
+                                                            'w-3.5 h-3.5 text-white/75 transition-transform',
+                                                            isExpanded && 'rotate-90'
+                                                        )}
+                                                    />
+                                                </div>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            )}
+                        </SectionCard>
+
+                        {/* Daily Schedule Timeline */}
+                        <SectionCard
+                            title="Daily Schedule Timeline"
+                            subtitle={`${activeSchedules.length} active scheduled ${activeSchedules.length === 1 ? 'dose' : 'doses'} per day`}
+                            icon={<Clock className="w-4 h-4" />}
+                        >
+                            {activeSchedules.length === 0 ? (
+                                <EmptyState
+                                    icon={<Clock className="w-5 h-5" />}
+                                    title="No scheduled doses yet"
+                                    description="Open any supplement card above and choose Schedule to organize your daily timing."
+                                />
+                            ) : (
+                                <div className="relative border-l-2 border-white/20 pl-6 ml-2 space-y-6">
+                                    {(['Morning', 'Afternoon', 'Evening', 'Night'] as const).map((slot) => {
+                                        const slotSchedules = timelineSlots[slot]
+                                        const groupedEntries = groupSlotSchedules(slotSchedules)
+                                        const slotTotals = formatSlotTotals(slotSchedules)
+
+                                        return (
+                                            <div key={slot} className="relative">
+                                                <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-[#2c2f29] border-2 border-[#7ee8d0] flex items-center justify-center">
+                                                    <div className="w-1.5 h-1.5 rounded-full bg-[#e3fbb0]" />
+                                                </div>
+
+                                                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                                    <h3 className="text-xs font-semibold text-white flex items-center gap-1.5">
+                                                        <span>{slot}</span>
+                                                        <span className="text-[11px] text-white/75 font-medium tabular-nums">
+                                                            ({slotSchedules.length}{' '}
+                                                            {slotSchedules.length === 1 ? 'dose' : 'doses'})
+                                                        </span>
+                                                    </h3>
+                                                    {slotTotals && (
+                                                        <span className="text-[11px] font-semibold text-[#1d3a35] bg-[#8ef0d6] px-2.5 py-0.5 rounded-full tabular-nums">
+                                                            Daily total: {slotTotals}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                {groupedEntries.length === 0 ? (
+                                                    <p className="text-xs text-white/75">No supplements scheduled.</p>
+                                                ) : (
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {groupedEntries.map((entry) => (
+                                                            <div
+                                                                key={`${slot}-${entry.key}`}
+                                                                className="px-3 py-1.5 rounded-full bg-white/[0.08] border border-white/16 flex items-center space-x-2 text-xs text-white"
+                                                            >
+                                                                <div
+                                                                    className="w-2 h-2 rounded-full shrink-0"
+                                                                    style={{ backgroundColor: entry.colorHex }}
+                                                                />
+                                                                <span className="font-semibold">{entry.name}</span>
+                                                                <span className="text-[11px] text-white/80 tabular-nums">
+                                                                    {entry.totalAmount !== null
+                                                                        ? `${formatAmount(entry.totalAmount)} ${entry.unitLabel}`
+                                                                        : entry.unitLabel}
+                                                                </span>
+                                                                {entry.count > 1 && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleReviewDuplicate(entry.supplementId)}
+                                                                        className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-[#e3fbb0] text-[#1d3a35] cursor-pointer"
+                                                                        title="Review repeated schedule"
+                                                                    >
+                                                                        &times;{entry.count}
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            )}
+                        </SectionCard>
+
+                        {/* Stack Versions */}
+                        <SectionCard
+                            title="Stack Versions"
+                            icon={<GitBranch className="w-4 h-4" />}
+                            action={
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setVersionError(null)
+                                        setShowCommitDialog(true)
+                                    }}
+                                    className="flex items-center space-x-1 text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] cursor-pointer"
+                                >
+                                    <Plus className="w-3.5 h-3.5" />
+                                    <span>Save Snapshot</span>
+                                </button>
+                            }
+                        >
+                            {showCommitDialog && (
+                                <div className="bg-white/[0.06] border border-white/16 rounded-2xl p-4 mb-4 space-y-3">
+                                    <div className="flex justify-between items-center">
+                                        <h3 className="text-xs font-semibold text-white">Save Stack Snapshot</h3>
+                                        <button
+                                            type="button"
+                                            aria-label="Close snapshot dialog"
+                                            onClick={() => setShowCommitDialog(false)}
+                                            className="text-white/75 hover:text-white cursor-pointer"
+                                        >
+                                            <X className="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
+                                    <input
+                                        value={newVersionName}
+                                        onChange={(e) => setNewVersionName(e.target.value)}
+                                        placeholder="Version name (e.g. Hypertrophy Block v2)"
+                                        className="w-full bg-white/10 border border-white/24 rounded-full px-4 py-2 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                    />
+                                    {versionError && <p className="text-xs font-semibold text-[#ffd0ca]">{versionError}</p>}
+                                    <button
+                                        type="button"
+                                        onClick={handleCommitStack}
+                                        disabled={isSavingVersion || !newVersionName.trim()}
+                                        className="w-full bg-white hover:bg-[#e3fbb0] disabled:opacity-50 text-[#1b1d19] font-semibold text-xs h-9 rounded-full transition-colors cursor-pointer"
+                                    >
+                                        {isSavingVersion ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Save Snapshot'}
+                                    </button>
+                                </div>
+                            )}
+
+                            {versions.length === 0 ? (
+                                <EmptyState
+                                    icon={<GitBranch className="w-5 h-5" />}
+                                    title="No stack snapshots saved"
+                                    description="Save a snapshot of your current active schedule to compare or switch protocols later."
+                                />
+                            ) : (
+                                <div className="space-y-3.5 relative before:absolute before:inset-y-0 before:left-3.5 before:w-0.5 before:bg-white/20">
+                                    {versions.map((ver, idx) => (
+                                        <div key={ver.id || `ver-${idx}`} className="relative pl-8 flex items-center justify-between gap-2">
+                                            <div
+                                                className={cn(
+                                                    'absolute left-[9px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2',
+                                                    ver.is_active
+                                                        ? 'border-[#7ee8d0] bg-[#7ee8d0]'
+                                                        : 'border-white/50 bg-[#2c2f29]'
+                                                )}
+                                            />
+                                            <div className="min-w-0">
+                                                <h3
+                                                    className={cn(
+                                                        'text-xs font-semibold truncate',
+                                                        ver.is_active ? 'text-[#e3fbb0]' : 'text-white'
+                                                    )}
+                                                >
+                                                    {ver.version_name}
+                                                </h3>
+                                                <span className="text-[11px] text-white/75">
+                                                    {formatStackVersionDate(ver.created_at)}
+                                                </span>
+                                            </div>
+
+                                            {!ver.is_active && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRestoreVersion(ver.id, ver.version_name)}
+                                                    className="bg-white/10 border border-white/20 hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-semibold flex items-center space-x-1 cursor-pointer shrink-0"
+                                                >
+                                                    <Undo2 className="w-3 h-3" />
+                                                    <span>Activate</span>
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </SectionCard>
+                    </div>
+
+                    {/* Right Column */}
+                    <div className="lg:col-span-4 space-y-6 min-w-0">
+                        {/* Goal Filter */}
+                        <SectionCard
+                            title="Filter by Goal"
+                            icon={<Trophy className="w-4 h-4 text-[#e3fbb0]" />}
+                        >
+                            <div className="flex flex-wrap gap-1.5">
+                                {LIBRARY_GOALS.map((goal) => (
+                                    <button
+                                        key={goal}
+                                        type="button"
+                                        onClick={() => setActiveGoal(goal)}
+                                        className={cn(
+                                            'px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer',
+                                            activeGoal === goal
+                                                ? 'bg-white text-[#1b1d19] border-white'
+                                                : 'bg-white/[0.08] border-white/16 text-white hover:bg-white/16'
+                                        )}
+                                    >
+                                        {goal}
+                                    </button>
+                                ))}
+                            </div>
+                        </SectionCard>
+
+                        {/* Stack Metrics */}
+                        <SectionCard
+                            title="Stack Metrics"
+                            icon={<TrendingUp className="w-4 h-4" />}
+                        >
+                            <div className="grid grid-cols-2 gap-3">
+                                <StatTile
+                                    label="7d Adherence"
+                                    value={adherence7dPct !== null ? `${adherence7dPct}%` : '—'}
+                                    tone="teal"
+                                />
+                                <StatTile
+                                    label="Low Stock"
+                                    value={statsSummary.lowStockCount}
+                                    tone={statsSummary.lowStockCount > 0 ? 'ember' : 'default'}
+                                />
+                            </div>
+
+                            <div className="space-y-1.5 pt-4">
+                                <div className="flex justify-between text-xs font-medium text-white/80">
+                                    <span>Inventory Capacity</span>
+                                    <span className="text-white font-semibold tabular-nums">
+                                        {statsSummary.inventoryCapacityPct !== null
+                                            ? `${statsSummary.inventoryCapacityPct}%`
+                                            : 'No inventory'}
+                                    </span>
+                                </div>
+                                <div className="w-full h-2 bg-white/14 rounded-full overflow-hidden">
+                                    <div
+                                        className="h-full bg-[image:var(--hv-grad)] transition-all"
+                                        style={{ width: `${statsSummary.inventoryCapacityPct ?? 0}%` }}
+                                    />
+                                </div>
+                            </div>
+                        </SectionCard>
+
+                        {/* Inventory */}
+                        <SectionCard
+                            title="Inventory"
+                            icon={<ShoppingCart className="w-4 h-4" />}
+                        >
+                            <div className="space-y-2.5">
+                                {inventory.length === 0 ? (
+                                    <p className="text-xs text-white/75 text-center py-2">No inventory tracked yet.</p>
+                                ) : (
+                                    inventory.map((item, idx) => {
+                                        const remaining = item.amount_remaining ?? 0
+                                        const threshold = item.low_stock_threshold ?? 5
+                                        const isLow = remaining <= threshold
+                                        const reorderUrl = item.supplements?.reorder_url
+                                        const canReorder = isSafeHttpUrl(reorderUrl)
+                                        const suppName = item.supplements?.name || 'Unnamed Supplement'
+
+                                        return (
+                                            <div
+                                                key={item.id || `inv-${idx}`}
+                                                className="p-3 bg-white/[0.06] border border-white/14 rounded-2xl flex items-center justify-between gap-2"
+                                            >
+                                                <div className="min-w-0">
+                                                    <h3 className="text-xs font-semibold text-white truncate">
+                                                        {suppName}
+                                                    </h3>
+                                                    <span
+                                                        className={cn(
+                                                            'text-[11px] block mt-0.5 tabular-nums',
+                                                            isLow ? 'text-[#ffd0ca] font-semibold' : 'text-white/75 font-medium'
+                                                        )}
+                                                    >
+                                                        {remaining} {item.unit || 'servings'} left
+                                                    </span>
+                                                </div>
+
+                                                {canReorder && reorderUrl ? (
+                                                    <a
+                                                        href={reorderUrl}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="bg-white hover:bg-[#e3fbb0] p-2 rounded-full text-[#1b1d19] transition-colors shrink-0"
+                                                        aria-label={`Reorder ${suppName}`}
+                                                    >
+                                                        <ShoppingCart className="w-3.5 h-3.5" />
+                                                    </a>
+                                                ) : (
+                                                    <span
+                                                        className={cn(
+                                                            'text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0',
+                                                            isLow
+                                                                ? 'bg-[#e56b5e]/20 text-[#ffd0ca]'
+                                                                : 'bg-[#8ef0d6] text-[#1d3a35]'
+                                                        )}
+                                                    >
+                                                        {isLow ? 'Low' : 'Stocked'}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )
+                                    })
+                                )}
+                            </div>
+                        </SectionCard>
+
+                        {/* Stack Alerts */}
+                        <SectionCard
+                            title="Stack Alerts"
+                            icon={<AlertTriangle className="w-4 h-4 text-[#e3fbb0]" />}
+                        >
+                            {realAlerts.length === 0 ? (
+                                <p className="text-xs text-white/75">No inventory or scheduling alerts right now.</p>
+                            ) : (
+                                <div className="space-y-2.5 text-xs">
+                                    {realAlerts.map((alertItem, idx) => (
+                                        <div
+                                            key={idx}
+                                            className={cn(
+                                                'p-3 rounded-2xl border',
+                                                alertItem.tone === 'amber'
+                                                    ? 'bg-[#e3fbb0]/12 border-[#e3fbb0]/30 text-white'
+                                                    : 'bg-[#3cc4b4]/14 border-[#7ee8d0]/30 text-white'
+                                            )}
+                                        >
+                                            <span className="font-semibold block mb-0.5">{alertItem.title}</span>
+                                            <span className="text-xs text-white/82">{alertItem.body}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </SectionCard>
+
+                        {/* Compact Share Stack Card */}
+                        <SectionCard
+                            title="Share Stack"
+                            icon={<Share2 className="w-4 h-4" />}
+                        >
+                            <div className="space-y-3">
+                                <div
+                                    ref={shareCardRef}
+                                    className="relative rounded-[24px] overflow-hidden border border-white/22 p-4 space-y-2.5 bg-gradient-to-br from-[#2c2f29] via-[#222a26] to-[#1d3a35] text-white"
+                                >
+                                    <div className="flex justify-between items-center gap-2">
+                                        <div className="min-w-0">
+                                            <span className="text-[10px] font-semibold tracking-wide text-[#1d3a35] bg-[#8ef0d6] px-2 py-0.5 rounded-full">
+                                                SuppSync Stack
+                                            </span>
+                                            <h3 className="text-sm font-semibold text-white leading-tight mt-1.5 truncate">
+                                                {shareHandle}
+                                            </h3>
+                                        </div>
+                                        <div className="bg-white/12 border border-white/20 px-2.5 py-1 rounded-full text-[11px] font-semibold text-white shrink-0 tabular-nums">
+                                            {adherence7dPct !== null
+                                                ? `${adherence7dPct}% Adherence`
+                                                : `${supplements.length} Items`}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-1.5">
+                                        {supplements.length === 0 ? (
+                                            <p className="text-[11px] text-white/80 bg-white/[0.06] border border-white/14 px-3 py-2 rounded-xl text-center">
+                                                Add supplements to generate your stack card.
+                                            </p>
+                                        ) : (
+                                            <>
+                                                {supplements.slice(0, 4).map((s, idx) => (
+                                                    <div
+                                                        key={s.id || `share-${idx}`}
+                                                        className="flex items-center justify-between gap-2 bg-white/[0.08] border border-white/14 px-3 py-1.5 rounded-xl"
+                                                    >
+                                                        <div className="flex items-center space-x-2 min-w-0">
+                                                            <div
+                                                                className="w-2 h-2 rounded-full shrink-0"
+                                                                style={{
+                                                                    backgroundColor: safeColorHex(s.color_hex, DEFAULT_SUPPLEMENT_COLOR),
+                                                                }}
+                                                            />
+                                                            <span className="text-[11px] font-semibold text-white truncate">
+                                                                {s.name}
+                                                            </span>
+                                                        </div>
+                                                        <span className="text-[10px] font-medium text-white/75 shrink-0">
+                                                            {s.category || 'Supplement'}
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                                {supplements.length > 4 && (
+                                                    <p className="text-[10px] font-medium text-white/75 text-center pt-0.5 tabular-nums">
+                                                        + {supplements.length - 4} more supplements
+                                                    </p>
+                                                )}
+                                            </>
+                                        )}
+                                    </div>
+
+                                    <div className="flex justify-between items-center pt-2 border-t border-white/14">
+                                        <span className="text-[10px] font-semibold text-[#e3fbb0] inline-flex items-center space-x-1 tabular-nums">
+                                            <Flame className="w-3 h-3" />
+                                            <span>{currentStreak} Day Streak</span>
+                                        </span>
+                                        <span className="text-[10px] text-white/75">SuppSync</span>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2.5">
+                                    <div className="grid grid-cols-2 gap-2">
                                         <Button
                                             type="button"
                                             size="sm"
-                                            onClick={() => {
-                                                addSuppTriggerRef.current
-                                                    ?.querySelector<HTMLButtonElement>('button')
-                                                    ?.click()
-                                            }}
-                                            className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5]"
+                                            onClick={handleDownloadPng}
+                                            disabled={isExporting}
+                                            className="w-full"
                                         >
-                                            <Plus className="w-4 h-4 mr-1.5" />
-                                            Add Supplement
+                                            {isExporting ? (
+                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                            ) : (
+                                                <>
+                                                    <Download className="w-3.5 h-3.5" />
+                                                    <span>Download PNG</span>
+                                                </>
+                                            )}
                                         </Button>
-                                    ) : (
+
                                         <Button
                                             type="button"
                                             size="sm"
                                             variant="outline"
-                                            onClick={() => {
-                                                setSearchQuery('')
-                                                setActiveGoal('All')
-                                            }}
+                                            onClick={() => setShowShareModal(!showShareModal)}
+                                            className="w-full"
                                         >
-                                            Reset Filters
+                                            <Share2 className="w-3.5 h-3.5" />
+                                            <span>Share</span>
                                         </Button>
-                                    )
-                                }
-                            />
-                        ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                                {filteredSupplements.map((sup, idx) => {
-                                    const supKey = sup.id || `supp-${idx}`
-                                    const isExpanded = expandedCard === supKey
-                                    const isEditingThis = editingSuppId === sup.id
-                                    const isFav = favorites.includes(supKey)
-                                    const hasInventory = inventory.find((i) => i.supplement_id === sup.id)
-                                    const supSchedules = activeSchedules.filter((s) => s.supplement_id === sup.id)
-                                    const primaryDose = supSchedules[0]
-                                    const accentHex = safeColorHex(sup.color_hex, DEFAULT_SUPPLEMENT_COLOR)
-
-                                    const hasRealBrand =
-                                        Boolean(sup.brand) && sup.brand.trim().toLowerCase() !== 'generic'
-                                    const doseAndTime = primaryDose
-                                        ? `${formatAmount(primaryDose.dosage_amount)} ${primaryDose.dosage_unit} · ${formatScheduleTimingLabel(primaryDose)}${supSchedules.length > 1 ? ` (+${supSchedules.length - 1})` : ''}`
-                                        : 'Unscheduled · Optional timing'
-                                    const compactSubtitle = hasRealBrand
-                                        ? `${sup.brand} · ${doseAndTime}`
-                                        : doseAndTime
-
-                                    return (
-                                        <div
-                                            key={supKey}
-                                            onClick={() => {
-                                                if (!isEditingThis) {
-                                                    setExpandedCard(isExpanded ? null : supKey)
-                                                }
-                                            }}
-                                            className={cn(
-                                                'p-4 rounded-2xl border cursor-pointer transition-colors relative overflow-hidden flex flex-col justify-between bg-[#F6F1E5]/70',
-                                                isExpanded
-                                                    ? 'border-[#2D4B3A] bg-[#FCF9F2]'
-                                                    : 'border-[rgba(45, 75, 58,0.16)] hover:border-[rgba(45, 75, 58,0.38)]'
-                                            )}
-                                        >
-                                            <div
-                                                className="absolute left-0 top-0 bottom-0 w-1.5"
-                                                style={{ backgroundColor: accentHex }}
-                                            />
-
-                                            <div>
-                                                <div className="flex justify-between items-start gap-2 pl-2">
-                                                    <div className="min-w-0">
-                                                        <span className="text-[11px] font-semibold text-[#445642] block truncate">
-                                                            {compactSubtitle}
-                                                        </span>
-                                                        <h3 className="text-sm font-bold text-[#2D4B3A] leading-snug mt-0.5 break-words">
-                                                            {sup.name}
-                                                        </h3>
-                                                    </div>
-                                                    <div className="flex items-center space-x-0.5 shrink-0">
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => startEditSupplement(sup, e)}
-                                                            className="p-1.5 rounded-lg text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#EFE2D6] transition-colors cursor-pointer"
-                                                            title="Edit supplement & notes"
-                                                            aria-label={`Edit ${sup.name}`}
-                                                        >
-                                                            <Pencil className="w-3.5 h-3.5" />
-                                                        </button>
-                                                        <Link
-                                                            href={safeResearchHref(sup.name)}
-                                                            onClick={(e) => e.stopPropagation()}
-                                                            className="p-1.5 rounded-lg text-[#4A5D4D] hover:text-[#445642] hover:bg-[#E4EBE0]"
-                                                            title="Research summary"
-                                                            aria-label={`Research ${sup.name}`}
-                                                        >
-                                                            <BookOpen className="w-3.5 h-3.5" />
-                                                        </Link>
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => toggleFavorite(supKey, e)}
-                                                            className={cn(
-                                                                'p-1.5 rounded-lg transition-colors hover:bg-[#EFE2D6] cursor-pointer',
-                                                                isFav ? 'text-[#7D2A1B]' : 'text-[#4A5D4D]'
-                                                            )}
-                                                            aria-label="Favorite"
-                                                        >
-                                                            <Star className={cn('w-3.5 h-3.5', isFav && 'fill-current')} />
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => handleDeleteSupplement(sup.id, e)}
-                                                            className="p-1.5 rounded-lg text-[#4A5D4D] hover:text-[#7D2A1B] hover:bg-[#9A3422]/10 transition-colors cursor-pointer"
-                                                            aria-label="Delete supplement"
-                                                        >
-                                                            <Trash className="w-3.5 h-3.5" />
-                                                        </button>
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-center flex-wrap gap-1.5 mt-2.5 pl-2">
-                                                    <span className="text-[11px] font-semibold text-[#2D4B3A] bg-[#EFE2D6] px-2 py-0.5 rounded-md">
-                                                        {sup.category}
-                                                    </span>
-                                                    {sup.form && sup.form.toLowerCase() !== 'supplement' && (
-                                                        <span className="text-[11px] font-medium text-[#4A5D4D] bg-[#FCF9F2] border border-[rgba(45, 75, 58,0.14)] px-2 py-0.5 rounded-md">
-                                                            {sup.form}
-                                                        </span>
-                                                    )}
-                                                    {sup.notes && (
-                                                        <span className="text-[11px] font-medium text-[#445642] bg-[#E4EBE0] px-2 py-0.5 rounded-md inline-flex items-center gap-1">
-                                                            <NotebookPen className="w-3 h-3" />
-                                                            <span>Notes</span>
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {isExpanded && (
-                                                <div
-                                                    className="mt-3.5 pt-3.5 border-t border-[rgba(45, 75, 58,0.12)] pl-2 space-y-3 text-xs"
-                                                    onClick={(e) => e.stopPropagation()}
-                                                >
-                                                    {isEditingThis ? (
-                                                        <form
-                                                            onSubmit={(e) => void handleSaveEditSupplement(sup.id, e)}
-                                                            className="space-y-2.5"
-                                                        >
-                                                            <div className="grid grid-cols-2 gap-2">
-                                                                <input
-                                                                    type="text"
-                                                                    aria-label="Supplement name"
-                                                                    value={editName}
-                                                                    onChange={(e) => setEditName(e.target.value)}
-                                                                    placeholder="Name"
-                                                                    className="col-span-2 bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
-                                                                    required
-                                                                />
-                                                                <input
-                                                                    type="text"
-                                                                    aria-label="Brand"
-                                                                    value={editBrand}
-                                                                    onChange={(e) => setEditBrand(e.target.value)}
-                                                                    placeholder="Brand (optional)"
-                                                                    className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
-                                                                />
-                                                                <input
-                                                                    type="text"
-                                                                    aria-label="Category"
-                                                                    value={editCategory}
-                                                                    onChange={(e) => setEditCategory(e.target.value)}
-                                                                    placeholder="Category"
-                                                                    className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
-                                                                />
-                                                                <select
-                                                                    aria-label="Form"
-                                                                    value={editForm}
-                                                                    onChange={(e) => setEditForm(e.target.value)}
-                                                                    className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] [color-scheme:light] focus:outline-none"
-                                                                >
-                                                                    <option value="Powder">Powder</option>
-                                                                    <option value="Pill">Pill</option>
-                                                                    <option value="Liquid">Liquid</option>
-                                                                    <option value="Gummy">Gummy</option>
-                                                                    <option value="Supplement">Supplement</option>
-                                                                </select>
-                                                                <input
-                                                                    type="url"
-                                                                    aria-label="Reorder URL"
-                                                                    value={editReorderUrl}
-                                                                    onChange={(e) => setEditReorderUrl(e.target.value)}
-                                                                    placeholder="Reorder URL (https://...)"
-                                                                    className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
-                                                                />
-                                                            </div>
-                                                            <textarea
-                                                                aria-label="Journal and notes"
-                                                                value={editNotes}
-                                                                onChange={(e) => setEditNotes(e.target.value)}
-                                                                placeholder="Journal / notes (e.g. take with fat-containing meal)..."
-                                                                rows={2}
-                                                                className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
-                                                            />
-                                                            {editError && (
-                                                                <p className="text-[11px] font-semibold text-[#7D2A1B]">
-                                                                    {editError}
-                                                                </p>
-                                                            )}
-                                                            <div className="flex justify-end gap-2">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={cancelEditSupplement}
-                                                                    className="px-2.5 py-1 rounded-lg border border-[rgba(45, 75, 58,0.30)] text-[#2D4B3A] text-[11px] font-semibold hover:bg-[#EFE2D6] cursor-pointer"
-                                                                >
-                                                                    Cancel
-                                                                </button>
-                                                                <button
-                                                                    type="submit"
-                                                                    disabled={isSavingEdit}
-                                                                    className="px-3 py-1 rounded-lg bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-[11px] font-semibold cursor-pointer"
-                                                                >
-                                                                    {isSavingEdit ? 'Saving...' : 'Save'}
-                                                                </button>
-                                                            </div>
-                                                        </form>
-                                                    ) : (
-                                                        <>
-                                                            <div className="flex flex-wrap justify-between items-center gap-2 text-[#4A5D4D]">
-                                                                <div>
-                                                                    <span className="block">Schedule:</span>
-                                                                    <span className="font-bold text-[#2D4B3A]">
-                                                                        {supSchedules.length > 0
-                                                                            ? supSchedules
-                                                                                  .map(
-                                                                                      (s) =>
-                                                                                          `${formatAmount(s.dosage_amount)} ${s.dosage_unit} · ${formatScheduleTimingLabel(s)}`
-                                                                                  )
-                                                                                  .join(', ')
-                                                                            : 'Unscheduled'}
-                                                                    </span>
-                                                                </div>
-                                                                <AddScheduleDialog
-                                                                    supplementId={sup.id}
-                                                                    supplementName={sup.name}
-                                                                    supplementForm={sup.form}
-                                                                    existingSchedules={schedules}
-                                                                    onSuccess={loadData}
-                                                                />
-                                                            </div>
-
-                                                            {hasInventory ? (
-                                                                <div className="flex justify-between items-center text-[#4A5D4D]">
-                                                                    <span>Remaining:</span>
-                                                                    <span
-                                                                        className={cn(
-                                                                            'font-bold',
-                                                                            hasInventory.amount_remaining <=
-                                                                                (hasInventory.low_stock_threshold ?? 5)
-                                                                                ? 'text-[#7D2A1B]'
-                                                                                : 'text-[#445642]'
-                                                                        )}
-                                                                    >
-                                                                        {hasInventory.amount_remaining}{' '}
-                                                                        {hasInventory.unit || 'doses'}
-                                                                    </span>
-                                                                </div>
-                                                            ) : (
-                                                                <div className="text-[#4A5D4D]">Inventory not tracked</div>
-                                                            )}
-
-                                                            <div className="flex items-start justify-between gap-2 border-l-2 border-[#2D4B3A]/30 pl-2.5">
-                                                                <p className="text-[#2D4B3A]">
-                                                                    {sup.notes || 'No journal notes yet.'}
-                                                                </p>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={(e) => startEditSupplement(sup, e)}
-                                                                    className="text-[11px] font-semibold text-[#445642] hover:underline shrink-0 cursor-pointer"
-                                                                >
-                                                                    Edit
-                                                                </button>
-                                                            </div>
-                                                        </>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            <div className="flex justify-between items-center mt-3 pt-2.5 border-t border-[rgba(45, 75, 58,0.10)] pl-2">
-                                                <span className="text-[11px] font-medium text-[#4A5D4D]">
-                                                    {isExpanded ? 'Collapse' : 'Schedule & notes'}
-                                                </span>
-                                                <ChevronRight
-                                                    className={cn(
-                                                        'w-3.5 h-3.5 text-[#4A5D4D] transition-transform',
-                                                        isExpanded && 'rotate-90'
-                                                    )}
-                                                />
-                                            </div>
-                                        </div>
-                                    )
-                                })}
-                            </div>
-                        )}
-                    </SectionCard>
-
-                    {/* Daily Schedule Timeline */}
-                    <SectionCard
-                        title="Daily Schedule Timeline"
-                        subtitle={`${activeSchedules.length} active scheduled ${activeSchedules.length === 1 ? 'dose' : 'doses'} per day`}
-                        icon={<Clock className="w-4 h-4 text-[#2D4B3A]" />}
-                    >
-                        {activeSchedules.length === 0 ? (
-                            <EmptyState
-                                icon={<Clock className="w-5 h-5" />}
-                                title="No scheduled doses yet"
-                                description="Open any supplement card above and choose Schedule to organize your daily timing."
-                            />
-                        ) : (
-                            <div className="relative border-l-2 border-[rgba(45, 75, 58,0.20)] pl-6 ml-2 space-y-6">
-                                {(['Morning', 'Afternoon', 'Evening', 'Night'] as const).map((slot) => {
-                                    const slotSchedules = timelineSlots[slot]
-                                    const groupedEntries = groupSlotSchedules(slotSchedules)
-                                    const slotTotals = formatSlotTotals(slotSchedules)
-
-                                    return (
-                                        <div key={slot} className="relative">
-                                            <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-[#FCF9F2] border-2 border-[#2D4B3A] flex items-center justify-center">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-[#9A3422]" />
-                                            </div>
-
-                                            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                                <h3 className="text-xs font-bold text-[#2D4B3A] flex items-center gap-1.5">
-                                                    <span>{slot}</span>
-                                                    <span className="text-[11px] text-[#4A5D4D] font-medium">
-                                                        ({slotSchedules.length}{' '}
-                                                        {slotSchedules.length === 1 ? 'dose' : 'doses'})
-                                                    </span>
-                                                </h3>
-                                                {slotTotals && (
-                                                    <span className="text-[11px] font-semibold text-[#445642] bg-[#E4EBE0] border border-[#445642]/20 px-2 py-0.5 rounded-full">
-                                                        Daily total: {slotTotals}
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            {groupedEntries.length === 0 ? (
-                                                <p className="text-xs text-[#4A5D4D]">No supplements scheduled.</p>
-                                            ) : (
-                                                <div className="flex flex-wrap gap-2">
-                                                    {groupedEntries.map((entry) => (
-                                                        <div
-                                                            key={`${slot}-${entry.key}`}
-                                                            className="px-3 py-1.5 rounded-xl bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.18)] flex items-center space-x-2 text-xs text-[#2D4B3A]"
-                                                        >
-                                                            <div
-                                                                className="w-2 h-2 rounded-full shrink-0"
-                                                                style={{ backgroundColor: entry.colorHex }}
-                                                            />
-                                                            <span className="font-semibold">{entry.name}</span>
-                                                            <span className="text-[11px] text-[#4A5D4D]">
-                                                                {formatAmount(entry.totalAmount)} {entry.unit}
-                                                            </span>
-                                                            {entry.count > 1 && (
-                                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#EFE2D6] text-[#2D4B3A]">
-                                                                    &times;{entry.count}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                    )
-                                })}
-                            </div>
-                        )}
-                    </SectionCard>
-
-                    {/* Stack Versions */}
-                    <SectionCard
-                        title="Stack Versions"
-                        icon={<GitBranch className="w-4 h-4 text-[#2D4B3A]" />}
-                        action={
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setVersionError(null)
-                                    setShowCommitDialog(true)
-                                }}
-                                className="flex items-center space-x-1 text-xs font-bold text-[#2D4B3A] hover:text-[#7D2A1B] cursor-pointer"
-                            >
-                                <Plus className="w-3.5 h-3.5" />
-                                <span>Save Snapshot</span>
-                            </button>
-                        }
-                    >
-                        {showCommitDialog && (
-                            <div className="bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.20)] rounded-xl p-4 mb-4 space-y-3">
-                                <div className="flex justify-between items-center">
-                                    <h3 className="text-xs font-bold text-[#2D4B3A]">Save Stack Snapshot</h3>
-                                    <button
-                                        type="button"
-                                        aria-label="Close snapshot dialog"
-                                        onClick={() => setShowCommitDialog(false)}
-                                        className="text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
-                                    >
-                                        <X className="w-3.5 h-3.5" />
-                                    </button>
-                                </div>
-                                <input
-                                    value={newVersionName}
-                                    onChange={(e) => setNewVersionName(e.target.value)}
-                                    placeholder="Version name (e.g. Hypertrophy Block v2)"
-                                    className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:border-[#9A3422]"
-                                />
-                                {versionError && <p className="text-xs font-semibold text-[#7D2A1B]">{versionError}</p>}
-                                <button
-                                    type="button"
-                                    onClick={handleCommitStack}
-                                    disabled={isSavingVersion || !newVersionName.trim()}
-                                    className="w-full bg-[#2D4B3A] hover:bg-[#20372A] disabled:opacity-50 text-[#F6F1E5] font-semibold text-xs h-9 rounded-xl transition-colors cursor-pointer"
-                                >
-                                    {isSavingVersion ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Save Snapshot'}
-                                </button>
-                            </div>
-                        )}
-
-                        {versions.length === 0 ? (
-                            <EmptyState
-                                icon={<GitBranch className="w-5 h-5" />}
-                                title="No stack snapshots saved"
-                                description="Save a snapshot of your current active schedule to compare or switch protocols later."
-                            />
-                        ) : (
-                            <div className="space-y-3.5 relative before:absolute before:inset-y-0 before:left-3.5 before:w-0.5 before:bg-[rgba(45, 75, 58,0.16)]">
-                                {versions.map((ver, idx) => (
-                                    <div key={ver.id || `ver-${idx}`} className="relative pl-8 flex items-center justify-between gap-2">
-                                        <div
-                                            className={cn(
-                                                'absolute left-[9px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2',
-                                                ver.is_active
-                                                    ? 'border-[#445642] bg-[#E4EBE0]'
-                                                    : 'border-[#825130] bg-[#FCF9F2]'
-                                            )}
-                                        />
-                                        <div className="min-w-0">
-                                            <h3
-                                                className={cn(
-                                                    'text-xs font-bold truncate',
-                                                    ver.is_active ? 'text-[#445642]' : 'text-[#2D4B3A]'
-                                                )}
-                                            >
-                                                {ver.version_name}
-                                            </h3>
-                                            <span className="text-[11px] text-[#4A5D4D]">
-                                                {formatStackVersionDate(ver.created_at)}
-                                            </span>
-                                        </div>
-
-                                        {!ver.is_active && (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRestoreVersion(ver.id, ver.version_name)}
-                                                className="bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.28)] hover:bg-[#E4EBE0] px-2.5 py-1 rounded-lg text-[#2D4B3A] text-[11px] font-semibold flex items-center space-x-1 cursor-pointer shrink-0"
-                                            >
-                                                <Undo2 className="w-3 h-3" />
-                                                <span>Activate</span>
-                                            </button>
-                                        )}
                                     </div>
-                                ))}
-                            </div>
-                        )}
-                    </SectionCard>
-                </div>
 
-                {/* Right Column */}
-                <div className="lg:col-span-4 space-y-6 min-w-0">
-                    {/* Goal Filter */}
-                    <SectionCard
-                        title="Filter by Goal"
-                        icon={<Trophy className="w-4 h-4 text-[#7D2A1B]" />}
-                    >
-                        <div className="flex flex-wrap gap-1.5">
-                            {LIBRARY_GOALS.map((goal) => (
-                                <button
-                                    key={goal}
-                                    type="button"
-                                    onClick={() => setActiveGoal(goal)}
-                                    className={cn(
-                                        'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer',
-                                        activeGoal === goal
-                                            ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
-                                            : 'bg-[#F6F1E5] border-[rgba(45, 75, 58,0.20)] text-[#2D4B3A] hover:bg-[#E4EBE0]'
-                                    )}
-                                >
-                                    {goal}
-                                </button>
-                            ))}
-                        </div>
-                    </SectionCard>
-
-                    {/* Stack Metrics */}
-                    <SectionCard
-                        title="Stack Metrics"
-                        icon={<TrendingUp className="w-4 h-4 text-[#445642]" />}
-                    >
-                        <div className="grid grid-cols-2 gap-3">
-                            <StatTile
-                                label="7d Adherence"
-                                value={statsSummary.adherencePct !== null ? `${statsSummary.adherencePct}%` : '—'}
-                                tone="teal"
-                            />
-                            <StatTile
-                                label="Low Stock"
-                                value={statsSummary.lowStockCount}
-                                tone={statsSummary.lowStockCount > 0 ? 'ember' : 'default'}
-                            />
-                        </div>
-
-                        <div className="space-y-1.5 pt-4">
-                            <div className="flex justify-between text-xs font-medium text-[#4A5D4D]">
-                                <span>Inventory Capacity</span>
-                                <span className="text-[#2D4B3A] font-semibold">
-                                    {statsSummary.inventoryCapacityPct !== null
-                                        ? `${statsSummary.inventoryCapacityPct}%`
-                                        : 'No inventory'}
-                                </span>
-                            </div>
-                            <div className="w-full h-2 bg-[#D5DFCE]/65 rounded-full overflow-hidden">
-                                <div
-                                    className="h-full bg-gradient-to-r from-[#2D4B3A] to-[#9A3422] transition-all"
-                                    style={{ width: `${statsSummary.inventoryCapacityPct ?? 0}%` }}
-                                />
-                            </div>
-                        </div>
-                    </SectionCard>
-
-                    {/* Inventory */}
-                    <SectionCard
-                        title="Inventory"
-                        icon={<ShoppingCart className="w-4 h-4 text-[#2D4B3A]" />}
-                    >
-                        <div className="space-y-2.5">
-                            {inventory.length === 0 ? (
-                                <p className="text-xs text-[#4A5D4D] text-center py-2">No inventory tracked yet.</p>
-                            ) : (
-                                inventory.map((item, idx) => {
-                                    const remaining = item.amount_remaining ?? 0
-                                    const threshold = item.low_stock_threshold ?? 5
-                                    const isLow = remaining <= threshold
-                                    const reorderUrl = item.supplements?.reorder_url
-                                    const canReorder = isSafeHttpUrl(reorderUrl)
-                                    const suppName = item.supplements?.name || 'Unnamed Supplement'
-
-                                    return (
-                                        <div
-                                            key={item.id || `inv-${idx}`}
-                                            className="p-3 bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.14)] rounded-xl flex items-center justify-between gap-2"
-                                        >
-                                            <div className="min-w-0">
-                                                <h3 className="text-xs font-bold text-[#2D4B3A] truncate">
-                                                    {suppName}
-                                                </h3>
-                                                <span
-                                                    className={cn(
-                                                        'text-[11px] block mt-0.5',
-                                                        isLow ? 'text-[#7D2A1B] font-bold' : 'text-[#4A5D4D] font-medium'
-                                                    )}
-                                                >
-                                                    {remaining} {item.unit || 'servings'} left
-                                                </span>
-                                            </div>
-
-                                            {canReorder && reorderUrl ? (
+                                    {showShareModal && (
+                                        <div className="bg-white/[0.06] border border-white/14 p-3 rounded-2xl space-y-2 text-xs">
+                                            <div className="grid grid-cols-4 gap-1.5 text-center">
                                                 <a
-                                                    href={reorderUrl}
+                                                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                                                        `Check out my supplement stack on SuppSync (${supplements.length} supplements). ${shareOrigin}`
+                                                    )}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="bg-[#2D4B3A] hover:bg-[#20372A] p-2 rounded-lg text-[#F6F1E5] transition-colors shrink-0"
-                                                    aria-label={`Reorder ${suppName}`}
+                                                    className="p-2 rounded-xl hover:bg-white/12 flex flex-col items-center justify-center text-white text-[10px] font-medium"
                                                 >
-                                                    <ShoppingCart className="w-3.5 h-3.5" />
+                                                    <MessageSquare className="w-3.5 h-3.5 mb-1 text-[#7ee8d0]" />
+                                                    WhatsApp
                                                 </a>
-                                            ) : (
-                                                <span
-                                                    className={cn(
-                                                        'text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0',
-                                                        isLow
-                                                            ? 'bg-[#9A3422]/12 text-[#7D2A1B]'
-                                                            : 'bg-[#E4EBE0] text-[#445642]'
+                                                <a
+                                                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
+                                                        `Tracking my daily supplement stack on SuppSync (${currentStreak}-day streak). ${shareOrigin}`
+                                                    )}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="p-2 rounded-xl hover:bg-white/12 flex flex-col items-center justify-center text-white text-[10px] font-medium"
+                                                >
+                                                    <Share2 className="w-3.5 h-3.5 mb-1 text-white" />
+                                                    X
+                                                </a>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => void handleCopyLink()}
+                                                    className="p-2 rounded-xl hover:bg-white/12 flex flex-col items-center justify-center text-white text-[10px] font-medium cursor-pointer"
+                                                >
+                                                    {copiedLink ? (
+                                                        <Check className="w-3.5 h-3.5 mb-1 text-[#e3fbb0]" />
+                                                    ) : (
+                                                        <Copy className="w-3.5 h-3.5 mb-1 text-white" />
                                                     )}
+                                                    {copiedLink ? 'Copied' : 'Copy'}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setShareNotice(
+                                                            'Download the PNG above to share directly in Instagram Stories.'
+                                                        )
+                                                        setTimeout(() => setShareNotice(null), 4000)
+                                                    }}
+                                                    className="p-2 rounded-xl hover:bg-white/12 flex flex-col items-center justify-center text-white text-[10px] font-medium cursor-pointer"
                                                 >
-                                                    {isLow ? 'Low' : 'Stocked'}
-                                                </span>
-                                            )}
-                                        </div>
-                                    )
-                                })
-                            )}
-                        </div>
-                    </SectionCard>
-
-                    {/* Stack Alerts */}
-                    <SectionCard
-                        title="Stack Alerts"
-                        icon={<AlertTriangle className="w-4 h-4 text-[#7D2A1B]" />}
-                    >
-                        {realAlerts.length === 0 ? (
-                            <p className="text-xs text-[#4A5D4D]">No inventory or scheduling alerts right now.</p>
-                        ) : (
-                            <div className="space-y-2.5 text-xs">
-                                {realAlerts.map((alertItem, idx) => (
-                                    <div
-                                        key={idx}
-                                        className={cn(
-                                            'p-3 rounded-xl border',
-                                            alertItem.tone === 'amber'
-                                                ? 'bg-[#D5DFCE]/55 border-[#9A3422]/35 text-[#1A2E23]'
-                                                : 'bg-[#E4EBE0] border-[#445642]/30 text-[#2D4B3A]'
-                                        )}
-                                    >
-                                        <span className="font-bold block mb-0.5">{alertItem.title}</span>
-                                        <span className="text-xs">{alertItem.body}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </SectionCard>
-
-                    {/* Compact Share Stack Card */}
-                    <SectionCard
-                        title="Share Stack"
-                        icon={<Share2 className="w-4 h-4 text-[#2D4B3A]" />}
-                    >
-                        <div className="space-y-3">
-                            <div
-                                ref={shareCardRef}
-                                className="relative rounded-2xl overflow-hidden border border-[rgba(45, 75, 58,0.28)] p-4 space-y-3 shadow-lg bg-gradient-to-br from-[#2D4B3A] via-[#20372A] to-[#1A2E23]"
-                            >
-                                <div
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-[#C79672]/25 blur-2xl"
-                                />
-                                <div className="flex justify-between items-start relative z-10 gap-2">
-                                    <div>
-                                        <span className="text-[10px] font-bold tracking-wider text-[#E4EBE0] bg-[#E4EBE0]/15 border border-[#E4EBE0]/30 px-2 py-0.5 rounded-md uppercase">
-                                            SuppSync Stack
-                                        </span>
-                                        <h3 className="text-xs font-bold text-[#F6F1E5] leading-none mt-2">
-                                            @{resolvedUsername || profile?.username || 'member'}
-                                        </h3>
-                                    </div>
-                                    <div className="bg-[#F6F1E5]/15 border border-[#F6F1E5]/30 px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-[#F6F1E5] shrink-0">
-                                        {statsSummary.adherencePct !== null
-                                            ? `${statsSummary.adherencePct}% Adherence`
-                                            : `${supplements.length} Items`}
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1.5 relative z-10">
-                                    {supplements.length === 0 ? (
-                                        <p className="text-[11px] text-[#D5DFCE] bg-[#1A2E23]/55 border border-[#F6F1E5]/15 px-3 py-2 rounded-xl text-center">
-                                            Add supplements to generate your stack card.
-                                        </p>
-                                    ) : (
-                                        <>
-                                            {supplements.slice(0, 4).map((s, idx) => (
-                                                <div
-                                                    key={s.id || `share-${idx}`}
-                                                    className="flex items-center justify-between gap-2 bg-[#1A2E23]/65 border border-[#F6F1E5]/18 px-3 py-1.5 rounded-xl"
-                                                >
-                                                    <div className="flex items-center space-x-2 min-w-0">
-                                                        <div
-                                                            className="w-2 h-2 rounded-full shrink-0 border border-[#F6F1E5]/40"
-                                                            style={{
-                                                                backgroundColor: safeColorHex(s.color_hex, '#C79672'),
-                                                            }}
-                                                        />
-                                                        <span className="text-[11px] font-semibold text-[#F6F1E5] truncate">
-                                                            {s.name}
-                                                        </span>
-                                                    </div>
-                                                    <span className="text-[10px] font-medium text-[#D5DFCE] shrink-0">
-                                                        {s.category || 'Supplement'}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                            {supplements.length > 4 && (
-                                                <p className="text-[10px] font-medium text-[#D5DFCE] text-center">
-                                                    + {supplements.length - 4} more supplements
+                                                    <Smartphone className="w-3.5 h-3.5 mb-1 text-[#7ee8d0]" />
+                                                    Instagram
+                                                </button>
+                                            </div>
+                                            {shareNotice && (
+                                                <p className="text-[11px] font-medium text-white/80 text-center pt-1">
+                                                    {shareNotice}
                                                 </p>
                                             )}
-                                        </>
+                                        </div>
                                     )}
                                 </div>
-
-                                <div className="flex justify-between items-center pt-2.5 border-t border-[#F6F1E5]/20 relative z-10">
-                                    <span className="text-[10px] font-semibold text-[#F6F1E5] inline-flex items-center space-x-1">
-                                        <Flame className="w-3 h-3 text-[#D5DFCE]" />
-                                        <span>{currentStreak} Day Streak</span>
-                                    </span>
-                                    <span className="text-[10px] text-[#D5DFCE]">SuppSync</span>
-                                </div>
                             </div>
-
-                            <div className="space-y-2.5">
-                                <div className="grid grid-cols-2 gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={handleDownloadPng}
-                                        disabled={isExporting}
-                                        className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold text-xs h-9 rounded-xl transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
-                                    >
-                                        {isExporting ? (
-                                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                        ) : (
-                                            <>
-                                                <Download className="w-3.5 h-3.5" />
-                                                <span>Download PNG</span>
-                                            </>
-                                        )}
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowShareModal(!showShareModal)}
-                                        className="bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.32)] hover:bg-[#E4EBE0] text-[#2D4B3A] font-semibold text-xs h-9 rounded-xl transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
-                                    >
-                                        <Share2 className="w-3.5 h-3.5 text-[#2D4B3A]" />
-                                        <span>Share</span>
-                                    </button>
-                                </div>
-
-                                {showShareModal && (
-                                    <div className="bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.18)] p-3 rounded-xl space-y-2 text-xs">
-                                        <div className="grid grid-cols-4 gap-1.5 text-center">
-                                            <a
-                                                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                                                    `Check out my supplement stack on SuppSync (${supplements.length} supplements). ${shareOrigin}`
-                                                )}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="p-2 rounded-lg hover:bg-[#E4EBE0] flex flex-col items-center justify-center text-[#2D4B3A] text-[10px] font-medium"
-                                            >
-                                                <MessageSquare className="w-3.5 h-3.5 mb-1 text-[#445642]" />
-                                                WhatsApp
-                                            </a>
-                                            <a
-                                                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
-                                                    `Tracking my daily supplement stack on SuppSync (${currentStreak}-day streak). ${shareOrigin}`
-                                                )}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="p-2 rounded-lg hover:bg-[#E4EBE0] flex flex-col items-center justify-center text-[#2D4B3A] text-[10px] font-medium"
-                                            >
-                                                <Share2 className="w-3.5 h-3.5 mb-1 text-[#2D4B3A]" />
-                                                X
-                                            </a>
-                                            <button
-                                                type="button"
-                                                onClick={() => void handleCopyLink()}
-                                                className="p-2 rounded-lg hover:bg-[#E4EBE0] flex flex-col items-center justify-center text-[#2D4B3A] text-[10px] font-medium cursor-pointer"
-                                            >
-                                                {copiedLink ? (
-                                                    <Check className="w-3.5 h-3.5 mb-1 text-[#445642]" />
-                                                ) : (
-                                                    <Copy className="w-3.5 h-3.5 mb-1 text-[#2D4B3A]" />
-                                                )}
-                                                {copiedLink ? 'Copied' : 'Copy'}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setShareNotice(
-                                                        'Download the PNG above to share directly in Instagram Stories.'
-                                                    )
-                                                    setTimeout(() => setShareNotice(null), 4000)
-                                                }}
-                                                className="p-2 rounded-lg hover:bg-[#E4EBE0] flex flex-col items-center justify-center text-[#2D4B3A] text-[10px] font-medium cursor-pointer"
-                                            >
-                                                <Smartphone className="w-3.5 h-3.5 mb-1 text-[#7D2A1B]" />
-                                                Instagram
-                                            </button>
-                                        </div>
-                                        {shareNotice && (
-                                            <p className="text-[11px] font-medium text-[#4A5D4D] text-center pt-1">
-                                                {shareNotice}
-                                            </p>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </SectionCard>
+                        </SectionCard>
+                    </div>
                 </div>
-            </div>
 
-            <StackCoachDrawer
-                open={isCoachOpen}
-                onClose={() => setIsCoachOpen(false)}
-                supplements={supplements}
-                recentScores={recentScores}
-            />
-        </PageContainer>
+                <StackCoachDrawer
+                    open={isCoachOpen}
+                    onClose={() => setIsCoachOpen(false)}
+                    supplements={supplements}
+                    recentScores={recentScores}
+                />
+            </div>
+        </Window>
     )
 }

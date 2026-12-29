@@ -13,16 +13,18 @@ import {
     Share2,
     Award,
     KeyRound,
-    Check,
     UserPlus,
+    Activity,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { PageContainer } from '@/components/ui/page-container'
+import { PillTabs, Window } from '@/components/haven/haven-controls'
+import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionCard } from '@/components/ui/section-card'
 import { StatTile } from '@/components/ui/stat-tile'
 import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
 import { Leaderboard } from '@/components/social/leaderboard'
 import { CommunityChallenges } from '@/components/social/community-challenges'
 import { SquadsTab } from '@/components/social/squads-tab'
@@ -64,6 +66,8 @@ type PartnerProfile = {
     current_streak: number
 }
 
+type SocialTab = 'feed' | 'leaderboard' | 'squads' | 'challenges'
+
 function generateInviteCode(): string {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
         return crypto.randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()
@@ -73,21 +77,30 @@ function generateInviteCode(): string {
 
 export default function SocialPage() {
     const [supabase] = useState(() => createClient())
+    const { setTabs, showToast } = useHavenShell()
+
+    const [activeTab, setActiveTab] = useState<SocialTab>('feed')
     const [activities, setActivities] = useState<Activity[]>([])
     const [searchQuery, setSearchQuery] = useState('')
     const [hasSearched, setHasSearched] = useState(false)
     const [searchResults, setSearchResults] = useState<SearchResult[]>([])
     const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState<string | null>(null)
     const [isSearching, setIsSearching] = useState(false)
 
     const [userId, setUserId] = useState<string | null>(null)
     const [userProfile, setUserProfile] = useState<{ xp: number; level: number } | null>(null)
     const [myStreak, setMyStreak] = useState(0)
     const [activeChallengesCount, setActiveChallengesCount] = useState(0)
+    const [squadsCount, setSquadsCount] = useState(0)
     const [followedPartners, setFollowedPartners] = useState<PartnerProfile[]>([])
 
-    const [feedFilter, setFeedFilter] = useState<'All' | 'Milestones' | 'Protocol Adopts' | 'Badge Unlocks'>('All')
-    const [modalView, setModalView] = useState<'none' | 'squad-create' | 'squad-join' | 'challenge-create'>('none')
+    const [feedFilter, setFeedFilter] = useState<
+        'All' | 'Milestones' | 'Protocol Adopts' | 'Badge Unlocks'
+    >('All')
+    const [modalView, setModalView] = useState<
+        'none' | 'squad-create' | 'squad-join' | 'challenge-create'
+    >('none')
 
     const [newSquadName, setNewSquadName] = useState('')
     const [newSquadDesc, setNewSquadDesc] = useState('')
@@ -98,13 +111,44 @@ export default function SocialPage() {
 
     const [modalSaving, setModalSaving] = useState(false)
     const [modalError, setModalError] = useState('')
-    const [modalSuccessMsg, setModalSuccessMsg] = useState('')
-    const [inviteNotice, setInviteNotice] = useState<string | null>(null)
 
     const [squadsRefreshKey, setSquadsRefreshKey] = useState(0)
     const [challengesRefreshKey, setChallengesRefreshKey] = useState(0)
 
     const memberSearchInputRef = useRef<HTMLInputElement>(null)
+
+    useEffect(() => {
+        setTabs(
+            <PillTabs
+                label="Community sections"
+                value={activeTab}
+                onChange={(id) => setActiveTab(id as SocialTab)}
+                items={[
+                    {
+                        id: 'feed',
+                        label: 'Feed',
+                        icon: <Activity className="w-4 h-4" aria-hidden="true" />,
+                    },
+                    {
+                        id: 'leaderboard',
+                        label: 'Leaderboard',
+                        icon: <Award className="w-4 h-4" aria-hidden="true" />,
+                    },
+                    {
+                        id: 'squads',
+                        label: 'Squads',
+                        icon: <Users className="w-4 h-4" aria-hidden="true" />,
+                    },
+                    {
+                        id: 'challenges',
+                        label: 'Challenges',
+                        icon: <Trophy className="w-4 h-4" aria-hidden="true" />,
+                    },
+                ]}
+            />
+        )
+        return () => setTabs(null)
+    }, [activeTab, setTabs])
 
     const loadUserProfile = useCallback(async () => {
         try {
@@ -116,27 +160,35 @@ export default function SocialPage() {
 
             const today = new Date()
             const todayStr = getLocalDateString(today)
-            const sixtyDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 60)
+            const sixtyDaysAgo = new Date(
+                today.getFullYear(),
+                today.getMonth(),
+                today.getDate() - 60
+            )
             const startStr = getLocalDateString(sixtyDaysAgo)
 
-            const [profileRow, logsRes, activeChalRes, followsRes] = await Promise.all([
-                ensureUserProfile(supabase, user),
-                supabase
-                    .from('logs')
-                    .select('log_date')
-                    .eq('user_id', user.id)
-                    .eq('status', 'taken')
-                    .gte('log_date', startStr),
-                supabase
-                    .from('challenge_participants')
-                    .select('challenge_id, challenges!inner(id)', { count: 'exact', head: true })
-                    .eq('user_id', user.id)
-                    .gte('challenges.end_date', todayStr),
-                supabase
-                    .from('follows')
-                    .select('following_id')
-                    .eq('follower_id', user.id),
-            ])
+            const [profileRow, logsRes, activeChalRes, mySquadMembersRes, followsRes] =
+                await Promise.all([
+                    ensureUserProfile(supabase, user),
+                    supabase
+                        .from('logs')
+                        .select('log_date')
+                        .eq('user_id', user.id)
+                        .eq('status', 'taken')
+                        .gte('log_date', startStr),
+                    supabase
+                        .from('challenges')
+                        .select('id', { count: 'exact', head: true })
+                        .gte('end_date', todayStr),
+                    supabase
+                        .from('squad_members')
+                        .select('squad_id')
+                        .eq('user_id', user.id),
+                    supabase
+                        .from('follows')
+                        .select('following_id')
+                        .eq('follower_id', user.id),
+                ])
 
             const takenDates = Array.isArray(logsRes.data)
                 ? logsRes.data.map((r: { log_date: string }) => r.log_date).filter(Boolean)
@@ -154,11 +206,21 @@ export default function SocialPage() {
                 displayName: identity.displayName,
             })
 
-            if (activeChalRes.error) {
-                console.warn('Could not count active challenges:', activeChalRes.error)
-                setActiveChallengesCount(0)
-            } else {
+            if (!activeChalRes.error) {
                 setActiveChallengesCount(activeChalRes.count || 0)
+            }
+
+            if (Array.isArray(mySquadMembersRes.data)) {
+                const squadIds = mySquadMembersRes.data.map((m) => m.squad_id).filter(Boolean)
+                if (squadIds.length > 0) {
+                    const { count: sqCount } = await supabase
+                        .from('squads')
+                        .select('id', { count: 'exact', head: true })
+                        .in('id', squadIds)
+                    setSquadsCount(sqCount || 0)
+                } else {
+                    setSquadsCount(0)
+                }
             }
 
             const followIds = (followsRes.data || []).map((f) => f.following_id).filter(Boolean)
@@ -166,13 +228,16 @@ export default function SocialPage() {
             if (followIds.length > 0) {
                 const { data: followedProfiles } = await supabase
                     .from('profiles')
-                    .select('id, display_name, current_streak')
+                    .select('id, display_name, username, current_streak')
                     .in('id', followIds)
 
                 setFollowedPartners(
                     (followedProfiles || []).map((p) => ({
                         id: p.id,
-                        display_name: p.display_name || 'Partner',
+                        display_name:
+                            (typeof p.display_name === 'string' && p.display_name.trim()) ||
+                            (typeof p.username === 'string' && p.username.trim()) ||
+                            'Account',
                         current_streak: p.current_streak || 0,
                     }))
                 )
@@ -185,49 +250,69 @@ export default function SocialPage() {
     }, [supabase])
 
     const loadFeed = useCallback(async () => {
+        setLoadError(null)
         try {
             const {
                 data: { user },
             } = await supabase.auth.getUser()
             if (!user) return
 
-            const { data: following } = await supabase
+            const { data: following, error: followErr } = await supabase
                 .from('follows')
                 .select('following_id')
                 .eq('follower_id', user.id)
+
+            if (followErr) {
+                setLoadError('Unable to load activity feed.')
+                return
+            }
 
             const followIds = (following || []).map((f) => f.following_id).filter(Boolean)
             followIds.push(user.id)
 
             if (followIds.length > 0) {
-                const { data: acts } = await supabase
+                const { data: acts, error: actsErr } = await supabase
                     .from('activities')
                     .select('*')
                     .in('user_id', followIds)
                     .order('created_at', { ascending: false })
                     .limit(30)
 
+                if (actsErr) {
+                    setLoadError('Unable to load activity feed.')
+                    return
+                }
+
                 const safeActs = Array.isArray(acts) ? (acts as Activity[]) : []
                 const userIds = [...new Set(safeActs.map((a) => a.user_id).filter(Boolean))]
                 const { data: profiles } =
                     userIds.length > 0
-                        ? await supabase.from('profiles').select('id, display_name').in('id', userIds)
+                        ? await supabase
+                              .from('profiles')
+                              .select('id, display_name, username')
+                              .in('id', userIds)
                         : { data: [] }
 
                 const nameMap = new Map(
-                    (profiles || []).map((p) => [p.id as string, (p.display_name as string) || 'Member'])
+                    (profiles || []).map((p) => [
+                        p.id as string,
+                        (typeof p.display_name === 'string' && p.display_name.trim()) ||
+                            (typeof p.username === 'string' && p.username.trim()) ||
+                            'Account',
+                    ])
                 )
 
                 setActivities(
                     safeActs.map((a) => ({
                         ...a,
                         payload: a.payload && typeof a.payload === 'object' ? a.payload : null,
-                        display_name: nameMap.get(a.user_id) || 'Member',
+                        display_name: nameMap.get(a.user_id) || 'Account',
                     }))
                 )
             }
         } catch (err) {
             console.error('Failed to load social feed:', err)
+            setLoadError('Failed to load social feed.')
         } finally {
             setIsLoading(false)
         }
@@ -256,9 +341,9 @@ export default function SocialPage() {
 
             const { data: profiles } = await supabase
                 .from('profiles')
-                .select('id, display_name, bio')
+                .select('id, display_name, username, bio')
                 .eq('is_public', true)
-                .ilike('display_name', `%${trimmed}%`)
+                .or(`display_name.ilike.%${trimmed}%,username.ilike.%${trimmed}%`)
                 .neq('id', user.id)
                 .limit(10)
 
@@ -272,7 +357,10 @@ export default function SocialPage() {
             setSearchResults(
                 (profiles || []).map((p) => ({
                     id: p.id,
-                    display_name: p.display_name || 'Member',
+                    display_name:
+                        (typeof p.display_name === 'string' && p.display_name.trim()) ||
+                        (typeof p.username === 'string' && p.username.trim()) ||
+                        'Account',
                     bio: p.bio || '',
                     is_following: followSet.has(p.id),
                 }))
@@ -299,9 +387,17 @@ export default function SocialPage() {
         if (!result) return
 
         if (result.is_following) {
-            await supabase.from('follows').delete().eq('follower_id', userId).eq('following_id', targetId)
+            await supabase
+                .from('follows')
+                .delete()
+                .eq('follower_id', userId)
+                .eq('following_id', targetId)
+            showToast(`Unfollowed ${result.display_name}`)
         } else {
-            await supabase.from('follows').insert({ follower_id: userId, following_id: targetId })
+            await supabase
+                .from('follows')
+                .insert({ follower_id: userId, following_id: targetId })
+            showToast(`Following ${result.display_name}`)
         }
 
         setSearchResults((prev) =>
@@ -339,12 +435,11 @@ export default function SocialPage() {
                 await supabase.from('squad_members').insert({ squad_id: data.id, user_id: userId })
                 setNewSquadName('')
                 setNewSquadDesc('')
-                setModalSuccessMsg(`Squad "${data.name}" created.`)
                 setSquadsRefreshKey((prev) => prev + 1)
-                setTimeout(() => {
-                    setModalView('none')
-                    setModalSuccessMsg('')
-                }, 1200)
+                setModalView('none')
+                setActiveTab('squads')
+                showToast(`Squad "${data.name}" created`)
+                await loadUserProfile()
             }
         } finally {
             setModalSaving(false)
@@ -375,12 +470,11 @@ export default function SocialPage() {
                 setModalError('You may already be in this squad.')
             } else {
                 setJoinCode('')
-                setModalSuccessMsg(`Joined "${squad.name}".`)
                 setSquadsRefreshKey((prev) => prev + 1)
-                setTimeout(() => {
-                    setModalView('none')
-                    setModalSuccessMsg('')
-                }, 1200)
+                setModalView('none')
+                setActiveTab('squads')
+                showToast(`Joined "${squad.name}"`)
+                await loadUserProfile()
             }
         } finally {
             setModalSaving(false)
@@ -393,8 +487,11 @@ export default function SocialPage() {
         setModalError('')
         try {
             const start = new Date()
-            const end = new Date()
-            end.setDate(end.getDate() + newChallengeDays)
+            const end = new Date(
+                start.getFullYear(),
+                start.getMonth(),
+                start.getDate() + newChallengeDays
+            )
 
             const { error } = await supabase.from('challenges').insert({
                 creator_id: userId,
@@ -402,8 +499,8 @@ export default function SocialPage() {
                 description: newChallengeDesc.trim(),
                 goal_type: 'consistency',
                 goal_value: newChallengeDays,
-                start_date: start.toLocaleDateString('en-CA'),
-                end_date: end.toLocaleDateString('en-CA'),
+                start_date: getLocalDateString(start),
+                end_date: getLocalDateString(end),
             })
 
             if (error) {
@@ -413,13 +510,11 @@ export default function SocialPage() {
 
             setNewChallengeTitle('')
             setNewChallengeDesc('')
-            setModalSuccessMsg('Challenge created.')
             setChallengesRefreshKey((prev) => prev + 1)
+            setModalView('none')
+            setActiveTab('challenges')
+            showToast('Challenge created')
             await loadUserProfile()
-            setTimeout(() => {
-                setModalView('none')
-                setModalSuccessMsg('')
-            }, 1200)
         } finally {
             setModalSaving(false)
         }
@@ -430,14 +525,12 @@ export default function SocialPage() {
             const inviteUrl = `${window.location.origin}/register`
             if (navigator?.clipboard?.writeText) {
                 await navigator.clipboard.writeText(inviteUrl)
-                setInviteNotice('Invite link copied to clipboard.')
+                showToast('Invite link copied')
             } else {
-                setInviteNotice('Share this link: /register')
+                showToast('Share /register to invite a partner')
             }
         } catch {
-            setInviteNotice('Unable to access clipboard. Share /register directly.')
-        } finally {
-            setTimeout(() => setInviteNotice(null), 3500)
+            showToast('Share /register to invite a partner')
         }
     }
 
@@ -455,71 +548,183 @@ export default function SocialPage() {
         return followedPartners.filter((p) => p.current_streak > 0).length
     }, [followedPartners])
 
-    return (
-        <PageContainer className="px-0 sm:px-0 lg:px-0 space-y-6 pb-24 relative">
-            {inviteNotice && (
-                <div className="fixed bottom-28 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 bg-[#2D4B3A] border border-[#1A2E23]/20 px-4 py-2 rounded-xl text-xs text-[#F6F1E5] flex items-center space-x-2 shadow-xl">
-                    <Check className="w-4 h-4 text-[#E4EBE0] shrink-0" />
-                    <span>{inviteNotice}</span>
+    const findMembersCard = (
+        <SectionCard
+            title="Find People"
+            icon={<Search className="w-4 h-4" />}
+            action={
+                hasSearched ? (
+                    <span className="text-xs font-medium text-white/78 tabular-nums">
+                        {searchResults.length}
+                    </span>
+                ) : undefined
+            }
+        >
+            <div className="space-y-4">
+                <div className="flex space-x-2">
+                    <Input
+                        ref={memberSearchInputRef}
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search usernames..."
+                        aria-label="Search usernames"
+                        className="text-xs h-9"
+                        onKeyDown={(e) => e.key === 'Enter' && searchUsers()}
+                    />
+                    <button
+                        type="button"
+                        onClick={searchUsers}
+                        disabled={isSearching}
+                        className="bg-white hover:bg-[#e3fbb0] text-[#1b1d19] p-2 rounded-full h-9 w-9 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                        aria-label="Search users"
+                    >
+                        {isSearching ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                            <Search className="w-4 h-4" />
+                        )}
+                    </button>
                 </div>
-            )}
 
+                {isSearching ? (
+                    <LoadingSkeleton rows={1} />
+                ) : searchResults.length === 0 ? (
+                    <EmptyState
+                        icon={<UserPlus className="w-5 h-5" />}
+                        title={hasSearched ? 'No matching profiles' : 'Discover training partners'}
+                        description={
+                            hasSearched
+                                ? 'No public profiles matched your search query.'
+                                : 'Search by display name or username to follow public profiles and compare streaks.'
+                        }
+                        className="px-4 py-6"
+                        action={
+                            hasSearched ? (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={clearMemberSearch}
+                                    className="text-xs"
+                                >
+                                    Clear search
+                                </Button>
+                            ) : (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={() => memberSearchInputRef.current?.focus()}
+                                    className="text-xs"
+                                >
+                                    Search profiles
+                                </Button>
+                            )
+                        }
+                    />
+                ) : (
+                    <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+                        {searchResults.map((user) => (
+                            <div
+                                key={user.id}
+                                className="flex items-center justify-between p-3 bg-white/[0.06] border border-white/14 rounded-2xl gap-2"
+                            >
+                                <div className="flex items-center space-x-2.5 min-w-0">
+                                    <div className="w-8 h-8 rounded-full bg-[image:var(--hv-grad)] flex items-center justify-center text-xs font-bold text-[#1d3a35] shrink-0">
+                                        {(user.display_name || '?').charAt(0).toUpperCase()}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-semibold text-white truncate">
+                                            {user.display_name || 'Account'}
+                                        </p>
+                                        {user.bio && (
+                                            <p className="text-[11px] text-white/75 truncate max-w-[140px]">
+                                                {user.bio}
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    className={cn(
+                                        'h-7 px-3 rounded-full text-[11px] font-semibold cursor-pointer shrink-0 border transition-colors',
+                                        user.is_following
+                                            ? 'border-[#7ee8d0]/35 text-[#e3fbb0] bg-[#3cc4b4]/20'
+                                            : 'bg-white hover:bg-[#e3fbb0] text-[#1b1d19] border-white'
+                                    )}
+                                    onClick={() => toggleFollow(user.id)}
+                                >
+                                    {user.is_following ? 'Following' : 'Follow'}
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        </SectionCard>
+    )
+
+    return (
+        <Window strong className="space-y-6 relative">
             <PageHeader
                 title="Community"
                 subtitle="Stay accountable with friends, squads, and consistency challenges."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <button
+                        <Button
                             type="button"
+                            size="sm"
                             onClick={() => {
                                 setModalError('')
-                                setModalSuccessMsg('')
                                 setModalView('challenge-create')
                             }}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold transition-colors cursor-pointer"
+                            className="rounded-full text-xs"
                         >
                             <Plus className="w-3.5 h-3.5" />
-                            <span>New Challenge</span>
-                        </button>
-                        <button
+                            <span>New challenge</span>
+                        </Button>
+                        <Button
                             type="button"
+                            size="sm"
+                            variant="outline"
                             onClick={() => {
                                 setModalError('')
-                                setModalSuccessMsg('')
                                 setModalView('squad-create')
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/25 hover:bg-[#E4EBE0] text-[#2D4B3A] text-xs font-semibold transition-colors cursor-pointer"
+                            className="rounded-full text-xs"
                         >
-                            <Users className="w-3.5 h-3.5 text-[#445642]" />
-                            <span>New Squad</span>
-                        </button>
-                        <button
+                            <Users className="w-3.5 h-3.5 text-[#7ee8d0]" />
+                            <span>New squad</span>
+                        </Button>
+                        <Button
                             type="button"
+                            size="sm"
+                            variant="outline"
                             onClick={() => {
                                 setModalError('')
-                                setModalSuccessMsg('')
                                 setModalView('squad-join')
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/25 hover:bg-[#E4EBE0] text-[#2D4B3A] text-xs font-semibold transition-colors cursor-pointer"
+                            className="rounded-full text-xs"
                         >
-                            <KeyRound className="w-3.5 h-3.5 text-[#2D4B3A]" />
-                            <span>Join Squad</span>
-                        </button>
-                        <button
+                            <KeyRound className="w-3.5 h-3.5 text-[#e3fbb0]" />
+                            <span>Join squad</span>
+                        </Button>
+                        <Button
                             type="button"
+                            size="sm"
+                            variant="outline"
                             onClick={handleInviteFriend}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/25 hover:bg-[#E4EBE0] text-[#2D4B3A] text-xs font-semibold transition-colors cursor-pointer"
+                            className="rounded-full text-xs"
                         >
-                            <Share2 className="w-3.5 h-3.5 text-[#445642]" />
+                            <Share2 className="w-3.5 h-3.5 text-[#7ee8d0]" />
                             <span>Invite</span>
-                        </button>
+                        </Button>
                     </div>
                 }
             />
 
             {/* Summary Stats & Partner Streaks */}
             <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                     <StatTile
                         label="Streak"
                         value={`${myStreak} ${myStreak === 1 ? 'Day' : 'Days'}`}
@@ -535,16 +740,22 @@ export default function SocialPage() {
                     />
                     <StatTile
                         label="Active Challenges"
-                        value={`${activeChallengesCount} Joined`}
-                        sublabel="Ongoing challenge entries"
+                        value={activeChallengesCount}
+                        sublabel="Open & ongoing"
                         icon={<Trophy className="w-4 h-4" />}
                         tone="teal"
+                    />
+                    <StatTile
+                        label="Your Squads"
+                        value={squadsCount}
+                        sublabel="Joined accountability groups"
+                        icon={<Users className="w-4 h-4" />}
                     />
                 </div>
 
                 <SectionCard padding="sm">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <span className="text-xs font-semibold text-[#2D4B3A] shrink-0">
+                        <span className="text-xs font-semibold text-white shrink-0">
                             Partner Streaks ({followedPartners.length})
                         </span>
 
@@ -555,268 +766,169 @@ export default function SocialPage() {
                                         <div
                                             key={partner.id}
                                             title={`${partner.display_name} • Streak: ${partner.current_streak}d`}
-                                            className="w-7 h-7 rounded-full bg-[#2D4B3A] border border-[#FCF9F2] flex items-center justify-center text-[11px] font-bold text-[#F6F1E5] relative uppercase"
+                                            className="w-7 h-7 rounded-full bg-[image:var(--hv-grad)] border border-[#2c2f29] flex items-center justify-center text-[11px] font-bold text-[#1d3a35] relative uppercase"
                                         >
                                             {(partner.display_name || '?').charAt(0)}
                                             {partner.current_streak > 0 && (
-                                                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#C79672] border border-[#FCF9F2]" />
+                                                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#e3fbb0] border border-[#2c2f29]" />
                                             )}
                                         </div>
                                     ))}
                                 </div>
-                                <span className="text-xs text-[#4A5D4D]">
+                                <span className="text-xs text-white/80 tabular-nums">
                                     {onlineCount} active &bull; {followedPartners.length} partners
                                 </span>
                             </div>
                         ) : (
-                            <span className="text-xs text-[#4A5D4D]">
-                                0 partners followed yet &mdash; search members below to connect
+                            <span className="text-xs text-white/78">
+                                0 partners followed yet &mdash; search usernames to connect
                             </span>
                         )}
                     </div>
                 </SectionCard>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-6 items-start">
-                {/* Left Column */}
-                <div className="lg:col-span-3 space-y-6 md:order-1 min-w-0">
-                    <SectionCard>
-                        <Leaderboard />
-                    </SectionCard>
-
-                    <SectionCard
-                        title="Find Members"
-                        icon={<Search className="w-4 h-4 text-[#4A5D4D]" />}
-                        action={
-                            hasSearched ? (
-                                <span className="text-xs font-medium text-[#4A5D4D]">
-                                    {searchResults.length}
+            {activeTab === 'feed' && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div className="lg:col-span-8 min-w-0">
+                        <SectionCard
+                            title="Activity Feed"
+                            action={
+                                <span className="text-xs font-medium text-white/78 tabular-nums">
+                                    {filteredActivities.length}{' '}
+                                    {filteredActivities.length === 1 ? 'update' : 'updates'}
                                 </span>
-                            ) : undefined
-                        }
-                    >
-                        <div className="space-y-4">
-                            <div className="flex space-x-2">
-                                <Input
-                                    ref={memberSearchInputRef}
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Search usernames..."
-                                    aria-label="Search usernames"
-                                    className="text-xs rounded-xl h-9"
-                                    onKeyDown={(e) => e.key === 'Enter' && searchUsers()}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={searchUsers}
-                                    disabled={isSearching}
-                                    className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] p-2 rounded-xl h-9 w-9 flex items-center justify-center shrink-0 cursor-pointer"
-                                    aria-label="Search members"
-                                >
-                                    {isSearching ? (
-                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                    ) : (
-                                        <Search className="w-4 h-4" />
-                                    )}
-                                </button>
-                            </div>
-
-                            {isSearching ? (
-                                <div className="flex justify-center py-6">
-                                    <Loader2 className="w-5 h-5 animate-spin text-[#2D4B3A]" />
-                                </div>
-                            ) : searchResults.length === 0 ? (
-                                <EmptyState
-                                    icon={<UserPlus className="w-5 h-5" />}
-                                    title={hasSearched ? 'No matching members' : 'Discover training partners'}
-                                    description={
-                                        hasSearched
-                                            ? 'No public profiles matched your search query.'
-                                            : 'Search by display name to follow public members and compare streaks.'
-                                    }
-                                    className="px-4 py-6 shadow-none bg-[#F6F1E5]/70"
-                                    action={
-                                        hasSearched ? (
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={clearMemberSearch}
-                                                className="text-xs"
-                                            >
-                                                Clear Search
-                                            </Button>
-                                        ) : (
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                onClick={() => memberSearchInputRef.current?.focus()}
-                                                className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs"
-                                            >
-                                                Search Members
-                                            </Button>
-                                        )
-                                    }
-                                />
-                            ) : (
-                                <div className="space-y-2.5 max-h-[250px] overflow-y-auto pr-1">
-                                    {searchResults.map((user) => (
-                                        <div
-                                            key={user.id}
-                                            className="flex items-center justify-between p-3 bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-xl gap-2"
-                                        >
-                                            <div className="flex items-center space-x-2.5 min-w-0">
-                                                <div className="w-8 h-8 rounded-full bg-[#2D4B3A] flex items-center justify-center text-xs font-bold text-[#F6F1E5] shrink-0">
-                                                    {(user.display_name || '?').charAt(0).toUpperCase()}
-                                                </div>
-                                                <div className="min-w-0">
-                                                    <p className="text-xs font-semibold text-[#2D4B3A] truncate">
-                                                        {user.display_name || 'Member'}
-                                                    </p>
-                                                    {user.bio && (
-                                                        <p className="text-[11px] text-[#4A5D4D] truncate max-w-[100px]">
-                                                            {user.bio}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                className={cn(
-                                                    'h-7 px-3 rounded-lg text-[11px] font-semibold cursor-pointer shrink-0',
-                                                    user.is_following
-                                                        ? 'border border-[#445642]/30 text-[#445642] bg-[#E4EBE0]'
-                                                        : 'bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5]'
-                                                )}
-                                                onClick={() => toggleFollow(user.id)}
-                                            >
-                                                {user.is_following ? 'Following' : 'Follow'}
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </SectionCard>
-                </div>
-
-                {/* Center Column */}
-                <div className="lg:col-span-6 md:order-2 min-w-0">
-                    <SectionCard
-                        title="Activity Feed"
-                        action={
-                            <span className="text-xs font-medium text-[#4A5D4D]">
-                                {filteredActivities.length}{' '}
-                                {filteredActivities.length === 1 ? 'update' : 'updates'}
-                            </span>
-                        }
-                    >
-                        <div className="space-y-5">
-                            <div className="flex space-x-1.5 overflow-x-auto pb-1">
-                                {(['All', 'Milestones', 'Protocol Adopts', 'Badge Unlocks'] as const).map(
-                                    (filter) => (
+                            }
+                        >
+                            <div className="space-y-5">
+                                <div className="flex space-x-1.5 overflow-x-auto pb-1">
+                                    {(
+                                        ['All', 'Milestones', 'Protocol Adopts', 'Badge Unlocks'] as const
+                                    ).map((filter) => (
                                         <button
                                             type="button"
                                             key={filter}
                                             onClick={() => setFeedFilter(filter)}
                                             className={cn(
-                                                'px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer',
+                                                'px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer',
                                                 feedFilter === filter
-                                                    ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
-                                                    : 'bg-[#F6F1E5] border-[#2D4B3A]/15 text-[#2D4B3A] hover:bg-[#E4EBE0]'
+                                                    ? 'bg-white text-[#1b1d19] border-white'
+                                                    : 'bg-white/10 border-white/16 text-white hover:bg-white/18'
                                             )}
                                         >
                                             {filter}
                                         </button>
-                                    )
-                                )}
-                            </div>
-
-                            {isLoading ? (
-                                <div className="flex justify-center py-16">
-                                    <Loader2 className="w-6 h-6 animate-spin text-[#2D4B3A]" />
-                                </div>
-                            ) : filteredActivities.length === 0 ? (
-                                <EmptyState
-                                    icon={<Users className="w-5 h-5" />}
-                                    title={
-                                        feedFilter === 'All'
-                                            ? 'No activity yet'
-                                            : `No ${feedFilter.toLowerCase()} yet`
-                                    }
-                                    description={
-                                        feedFilter === 'All'
-                                            ? 'Follow other members to see their streaks and milestones, or start a community challenge.'
-                                            : 'Switch back to All to see other recent community updates.'
-                                    }
-                                    action={
-                                        feedFilter === 'All' ? (
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                onClick={() => {
-                                                    setModalError('')
-                                                    setModalSuccessMsg('')
-                                                    setModalView('challenge-create')
-                                                }}
-                                                className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs"
-                                            >
-                                                <Plus className="w-3.5 h-3.5 mr-1" />
-                                                New Challenge
-                                            </Button>
-                                        ) : (
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() => setFeedFilter('All')}
-                                                className="text-xs"
-                                            >
-                                                Show All Activity
-                                            </Button>
-                                        )
-                                    }
-                                />
-                            ) : (
-                                <div className="space-y-4">
-                                    {filteredActivities.map((act) => (
-                                        <InteractiveFeedItem
-                                            key={act.id}
-                                            activity={act}
-                                            currentUserId={userId || ''}
-                                        />
                                     ))}
                                 </div>
-                            )}
-                        </div>
-                    </SectionCard>
-                </div>
 
-                {/* Right Column */}
-                <div className="md:col-span-2 lg:col-span-3 space-y-6 md:order-3 min-w-0">
-                    <SectionCard>
-                        <SquadsTab key={squadsRefreshKey} />
-                    </SectionCard>
+                                {isLoading ? (
+                                    <LoadingSkeleton rows={3} />
+                                ) : loadError ? (
+                                    <ErrorState message={loadError} onRetry={loadFeed} />
+                                ) : filteredActivities.length === 0 ? (
+                                    <EmptyState
+                                        icon={<Users className="w-5 h-5" />}
+                                        title={
+                                            feedFilter === 'All'
+                                                ? 'No activity yet'
+                                                : `No ${feedFilter.toLowerCase()} yet`
+                                        }
+                                        description={
+                                            feedFilter === 'All'
+                                                ? 'Follow training partners to see their streaks and milestones, or start a community challenge.'
+                                                : 'Switch back to All to see other recent community updates.'
+                                        }
+                                        action={
+                                            feedFilter === 'All' ? (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    onClick={() => {
+                                                        setModalError('')
+                                                        setModalView('challenge-create')
+                                                    }}
+                                                    className="text-xs"
+                                                >
+                                                    <Plus className="w-3.5 h-3.5" />
+                                                    <span>New challenge</span>
+                                                </Button>
+                                            ) : (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => setFeedFilter('All')}
+                                                    className="text-xs"
+                                                >
+                                                    Show all activity
+                                                </Button>
+                                            )
+                                        }
+                                    />
+                                ) : (
+                                    <div className="space-y-4">
+                                        {filteredActivities.map((act) => (
+                                            <InteractiveFeedItem
+                                                key={act.id}
+                                                activity={act}
+                                                currentUserId={userId || ''}
+                                            />
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </SectionCard>
+                    </div>
 
-                    <SectionCard>
-                        <CommunityChallenges
-                            key={challengesRefreshKey}
-                            onChallengeChange={loadUserProfile}
-                        />
-                    </SectionCard>
+                    <div className="lg:col-span-4 min-w-0 space-y-6">{findMembersCard}</div>
                 </div>
-            </div>
+            )}
+
+            {activeTab === 'leaderboard' && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div className="lg:col-span-8 min-w-0">
+                        <SectionCard>
+                            <Leaderboard />
+                        </SectionCard>
+                    </div>
+                    <div className="lg:col-span-4 min-w-0">{findMembersCard}</div>
+                </div>
+            )}
+
+            {activeTab === 'squads' && (
+                <SectionCard>
+                    <SquadsTab
+                        key={squadsRefreshKey}
+                        onSquadsCountChange={setSquadsCount}
+                    />
+                </SectionCard>
+            )}
+
+            {activeTab === 'challenges' && (
+                <SectionCard>
+                    <CommunityChallenges
+                        key={challengesRefreshKey}
+                        onChallengeChange={loadUserProfile}
+                        onCountChange={setActiveChallengesCount}
+                    />
+                </SectionCard>
+            )}
 
             {/* Creation Modals */}
             {modalView !== 'none' && (
                 <>
                     <div
                         onClick={() => setModalView('none')}
-                        className="fixed inset-0 bg-[#1A2E23]/60 backdrop-blur-sm z-50"
+                        className="fixed inset-0 bg-[#1b1d19]/70 backdrop-blur-xs z-50"
                     />
-                    <div className="fixed left-1/2 -translate-x-1/2 top-[18%] sm:top-[24%] w-[calc(100%-2rem)] max-w-md bg-[#FCF9F2] border border-[#2D4B3A]/20 rounded-2xl p-6 z-50 shadow-2xl">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Community action dialog"
+                        className="hv-glass hv-strong fixed left-1/2 -translate-x-1/2 top-[18%] sm:top-[22%] w-[calc(100%-2rem)] max-w-md rounded-[28px] p-6 z-50 text-white"
+                    >
                         <div className="flex justify-between items-center mb-4">
-                            <h3 className="text-base font-bold text-[#2D4B3A]">
+                            <h3 className="text-base font-semibold text-white">
                                 {modalView === 'squad-create' && 'Create Squad'}
                                 {modalView === 'squad-join' && 'Join via Invite Code'}
                                 {modalView === 'challenge-create' && 'Create Challenge'}
@@ -824,7 +936,7 @@ export default function SocialPage() {
                             <button
                                 type="button"
                                 onClick={() => setModalView('none')}
-                                className="text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
+                                className="text-white/75 hover:text-white cursor-pointer"
                                 aria-label="Close modal"
                             >
                                 <X className="w-5 h-5" />
@@ -833,38 +945,36 @@ export default function SocialPage() {
 
                         {modalView === 'squad-create' && (
                             <div className="space-y-4">
-                                <input
+                                <Input
                                     value={newSquadName}
                                     onChange={(e) => setNewSquadName(e.target.value)}
                                     placeholder="Squad Name"
-                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
+                                    className="text-xs"
                                 />
-                                <input
+                                <Input
                                     value={newSquadDesc}
                                     onChange={(e) => setNewSquadDesc(e.target.value)}
                                     placeholder="Goal / Description"
-                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
+                                    className="text-xs"
                                 />
                                 {modalError && (
-                                    <p className="text-xs text-[#7D2A1B] bg-[#9A3422]/10 border border-[#9A3422]/30 p-2 rounded-xl text-center font-medium">
+                                    <p
+                                        role="alert"
+                                        className="text-xs text-[#ffd0ca] bg-[#e56b5e]/16 border border-[#ffd0ca]/35 p-2.5 rounded-2xl text-center font-medium"
+                                    >
                                         {modalError}
-                                    </p>
-                                )}
-                                {modalSuccessMsg && (
-                                    <p className="text-xs text-[#445642] bg-[#E4EBE0] border border-[#445642]/25 p-2 rounded-xl text-center font-medium">
-                                        {modalSuccessMsg}
                                     </p>
                                 )}
                                 <Button
                                     type="button"
                                     onClick={handleCreateSquad}
                                     disabled={modalSaving || !newSquadName.trim()}
-                                    className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold text-xs h-10 rounded-xl cursor-pointer"
+                                    className="w-full text-xs h-10"
                                 >
                                     {modalSaving ? (
                                         <Loader2 className="w-4 h-4 animate-spin mx-auto" />
                                     ) : (
-                                        'Create Squad'
+                                        'Create squad'
                                     )}
                                 </Button>
                             </div>
@@ -872,33 +982,31 @@ export default function SocialPage() {
 
                         {modalView === 'squad-join' && (
                             <div className="space-y-4">
-                                <input
+                                <Input
                                     value={joinCode}
                                     onChange={(e) => setJoinCode(e.target.value)}
                                     placeholder="ENTER 6-CHARACTER CODE"
-                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-3 text-xs text-[#2D4B3A] font-mono uppercase tracking-widest text-center placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
+                                    className="text-xs font-mono uppercase tracking-widest text-center"
                                     maxLength={6}
                                 />
                                 {modalError && (
-                                    <p className="text-xs text-[#7D2A1B] bg-[#9A3422]/10 border border-[#9A3422]/30 p-2 rounded-xl text-center font-medium">
+                                    <p
+                                        role="alert"
+                                        className="text-xs text-[#ffd0ca] bg-[#e56b5e]/16 border border-[#ffd0ca]/35 p-2.5 rounded-2xl text-center font-medium"
+                                    >
                                         {modalError}
-                                    </p>
-                                )}
-                                {modalSuccessMsg && (
-                                    <p className="text-xs text-[#445642] bg-[#E4EBE0] border border-[#445642]/25 p-2 rounded-xl text-center font-medium">
-                                        {modalSuccessMsg}
                                     </p>
                                 )}
                                 <Button
                                     type="button"
                                     onClick={handleJoinSquad}
                                     disabled={modalSaving || joinCode.length < 6}
-                                    className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold text-xs h-10 rounded-xl cursor-pointer"
+                                    className="w-full text-xs h-10"
                                 >
                                     {modalSaving ? (
                                         <Loader2 className="w-4 h-4 animate-spin mx-auto" />
                                     ) : (
-                                        'Join Squad'
+                                        'Join squad'
                                     )}
                                 </Button>
                             </div>
@@ -906,51 +1014,51 @@ export default function SocialPage() {
 
                         {modalView === 'challenge-create' && (
                             <div className="space-y-4">
-                                <input
+                                <Input
                                     value={newChallengeTitle}
                                     onChange={(e) => setNewChallengeTitle(e.target.value)}
                                     placeholder="Challenge Title"
-                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
+                                    className="text-xs"
                                 />
-                                <input
+                                <Input
                                     value={newChallengeDesc}
                                     onChange={(e) => setNewChallengeDesc(e.target.value)}
                                     placeholder="Description / Requirements"
-                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
+                                    className="text-xs"
                                 />
                                 <div className="flex items-center justify-between text-xs">
-                                    <span className="text-[#4A5D4D] font-medium">Duration</span>
+                                    <span className="text-white/80 font-medium">Duration</span>
                                     <select
                                         value={newChallengeDays}
-                                        onChange={(e) => setNewChallengeDays(parseInt(e.target.value, 10))}
-                                        className="bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3 py-1.5 text-xs text-[#2D4B3A] [color-scheme:light] focus:outline-none"
+                                        onChange={(e) =>
+                                            setNewChallengeDays(parseInt(e.target.value, 10))
+                                        }
+                                        className="bg-white/10 border border-white/24 rounded-full px-3 py-1.5 text-xs text-white [color-scheme:dark] focus:outline-none focus:border-[#e3fbb0]"
                                     >
-                                        <option value={3}>3 days</option>
-                                        <option value={7}>7 days</option>
-                                        <option value={14}>14 days</option>
-                                        <option value={30}>30 days</option>
+                                        <option value={3} className="bg-[#2c2f29]">3 days</option>
+                                        <option value={7} className="bg-[#2c2f29]">7 days</option>
+                                        <option value={14} className="bg-[#2c2f29]">14 days</option>
+                                        <option value={30} className="bg-[#2c2f29]">30 days</option>
                                     </select>
                                 </div>
                                 {modalError && (
-                                    <p className="text-xs text-[#7D2A1B] bg-[#9A3422]/10 border border-[#9A3422]/30 p-2 rounded-xl text-center font-medium">
+                                    <p
+                                        role="alert"
+                                        className="text-xs text-[#ffd0ca] bg-[#e56b5e]/16 border border-[#ffd0ca]/35 p-2.5 rounded-2xl text-center font-medium"
+                                    >
                                         {modalError}
-                                    </p>
-                                )}
-                                {modalSuccessMsg && (
-                                    <p className="text-xs text-[#445642] bg-[#E4EBE0] border border-[#445642]/25 p-2 rounded-xl text-center font-medium">
-                                        {modalSuccessMsg}
                                     </p>
                                 )}
                                 <Button
                                     type="button"
                                     onClick={handleCreateChallenge}
                                     disabled={modalSaving || !newChallengeTitle.trim()}
-                                    className="w-full bg-[#9A3422] hover:bg-[#7D2A1B] text-white font-semibold text-xs h-10 rounded-xl cursor-pointer"
+                                    className="w-full text-xs h-10"
                                 >
                                     {modalSaving ? (
                                         <Loader2 className="w-4 h-4 animate-spin mx-auto" />
                                     ) : (
-                                        'Create Challenge'
+                                        'Create challenge'
                                     )}
                                 </Button>
                             </div>
@@ -958,6 +1066,6 @@ export default function SocialPage() {
                     </div>
                 </>
             )}
-        </PageContainer>
+        </Window>
     )
 }
