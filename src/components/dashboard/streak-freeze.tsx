@@ -51,10 +51,10 @@ export function StreakFreeze({ currentStreak, userId }: { currentStreak: number;
     if (used) {
         return (
             <div className="w-full">
-                <div className="bg-[#E5F9FC] border border-[#1B6B78]/25 rounded-2xl p-4 text-center">
-                    <Snowflake className="w-7 h-7 text-[#1B6B78] mx-auto mb-2" />
-                    <p className="text-sm font-bold text-[#7B1928]">Streak Frozen</p>
-                    <p className="text-xs text-[#8B313C] mt-1">Your {currentStreak}-day streak is protected for today.</p>
+                <div className="bg-[#E4EBE0] border border-[#445642]/25 rounded-2xl p-4 text-center">
+                    <Snowflake className="w-7 h-7 text-[#445642] mx-auto mb-2" />
+                    <p className="text-sm font-bold text-[#2D4B3A]">Streak Frozen</p>
+                    <p className="text-xs text-[#4A5D4D] mt-1">Your {currentStreak}-day streak is protected for today.</p>
                 </div>
             </div>
         )
@@ -64,19 +64,19 @@ export function StreakFreeze({ currentStreak, userId }: { currentStreak: number;
 
     return (
         <div className="w-full">
-            <div className="bg-[#E7BCAD]/35 border border-[#9E5847]/35 rounded-2xl p-4">
+            <div className="bg-[#D5DFCE]/35 border border-[#825130]/35 rounded-2xl p-4">
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center space-x-2.5 min-w-0">
-                        <Shield className="w-5 h-5 text-[#7B1928] shrink-0" />
+                        <Shield className="w-5 h-5 text-[#2D4B3A] shrink-0" />
                         <div className="min-w-0">
-                            <p className="text-xs font-bold text-[#7B1928]">Streak Protection</p>
-                            <p className="text-[11px] text-[#8B313C]">{freezeCount} freeze{freezeCount !== 1 ? 's' : ''} available</p>
+                            <p className="text-xs font-bold text-[#2D4B3A]">Streak Protection</p>
+                            <p className="text-[11px] text-[#4A5D4D]">{freezeCount} freeze{freezeCount !== 1 ? 's' : ''} available</p>
                         </div>
                     </div>
                     <Button
                         size="sm"
                         variant="outline"
-                        className="border-[#7B1928]/45 bg-[#FBF5EE] text-[#7B1928] h-8 text-xs hover:bg-[#7B1928] hover:text-[#F8ECE1] shrink-0"
+                        className="border-[#2D4B3A]/45 bg-[#FCF9F2] text-[#2D4B3A] h-8 text-xs hover:bg-[#2D4B3A] hover:text-[#F6F1E5] shrink-0"
                         onClick={useFreeze}
                         disabled={isUsing || freezeCount <= 0}
                     >

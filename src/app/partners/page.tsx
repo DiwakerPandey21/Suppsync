@@ -87,7 +87,7 @@ export default function PartnersPage() {
                             Interested in collaborating with SuppSync? Compose an inquiry to send directly to{' '}
                             <a
                                 href={`mailto:${supportEmail}`}
-                                className="font-medium text-[#A82117] hover:text-foreground underline underline-offset-2"
+                                className="font-medium text-[#7D2A1B] hover:text-foreground underline underline-offset-2"
                             >
                                 {supportEmail}
                             </a>
@@ -102,7 +102,7 @@ export default function PartnersPage() {
             <SectionCard
                 title="Partnership Inquiry"
                 subtitle="Tell us about your team, research, or brand collaboration goals."
-                icon={<Handshake className="w-4 h-4 text-[#1B6B78]" />}
+                icon={<Handshake className="w-4 h-4 text-[#445642]" />}
             >
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-1.5">
@@ -150,7 +150,7 @@ export default function PartnersPage() {
                     </div>
 
                     {error && (
-                        <p className="text-xs font-medium text-[#A82117]" role="alert">
+                        <p className="text-xs font-medium text-[#7D2A1B]" role="alert">
                             {error}
                         </p>
                     )}
@@ -169,7 +169,7 @@ export default function PartnersPage() {
                             className={supportEmail ? 'h-10 px-4 text-xs' : 'flex-1 h-10 text-xs font-semibold'}
                         >
                             {copied ? (
-                                <Check className={supportEmail ? 'w-4 h-4 text-[#1B6B78]' : 'w-4 h-4'} />
+                                <Check className={supportEmail ? 'w-4 h-4 text-[#445642]' : 'w-4 h-4'} />
                             ) : (
                                 <Copy className="w-4 h-4" />
                             )}

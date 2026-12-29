@@ -78,14 +78,14 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
     if (!isMounted) {
         return (
             <div className="w-full h-full flex items-center justify-center">
-                <div className="w-5 h-5 border-t-2 border-b-2 border-[#7B1928] rounded-full animate-spin" />
+                <div className="w-5 h-5 border-t-2 border-b-2 border-[#2D4B3A] rounded-full animate-spin" />
             </div>
         )
     }
 
     if (chartData.length === 0) {
         return (
-            <div className="w-full h-full flex items-center justify-center text-[#8B313C] text-xs font-medium">
+            <div className="w-full h-full flex items-center justify-center text-[#4A5D4D] text-xs font-medium">
                 No logs in this range.
             </div>
         )
@@ -93,7 +93,7 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
 
     if (chartData.length < 2) {
         return (
-            <div className="w-full h-full flex items-center justify-center text-[#8B313C] text-xs font-medium text-center p-4">
+            <div className="w-full h-full flex items-center justify-center text-[#4A5D4D] text-xs font-medium text-center p-4">
                 Log one more result to see a trend.
             </div>
         )
@@ -110,22 +110,22 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
                 <AreaChart data={chartData} margin={{ top: 10, right: 5, left: -25, bottom: 0 }}>
                     <defs>
                         <linearGradient id="vexaBiomarkerGlow" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#1B6B78" stopOpacity={0.28} />
-                            <stop offset="95%" stopColor="#1B6B78" stopOpacity={0.02} />
+                            <stop offset="5%" stopColor="#445642" stopOpacity={0.28} />
+                            <stop offset="95%" stopColor="#445642" stopOpacity={0.02} />
                         </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(123, 25, 40, 0.10)" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(45, 75, 58, 0.10)" vertical={false} />
                     <XAxis
                         dataKey="formattedDate"
-                        stroke="#8B313C"
-                        tick={{ fill: '#8B313C', fontSize: 10 }}
+                        stroke="#4A5D4D"
+                        tick={{ fill: '#4A5D4D', fontSize: 10 }}
                         tickLine={false}
                         axisLine={false}
                         dy={6}
                     />
                     <YAxis
-                        stroke="#8B313C"
-                        tick={{ fill: '#8B313C', fontSize: 10 }}
+                        stroke="#4A5D4D"
+                        tick={{ fill: '#4A5D4D', fontSize: 10 }}
                         tickLine={false}
                         axisLine={false}
                         domain={[Math.max(0, min - padding), max + padding]}
@@ -136,14 +136,14 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
                             if (active && payload && payload.length) {
                                 const d = payload[0].payload as (typeof chartData)[0]
                                 return (
-                                    <div className="bg-[#FBF5EE] border border-[#7B1928]/20 p-3 rounded-xl shadow-lg shadow-[#7B1928]/10 outline-none">
-                                        <p className="text-[10px] font-semibold text-[#8B313C] mb-1">{d.formattedDate}</p>
+                                    <div className="bg-[#FCF9F2] border border-[#2D4B3A]/20 p-3 rounded-xl shadow-lg shadow-[#2D4B3A]/10 outline-none">
+                                        <p className="text-[10px] font-semibold text-[#4A5D4D] mb-1">{d.formattedDate}</p>
                                         <div className="flex items-baseline space-x-1.5">
-                                            <span className="text-lg font-bold text-[#7B1928] leading-none">{d.value}</span>
-                                            <span className="text-[10px] font-semibold text-[#1B6B78]">{d.unit}</span>
+                                            <span className="text-lg font-bold text-[#2D4B3A] leading-none">{d.value}</span>
+                                            <span className="text-[10px] font-semibold text-[#445642]">{d.unit}</span>
                                         </div>
                                         {d.notes && (
-                                            <p className="text-[10px] text-[#8B313C] mt-1.5 max-w-[160px] leading-normal border-t border-[#7B1928]/12 pt-1.5">
+                                            <p className="text-[10px] text-[#4A5D4D] mt-1.5 max-w-[160px] leading-normal border-t border-[#2D4B3A]/12 pt-1.5">
                                                 {d.notes}
                                             </p>
                                         )}
@@ -156,12 +156,12 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
                     <Area
                         type="monotone"
                         dataKey="value"
-                        stroke="#1B6B78"
+                        stroke="#445642"
                         strokeWidth={2.25}
                         fillOpacity={1}
                         fill="url(#vexaBiomarkerGlow)"
-                        dot={{ r: 3, fill: '#FBF5EE', stroke: '#7B1928', strokeWidth: 1.5 }}
-                        activeDot={{ r: 5, fill: '#7B1928', stroke: '#FBF5EE', strokeWidth: 1.5 }}
+                        dot={{ r: 3, fill: '#FCF9F2', stroke: '#2D4B3A', strokeWidth: 1.5 }}
+                        activeDot={{ r: 5, fill: '#2D4B3A', stroke: '#FCF9F2', strokeWidth: 1.5 }}
                     />
                 </AreaChart>
             </ResponsiveContainer>

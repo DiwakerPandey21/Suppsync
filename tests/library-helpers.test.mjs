@@ -41,7 +41,7 @@ test('isSafeHttpUrl rejects unsafe protocols and accepts http/https', () => {
 })
 
 test('safeColorHex accepts 3/6 digit hex and falls back to VeXA default', () => {
-    assert.equal(safeColorHex('#7B1928'), '#7B1928')
+    assert.equal(safeColorHex('#2D4B3A'), '#2D4B3A')
     assert.equal(safeColorHex(' #abc '), '#abc')
     assert.equal(safeColorHex('not-a-color'), DEFAULT_SUPPLEMENT_COLOR)
     assert.equal(safeColorHex(null), DEFAULT_SUPPLEMENT_COLOR)
@@ -78,7 +78,7 @@ test('normalizeSupplements handles empty, valid, and malformed/legacy rows', () 
             name: 'Creatine',
             brand: 'Thorne',
             category: 'Recovery',
-            color_hex: '#1B6B78',
+            color_hex: '#445642',
             form: 'Powder',
             reorder_url: 'https://example.com/creatine',
         },
@@ -108,7 +108,7 @@ test('unwrapJoinedSupplement & normalizeSchedules handle array-wrapped [Suppleme
         name: 'Magnesium Glycinate',
         brand: 'Pure',
         category: 'Sleep',
-        color_hex: '#7B1928',
+        color_hex: '#2D4B3A',
         form: 'Capsule',
     }
     const unwrapped = unwrapJoinedSupplement([validSup])

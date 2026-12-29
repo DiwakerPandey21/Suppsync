@@ -182,7 +182,7 @@ test('buildTimelineSlots excludes is_active: false and preserves undefined is_ac
         name: 'Creatine',
         brand: 'Thorne',
         category: 'Recovery',
-        color_hex: '#1B6B78',
+        color_hex: '#445642',
         form: 'Powder',
     }
 

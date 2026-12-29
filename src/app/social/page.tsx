@@ -458,8 +458,8 @@ export default function SocialPage() {
     return (
         <PageContainer className="px-0 sm:px-0 lg:px-0 space-y-6 pb-24 relative">
             {inviteNotice && (
-                <div className="fixed bottom-28 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 bg-[#7B1928] border border-[#3D0B13]/20 px-4 py-2 rounded-xl text-xs text-[#F8ECE1] flex items-center space-x-2 shadow-xl">
-                    <Check className="w-4 h-4 text-[#E5F9FC] shrink-0" />
+                <div className="fixed bottom-28 lg:bottom-8 left-1/2 -translate-x-1/2 z-50 bg-[#2D4B3A] border border-[#1A2E23]/20 px-4 py-2 rounded-xl text-xs text-[#F6F1E5] flex items-center space-x-2 shadow-xl">
+                    <Check className="w-4 h-4 text-[#E4EBE0] shrink-0" />
                     <span>{inviteNotice}</span>
                 </div>
             )}
@@ -476,7 +476,7 @@ export default function SocialPage() {
                                 setModalSuccessMsg('')
                                 setModalView('challenge-create')
                             }}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold transition-colors cursor-pointer"
                         >
                             <Plus className="w-3.5 h-3.5" />
                             <span>New Challenge</span>
@@ -488,9 +488,9 @@ export default function SocialPage() {
                                 setModalSuccessMsg('')
                                 setModalView('squad-create')
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/25 hover:bg-[#E4EBE0] text-[#2D4B3A] text-xs font-semibold transition-colors cursor-pointer"
                         >
-                            <Users className="w-3.5 h-3.5 text-[#1B6B78]" />
+                            <Users className="w-3.5 h-3.5 text-[#445642]" />
                             <span>New Squad</span>
                         </button>
                         <button
@@ -500,17 +500,17 @@ export default function SocialPage() {
                                 setModalSuccessMsg('')
                                 setModalView('squad-join')
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/25 hover:bg-[#E4EBE0] text-[#2D4B3A] text-xs font-semibold transition-colors cursor-pointer"
                         >
-                            <KeyRound className="w-3.5 h-3.5 text-[#7B1928]" />
+                            <KeyRound className="w-3.5 h-3.5 text-[#2D4B3A]" />
                             <span>Join Squad</span>
                         </button>
                         <button
                             type="button"
                             onClick={handleInviteFriend}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/25 hover:bg-[#E5F9FC] text-[#7B1928] text-xs font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/25 hover:bg-[#E4EBE0] text-[#2D4B3A] text-xs font-semibold transition-colors cursor-pointer"
                         >
-                            <Share2 className="w-3.5 h-3.5 text-[#1B6B78]" />
+                            <Share2 className="w-3.5 h-3.5 text-[#445642]" />
                             <span>Invite</span>
                         </button>
                     </div>
@@ -544,7 +544,7 @@ export default function SocialPage() {
 
                 <SectionCard padding="sm">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <span className="text-xs font-semibold text-[#7B1928] shrink-0">
+                        <span className="text-xs font-semibold text-[#2D4B3A] shrink-0">
                             Partner Streaks ({followedPartners.length})
                         </span>
 
@@ -555,21 +555,21 @@ export default function SocialPage() {
                                         <div
                                             key={partner.id}
                                             title={`${partner.display_name} • Streak: ${partner.current_streak}d`}
-                                            className="w-7 h-7 rounded-full bg-[#7B1928] border border-[#FBF5EE] flex items-center justify-center text-[11px] font-bold text-[#F8ECE1] relative uppercase"
+                                            className="w-7 h-7 rounded-full bg-[#2D4B3A] border border-[#FCF9F2] flex items-center justify-center text-[11px] font-bold text-[#F6F1E5] relative uppercase"
                                         >
                                             {(partner.display_name || '?').charAt(0)}
                                             {partner.current_streak > 0 && (
-                                                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#E6623D] border border-[#FBF5EE]" />
+                                                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#C79672] border border-[#FCF9F2]" />
                                             )}
                                         </div>
                                     ))}
                                 </div>
-                                <span className="text-xs text-[#8B313C]">
+                                <span className="text-xs text-[#4A5D4D]">
                                     {onlineCount} active &bull; {followedPartners.length} partners
                                 </span>
                             </div>
                         ) : (
-                            <span className="text-xs text-[#8B313C]">
+                            <span className="text-xs text-[#4A5D4D]">
                                 0 partners followed yet &mdash; search members below to connect
                             </span>
                         )}
@@ -586,10 +586,10 @@ export default function SocialPage() {
 
                     <SectionCard
                         title="Find Members"
-                        icon={<Search className="w-4 h-4 text-[#8B313C]" />}
+                        icon={<Search className="w-4 h-4 text-[#4A5D4D]" />}
                         action={
                             hasSearched ? (
-                                <span className="text-xs font-medium text-[#8B313C]">
+                                <span className="text-xs font-medium text-[#4A5D4D]">
                                     {searchResults.length}
                                 </span>
                             ) : undefined
@@ -610,7 +610,7 @@ export default function SocialPage() {
                                     type="button"
                                     onClick={searchUsers}
                                     disabled={isSearching}
-                                    className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] p-2 rounded-xl h-9 w-9 flex items-center justify-center shrink-0 cursor-pointer"
+                                    className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] p-2 rounded-xl h-9 w-9 flex items-center justify-center shrink-0 cursor-pointer"
                                     aria-label="Search members"
                                 >
                                     {isSearching ? (
@@ -623,7 +623,7 @@ export default function SocialPage() {
 
                             {isSearching ? (
                                 <div className="flex justify-center py-6">
-                                    <Loader2 className="w-5 h-5 animate-spin text-[#7B1928]" />
+                                    <Loader2 className="w-5 h-5 animate-spin text-[#2D4B3A]" />
                                 </div>
                             ) : searchResults.length === 0 ? (
                                 <EmptyState
@@ -634,7 +634,7 @@ export default function SocialPage() {
                                             ? 'No public profiles matched your search query.'
                                             : 'Search by display name to follow public members and compare streaks.'
                                     }
-                                    className="px-4 py-6 shadow-none bg-[#F8ECE1]/70"
+                                    className="px-4 py-6 shadow-none bg-[#F6F1E5]/70"
                                     action={
                                         hasSearched ? (
                                             <Button
@@ -651,7 +651,7 @@ export default function SocialPage() {
                                                 type="button"
                                                 size="sm"
                                                 onClick={() => memberSearchInputRef.current?.focus()}
-                                                className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs"
+                                                className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs"
                                             >
                                                 Search Members
                                             </Button>
@@ -663,18 +663,18 @@ export default function SocialPage() {
                                     {searchResults.map((user) => (
                                         <div
                                             key={user.id}
-                                            className="flex items-center justify-between p-3 bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl gap-2"
+                                            className="flex items-center justify-between p-3 bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-xl gap-2"
                                         >
                                             <div className="flex items-center space-x-2.5 min-w-0">
-                                                <div className="w-8 h-8 rounded-full bg-[#7B1928] flex items-center justify-center text-xs font-bold text-[#F8ECE1] shrink-0">
+                                                <div className="w-8 h-8 rounded-full bg-[#2D4B3A] flex items-center justify-center text-xs font-bold text-[#F6F1E5] shrink-0">
                                                     {(user.display_name || '?').charAt(0).toUpperCase()}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className="text-xs font-semibold text-[#7B1928] truncate">
+                                                    <p className="text-xs font-semibold text-[#2D4B3A] truncate">
                                                         {user.display_name || 'Member'}
                                                     </p>
                                                     {user.bio && (
-                                                        <p className="text-[11px] text-[#8B313C] truncate max-w-[100px]">
+                                                        <p className="text-[11px] text-[#4A5D4D] truncate max-w-[100px]">
                                                             {user.bio}
                                                         </p>
                                                     )}
@@ -685,8 +685,8 @@ export default function SocialPage() {
                                                 className={cn(
                                                     'h-7 px-3 rounded-lg text-[11px] font-semibold cursor-pointer shrink-0',
                                                     user.is_following
-                                                        ? 'border border-[#1B6B78]/30 text-[#1B6B78] bg-[#E5F9FC]'
-                                                        : 'bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1]'
+                                                        ? 'border border-[#445642]/30 text-[#445642] bg-[#E4EBE0]'
+                                                        : 'bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5]'
                                                 )}
                                                 onClick={() => toggleFollow(user.id)}
                                             >
@@ -705,7 +705,7 @@ export default function SocialPage() {
                     <SectionCard
                         title="Activity Feed"
                         action={
-                            <span className="text-xs font-medium text-[#8B313C]">
+                            <span className="text-xs font-medium text-[#4A5D4D]">
                                 {filteredActivities.length}{' '}
                                 {filteredActivities.length === 1 ? 'update' : 'updates'}
                             </span>
@@ -722,8 +722,8 @@ export default function SocialPage() {
                                             className={cn(
                                                 'px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer',
                                                 feedFilter === filter
-                                                    ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
-                                                    : 'bg-[#F8ECE1] border-[#7B1928]/15 text-[#7B1928] hover:bg-[#E5F9FC]'
+                                                    ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
+                                                    : 'bg-[#F6F1E5] border-[#2D4B3A]/15 text-[#2D4B3A] hover:bg-[#E4EBE0]'
                                             )}
                                         >
                                             {filter}
@@ -734,7 +734,7 @@ export default function SocialPage() {
 
                             {isLoading ? (
                                 <div className="flex justify-center py-16">
-                                    <Loader2 className="w-6 h-6 animate-spin text-[#7B1928]" />
+                                    <Loader2 className="w-6 h-6 animate-spin text-[#2D4B3A]" />
                                 </div>
                             ) : filteredActivities.length === 0 ? (
                                 <EmptyState
@@ -759,7 +759,7 @@ export default function SocialPage() {
                                                     setModalSuccessMsg('')
                                                     setModalView('challenge-create')
                                                 }}
-                                                className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs"
+                                                className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs"
                                             >
                                                 <Plus className="w-3.5 h-3.5 mr-1" />
                                                 New Challenge
@@ -812,11 +812,11 @@ export default function SocialPage() {
                 <>
                     <div
                         onClick={() => setModalView('none')}
-                        className="fixed inset-0 bg-[#3D0B13]/60 backdrop-blur-sm z-50"
+                        className="fixed inset-0 bg-[#1A2E23]/60 backdrop-blur-sm z-50"
                     />
-                    <div className="fixed left-1/2 -translate-x-1/2 top-[18%] sm:top-[24%] w-[calc(100%-2rem)] max-w-md bg-[#FBF5EE] border border-[#7B1928]/20 rounded-2xl p-6 z-50 shadow-2xl">
+                    <div className="fixed left-1/2 -translate-x-1/2 top-[18%] sm:top-[24%] w-[calc(100%-2rem)] max-w-md bg-[#FCF9F2] border border-[#2D4B3A]/20 rounded-2xl p-6 z-50 shadow-2xl">
                         <div className="flex justify-between items-center mb-4">
-                            <h3 className="text-base font-bold text-[#7B1928]">
+                            <h3 className="text-base font-bold text-[#2D4B3A]">
                                 {modalView === 'squad-create' && 'Create Squad'}
                                 {modalView === 'squad-join' && 'Join via Invite Code'}
                                 {modalView === 'challenge-create' && 'Create Challenge'}
@@ -824,7 +824,7 @@ export default function SocialPage() {
                             <button
                                 type="button"
                                 onClick={() => setModalView('none')}
-                                className="text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
+                                className="text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
                                 aria-label="Close modal"
                             >
                                 <X className="w-5 h-5" />
@@ -837,21 +837,21 @@ export default function SocialPage() {
                                     value={newSquadName}
                                     onChange={(e) => setNewSquadName(e.target.value)}
                                     placeholder="Squad Name"
-                                    className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
+                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                                 />
                                 <input
                                     value={newSquadDesc}
                                     onChange={(e) => setNewSquadDesc(e.target.value)}
                                     placeholder="Goal / Description"
-                                    className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
+                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                                 />
                                 {modalError && (
-                                    <p className="text-xs text-[#A82117] bg-[#CF2D20]/10 border border-[#CF2D20]/30 p-2 rounded-xl text-center font-medium">
+                                    <p className="text-xs text-[#7D2A1B] bg-[#9A3422]/10 border border-[#9A3422]/30 p-2 rounded-xl text-center font-medium">
                                         {modalError}
                                     </p>
                                 )}
                                 {modalSuccessMsg && (
-                                    <p className="text-xs text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/25 p-2 rounded-xl text-center font-medium">
+                                    <p className="text-xs text-[#445642] bg-[#E4EBE0] border border-[#445642]/25 p-2 rounded-xl text-center font-medium">
                                         {modalSuccessMsg}
                                     </p>
                                 )}
@@ -859,7 +859,7 @@ export default function SocialPage() {
                                     type="button"
                                     onClick={handleCreateSquad}
                                     disabled={modalSaving || !newSquadName.trim()}
-                                    className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs h-10 rounded-xl cursor-pointer"
+                                    className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold text-xs h-10 rounded-xl cursor-pointer"
                                 >
                                     {modalSaving ? (
                                         <Loader2 className="w-4 h-4 animate-spin mx-auto" />
@@ -876,16 +876,16 @@ export default function SocialPage() {
                                     value={joinCode}
                                     onChange={(e) => setJoinCode(e.target.value)}
                                     placeholder="ENTER 6-CHARACTER CODE"
-                                    className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-3 text-xs text-[#7B1928] font-mono uppercase tracking-widest text-center placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
+                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-3 text-xs text-[#2D4B3A] font-mono uppercase tracking-widest text-center placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                                     maxLength={6}
                                 />
                                 {modalError && (
-                                    <p className="text-xs text-[#A82117] bg-[#CF2D20]/10 border border-[#CF2D20]/30 p-2 rounded-xl text-center font-medium">
+                                    <p className="text-xs text-[#7D2A1B] bg-[#9A3422]/10 border border-[#9A3422]/30 p-2 rounded-xl text-center font-medium">
                                         {modalError}
                                     </p>
                                 )}
                                 {modalSuccessMsg && (
-                                    <p className="text-xs text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/25 p-2 rounded-xl text-center font-medium">
+                                    <p className="text-xs text-[#445642] bg-[#E4EBE0] border border-[#445642]/25 p-2 rounded-xl text-center font-medium">
                                         {modalSuccessMsg}
                                     </p>
                                 )}
@@ -893,7 +893,7 @@ export default function SocialPage() {
                                     type="button"
                                     onClick={handleJoinSquad}
                                     disabled={modalSaving || joinCode.length < 6}
-                                    className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs h-10 rounded-xl cursor-pointer"
+                                    className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold text-xs h-10 rounded-xl cursor-pointer"
                                 >
                                     {modalSaving ? (
                                         <Loader2 className="w-4 h-4 animate-spin mx-auto" />
@@ -910,20 +910,20 @@ export default function SocialPage() {
                                     value={newChallengeTitle}
                                     onChange={(e) => setNewChallengeTitle(e.target.value)}
                                     placeholder="Challenge Title"
-                                    className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
+                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                                 />
                                 <input
                                     value={newChallengeDesc}
                                     onChange={(e) => setNewChallengeDesc(e.target.value)}
                                     placeholder="Description / Requirements"
-                                    className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
+                                    className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                                 />
                                 <div className="flex items-center justify-between text-xs">
-                                    <span className="text-[#8B313C] font-medium">Duration</span>
+                                    <span className="text-[#4A5D4D] font-medium">Duration</span>
                                     <select
                                         value={newChallengeDays}
                                         onChange={(e) => setNewChallengeDays(parseInt(e.target.value, 10))}
-                                        className="bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3 py-1.5 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none"
+                                        className="bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3 py-1.5 text-xs text-[#2D4B3A] [color-scheme:light] focus:outline-none"
                                     >
                                         <option value={3}>3 days</option>
                                         <option value={7}>7 days</option>
@@ -932,12 +932,12 @@ export default function SocialPage() {
                                     </select>
                                 </div>
                                 {modalError && (
-                                    <p className="text-xs text-[#A82117] bg-[#CF2D20]/10 border border-[#CF2D20]/30 p-2 rounded-xl text-center font-medium">
+                                    <p className="text-xs text-[#7D2A1B] bg-[#9A3422]/10 border border-[#9A3422]/30 p-2 rounded-xl text-center font-medium">
                                         {modalError}
                                     </p>
                                 )}
                                 {modalSuccessMsg && (
-                                    <p className="text-xs text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/25 p-2 rounded-xl text-center font-medium">
+                                    <p className="text-xs text-[#445642] bg-[#E4EBE0] border border-[#445642]/25 p-2 rounded-xl text-center font-medium">
                                         {modalSuccessMsg}
                                     </p>
                                 )}
@@ -945,7 +945,7 @@ export default function SocialPage() {
                                     type="button"
                                     onClick={handleCreateChallenge}
                                     disabled={modalSaving || !newChallengeTitle.trim()}
-                                    className="w-full bg-[#CF2D20] hover:bg-[#A82117] text-white font-semibold text-xs h-10 rounded-xl cursor-pointer"
+                                    className="w-full bg-[#9A3422] hover:bg-[#7D2A1B] text-white font-semibold text-xs h-10 rounded-xl cursor-pointer"
                                 >
                                     {modalSaving ? (
                                         <Loader2 className="w-4 h-4 animate-spin mx-auto" />

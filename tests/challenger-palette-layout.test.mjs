@@ -73,7 +73,7 @@ test("1. No legacy dark theme or off-palette hex/Tailwind regressions in src/app
     }
   }
 
-  // Match Tailwind dark: utility prefixes inside className strings/templates (excluding JS object keys like `dark: '#7B1928'`)
+  // Match Tailwind dark: utility prefixes inside className strings/templates (excluding JS object keys like `dark: '#2D4B3A'`)
   const darkPrefixHits = scanPattern(appAndComponentFiles, /\bdark:[a-zA-Z0-9-[\]/#]+/, {
     filterLine: (line) => !/color\s*:\s*\{\s*dark\s*:/.test(line),
   });
@@ -89,7 +89,7 @@ test("1. No legacy dark theme or off-palette hex/Tailwind regressions in src/app
 test("2. WCAG 2.1 contrast hazards: light-on-light, destructive on light, low-opacity text/cards, CoralDeep/Ember small text, Blush on GlacierTeal/DeepEmber, low-contrast input borders", () => {
   const failures = [];
 
-  // 2a. Cream (#F8ECE1 / cream) or White (#FFFFFF / white) paired on the same line with light backgrounds or Blush/Coral
+  // 2a. Cream (#F6F1E5 / cream) or White (#FFFFFF / white) paired on the same line with light backgrounds or Blush/Coral
   const lightBgPattern =
     /\b(?:bg-\[#(?:E7BCAD|E6623D|F8ECE1|FBF5EE|E5F9FC|F3DDD4|FFFFFF)\]|bg-(?:card|background|secondary|muted|accent|white|vexa-cream|vexa-soft-cream|vexa-blush|vexa-glacier|vexa-coral)|from-\[#(?:E7BCAD|E6623D|F8ECE1|FBF5EE|E5F9FC|F3DDD4)\]|glass-panel)\b/i;
   const lightTextPattern = /\b(?:text-\[#(?:F8ECE1|FBF5EE|E5F9FC|E7BCAD|FFFFFF)\]|text-white|text-primary-foreground|text-vexa-cream|text-vexa-glacier)\b/i;
@@ -108,18 +108,18 @@ test("2. WCAG 2.1 contrast hazards: light-on-light, destructive on light, low-op
     failures.push(`[Light text on light/Blush/Coral background]\n  ${sameLineLightOnLight.join("\n  ")}`);
   }
 
-  // 2b. Cream (#F8ECE1) over Ember (#CF2D20) fails 4.5:1 for small text (4.46:1)
-  const creamOnEmber = scanPattern(appAndComponentFiles, /bg-\[#CF2D20\]/i, {
-    filterLine: (line) => /text-\[#F8ECE1\]|text-primary-foreground|text-vexa-cream/i.test(line),
+  // 2b. Cream (#F6F1E5) over Ember (#9A3422) fails 4.5:1 for small text (4.46:1)
+  const creamOnEmber = scanPattern(appAndComponentFiles, /bg-\[#9A3422\]/i, {
+    filterLine: (line) => /text-\[#F6F1E5\]|text-primary-foreground|text-vexa-cream/i.test(line),
   });
   if (creamOnEmber.length > 0) {
-    failures.push(`[Cream text over Ember #CF2D20 (4.46:1 < 4.5:1 AA)]\n  ${creamOnEmber.join("\n  ")}`);
+    failures.push(`[Cream text over Ember #9A3422 (4.46:1 < 4.5:1 AA)]\n  ${creamOnEmber.join("\n  ")}`);
   }
 
   // 2c. text-destructive (not text-destructive-text) or destructive/90 on light backgrounds
   const textDestructiveHits = scanPattern(appAndComponentFiles, /\btext-destructive(?!-text|-foreground)\b|\bdestructive\/90\b/);
   if (textDestructiveHits.length > 0) {
-    failures.push(`[text-destructive (#CF2D20 = 4.46:1 on Cream) or destructive/90 hazard]\n  ${textDestructiveHits.join("\n  ")}`);
+    failures.push(`[text-destructive (#9A3422 = 4.46:1 on Cream) or destructive/90 hazard]\n  ${textDestructiveHits.join("\n  ")}`);
   }
 
   // 2d. Low-opacity text (/10../60 on dark ink) on light surfaces
@@ -131,7 +131,7 @@ test("2. WCAG 2.1 contrast hazards: light-on-light, destructive on light, low-op
     failures.push(`[Low-opacity dark text on light surface]\n  ${lowOpacityText.join("\n  ")}`);
   }
 
-  // 2e. Non-disabled opacity-[10-80] on cards/sections containing body text (drops #8B313C/#7B1928 text below 4.5:1 AA)
+  // 2e. Non-disabled opacity-[10-80] on cards/sections containing body text (drops #4A5D4D/#2D4B3A text below 4.5:1 AA)
   const dimmedContentOpacity = scanPattern(
     appAndComponentFiles,
     /\bopacity-(?:[1-7]\d|80)\b/,
@@ -144,7 +144,7 @@ test("2. WCAG 2.1 contrast hazards: light-on-light, destructive on light, low-op
     failures.push(`[Container opacity-[10-80] dims body text below WCAG 4.5:1 AA]\n  ${dimmedContentOpacity.join("\n  ")}`);
   }
 
-  // 2f. Small text using CoralDeep #C84B28 (4.32:1 on SoftCream, 4.02:1 on Cream), Ember #CF2D20 (4.46:1 on Cream), or Coral #E6623D (2.93:1 on Cream)
+  // 2f. Small text using CoralDeep #925C37 (4.32:1 on SoftCream, 4.02:1 on Cream), Ember #9A3422 (4.46:1 on Cream), or Coral #C79672 (2.93:1 on Cream)
   // Allow icons (<Icon / <Flame / <Sparkles / <Loader2 / <Sun / <Layers / <Battery / <Trophy / { id: ... icon: ... }) and large bold headings (text-2xl/3xl/4xl)
   const smallTextLowContrastAccent = scanPattern(
     appAndComponentFiles,
@@ -156,7 +156,7 @@ test("2. WCAG 2.1 contrast hazards: light-on-light, destructive on light, low-op
         if (/<(?:Flame|Sparkles|Loader2|Sun|Layers|Battery|Trophy|Activity|Zap|Heart|Moon|Brain|Droplets|Utensils|Dumbbell|Star)\b/.test(line)) return false;
         if (/\b(?:icon|color)\s*:/.test(line)) return false;
         if (/\b(?:w-\d|h-\d|size-\d)/.test(line) && !/<(?:span|p|a|label|h[1-6]|div)\b/.test(line)) {
-          // e.g., button/icon wrapper like `<button className={isFav ? 'text-[#C84B28]' : ...}>` wrapping only <Star />
+          // e.g., button/icon wrapper like `<button className={isFav ? 'text-[#925C37]' : ...}>` wrapping only <Star />
           const nextLine = lines[idx + 1] || "";
           const nextTwo = `${nextLine} ${lines[idx + 2] || ""}`;
           if (/<(?:Star|Flame|Sparkles|Loader2|Trophy|Icon)\b/.test(nextTwo) && !/[A-Za-z]{2,}<\/button>/.test(nextTwo)) {
@@ -171,20 +171,20 @@ test("2. WCAG 2.1 contrast hazards: light-on-light, destructive on light, low-op
     }
   );
   if (smallTextLowContrastAccent.length > 0) {
-    failures.push(`[CoralDeep #C84B28 / Ember #CF2D20 / Coral #E6623D used on small text (< 4.5:1 AA)]\n  ${smallTextLowContrastAccent.join("\n  ")}`);
+    failures.push(`[CoralDeep #925C37 / Ember #9A3422 / Coral #C79672 used on small text (< 4.5:1 AA)]\n  ${smallTextLowContrastAccent.join("\n  ")}`);
   }
 
-  // 2g. Blush #E7BCAD text inside gradient containers with GlacierTeal #1B6B78 (3.52:1) or DeepEmber #A82117 (4.21:1) worst-case stops
+  // 2g. Blush #D5DFCE text inside gradient containers with GlacierTeal #445642 (3.52:1) or DeepEmber #7D2A1B (4.21:1) worst-case stops
   const profilePage = fs.readFileSync(path.join(SRC_APP, "profile", "page.tsx"), "utf8");
-  const wrappedBlockMatch = profilePage.match(/wrappedTemplate === 'GlacierTeal'[\s\S]{0,3000}?text-\[#E7BCAD\]/);
+  const wrappedBlockMatch = profilePage.match(/wrappedTemplate === 'GlacierTeal'[\s\S]{0,3000}?text-\[#D5DFCE\]/);
   if (wrappedBlockMatch) {
-    failures.push("[src/app/profile/page.tsx: Blush text-[#E7BCAD] inside Story Preview with GlacierTeal #1B6B78 (3.52:1) / DeepEmber #A82117 (4.21:1) gradient stops]");
+    failures.push("[src/app/profile/page.tsx: Blush text-[#D5DFCE] inside Story Preview with GlacierTeal #445642 (3.52:1) / DeepEmber #7D2A1B (4.21:1) gradient stops]");
   }
 
   // 2h. Low-contrast input/select/textarea borders (< 3.0:1 WCAG 1.4.11)
   const lowContrastInputBorders = scanPattern(
     appAndComponentFiles,
-    /<(?:input|select|textarea)\b[^>]*border-(?:border|\[#7B1928\]\/(?:10|15|20|25|30))\b/i
+    /<(?:input|select|textarea)\b[^>]*border-(?:border|\[#2D4B3A\]\/(?:10|15|20|25|30))\b/i
   );
   if (lowContrastInputBorders.length > 0) {
     failures.push(`[Low-contrast border on native form control (< 3.0:1 WCAG 1.4.11)]\n  ${lowContrastInputBorders.join("\n  ")}`);
@@ -194,7 +194,7 @@ test("2. WCAG 2.1 contrast hazards: light-on-light, destructive on light, low-op
   const globalsCss = fs.readFileSync(path.join(SRC_APP, "globals.css"), "utf8");
   assert.match(
     globalsCss,
-    /--input:\s*(?:rgba\(\s*123\s*,\s*25\s*,\s*40\s*,\s*0\.(?:5[5-9]|[6-9]\d)|#9E5847|#7B1928)/i,
+    /--input:\s*(?:rgba\(\s*45\s*,\s*75\s*,\s*58\s*,\s*0\.(?:6[2-9]|[7-9]\d)|#825130|#5A6E57|#2D4B3A)/i,
     "globals.css --input must satisfy >= 3:1 WCAG 1.4.11 border contrast"
   );
 

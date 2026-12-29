@@ -4,12 +4,12 @@ import { createClient } from '@/utils/supabase/server'
 import { revalidatePath } from 'next/cache'
 
 const VEXA_SUPPLEMENT_COLORS = [
-    '#7B1928', // Wine
-    '#CF2D20', // Ember
-    '#A82117', // DeepEmber
-    '#E6623D', // Coral
-    '#1B6B78', // GlacierTeal
-    '#9E5847', // BlushDeep
+    '#2D4B3A', // Wine
+    '#9A3422', // Ember
+    '#7D2A1B', // DeepEmber
+    '#C79672', // Coral
+    '#445642', // GlacierTeal
+    '#825130', // BlushDeep
 ]
 
 const defaultProtocols = [
@@ -25,7 +25,7 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'Mineral',
                 form: 'pill',
-                color_hex: '#1B6B78',
+                color_hex: '#445642',
                 dosage_amount: 145,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -36,7 +36,7 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'Extract',
                 form: 'pill',
-                color_hex: '#7B1928',
+                color_hex: '#2D4B3A',
                 dosage_amount: 50,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -47,7 +47,7 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'Amino Acid',
                 form: 'pill',
-                color_hex: '#9E5847',
+                color_hex: '#825130',
                 dosage_amount: 200,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -67,7 +67,7 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'Fatty Acid',
                 form: 'pill',
-                color_hex: '#E6623D',
+                color_hex: '#C79672',
                 dosage_amount: 2,
                 dosage_unit: 'g',
                 frequency: 'daily',
@@ -78,7 +78,7 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'Vitamin',
                 form: 'pill',
-                color_hex: '#CF2D20',
+                color_hex: '#9A3422',
                 dosage_amount: 5000,
                 dosage_unit: 'IU',
                 frequency: 'daily',
@@ -89,7 +89,7 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'Mineral',
                 form: 'pill',
-                color_hex: '#A82117',
+                color_hex: '#7D2A1B',
                 dosage_amount: 400,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -109,7 +109,7 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'Herb',
                 form: 'pill',
-                color_hex: '#9E5847',
+                color_hex: '#825130',
                 dosage_amount: 600,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -120,7 +120,7 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'NAD+ precursor',
                 form: 'pill',
-                color_hex: '#1B6B78',
+                color_hex: '#445642',
                 dosage_amount: 300,
                 dosage_unit: 'mg',
                 frequency: 'daily',
@@ -131,7 +131,7 @@ const defaultProtocols = [
                 brand: 'Generic',
                 category: 'Amino Acid',
                 form: 'powder',
-                color_hex: '#7B1928',
+                color_hex: '#2D4B3A',
                 dosage_amount: 5,
                 dosage_unit: 'g',
                 frequency: 'daily',

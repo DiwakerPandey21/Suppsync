@@ -133,7 +133,7 @@ export function LandingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8ECE1] text-[#7B1928] flex flex-col justify-between overflow-x-clip">
+    <div className="min-h-screen bg-[#F6F1E5] text-[#2D4B3A] flex flex-col justify-between overflow-x-clip">
       <PublicHeader />
 
       <main className="flex-1">
@@ -141,23 +141,23 @@ export function LandingPage() {
         <section className="max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-12 sm:pb-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#E5F9FC] border border-[#1B6B78]/25 px-3.5 py-1.5 text-xs font-semibold text-[#1B6B78]">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#E4EBE0] border border-[#445642]/25 px-3.5 py-1.5 text-xs font-semibold text-[#445642]">
                 <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Personal Supplement &amp; Biomarker Tracker</span>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#7B1928] leading-[1.12]">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#2D4B3A] leading-[1.12]">
                 Track daily supplements, dosing schedules, and lab markers in one place.
               </h1>
 
-              <p className="text-base sm:text-lg text-[#8B313C] leading-relaxed max-w-2xl">
+              <p className="text-base sm:text-lg text-[#4A5D4D] leading-relaxed max-w-2xl">
                 Organize morning, afternoon, evening, and night doses, monitor 28-day adherence consistency, record bloodwork reference ranges, and export your personal history anytime.
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
                 <Link
                   href="/demo"
-                  className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-sm font-semibold transition-colors shadow-sm"
+                  className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-sm font-semibold transition-colors shadow-sm"
                 >
                   <span>Try the demo</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -167,7 +167,7 @@ export function LandingPage() {
                   <Button
                     type="submit"
                     variant="outline"
-                    className="w-full sm:w-auto h-12 px-5 rounded-xl border-[rgba(123,25,40,0.55)] bg-[#FFFFFF] hover:bg-[#E5F9FC] text-[#7B1928] hover:text-[#7B1928] text-sm font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer"
+                    className="w-full sm:w-auto h-12 px-5 rounded-xl border-[rgba(45, 75, 58,0.55)] bg-[#FFFFFF] hover:bg-[#E4EBE0] text-[#2D4B3A] hover:text-[#2D4B3A] text-sm font-semibold inline-flex items-center justify-center gap-2.5 cursor-pointer"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -197,10 +197,10 @@ export function LandingPage() {
                 </form>
               </div>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#8B313C] pt-1">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#4A5D4D] pt-1">
                 <Link
                   href="/login"
-                  className="font-semibold text-[#7B1928] hover:text-[#A82117] underline underline-offset-4 transition-colors"
+                  className="font-semibold text-[#2D4B3A] hover:text-[#7D2A1B] underline underline-offset-4 transition-colors"
                 >
                   Sign in with email code
                 </Link>
@@ -210,21 +210,21 @@ export function LandingPage() {
 
               {/* Fact-based workflow highlights */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                <div className="rounded-2xl border border-[#7B1928]/14 bg-[#FBF5EE] p-4 shadow-[var(--shadow-card)]">
-                  <p className="text-xs font-bold text-[#7B1928]">4 Time Windows</p>
-                  <p className="text-xs text-[#8B313C] mt-1 leading-relaxed">
+                <div className="rounded-2xl border border-[#2D4B3A]/14 bg-[#FCF9F2] p-4 shadow-[var(--shadow-card)]">
+                  <p className="text-xs font-bold text-[#2D4B3A]">4 Time Windows</p>
+                  <p className="text-xs text-[#4A5D4D] mt-1 leading-relaxed">
                     Morning, Afternoon, Evening, and Night dose grouping.
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[#7B1928]/14 bg-[#FBF5EE] p-4 shadow-[var(--shadow-card)]">
-                  <p className="text-xs font-bold text-[#7B1928]">Lab Reference Bars</p>
-                  <p className="text-xs text-[#8B313C] mt-1 leading-relaxed">
+                <div className="rounded-2xl border border-[#2D4B3A]/14 bg-[#FCF9F2] p-4 shadow-[var(--shadow-card)]">
+                  <p className="text-xs font-bold text-[#2D4B3A]">Lab Reference Bars</p>
+                  <p className="text-xs text-[#4A5D4D] mt-1 leading-relaxed">
                     Track bloodwork draws against custom and standard bounds.
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[#7B1928]/14 bg-[#FBF5EE] p-4 shadow-[var(--shadow-card)]">
-                  <p className="text-xs font-bold text-[#7B1928]">Zero-Lock-In Data</p>
-                  <p className="text-xs text-[#8B313C] mt-1 leading-relaxed">
+                <div className="rounded-2xl border border-[#2D4B3A]/14 bg-[#FCF9F2] p-4 shadow-[var(--shadow-card)]">
+                  <p className="text-xs font-bold text-[#2D4B3A]">Zero-Lock-In Data</p>
+                  <p className="text-xs text-[#4A5D4D] mt-1 leading-relaxed">
                     Export schedules, logs, and biomarkers as CSV anytime.
                   </p>
                 </div>
@@ -233,13 +233,13 @@ export function LandingPage() {
 
             <div className="lg:col-span-5 space-y-3">
               <div className="flex items-center justify-between gap-2 px-1">
-                <span className="text-xs font-semibold text-[#8B313C]">
+                <span className="text-xs font-semibold text-[#4A5D4D]">
                   Interactive sample stack ({takenCount}/{DEMO_DOSES.length} · {adherencePct}%)
                 </span>
                 <button
                   type="button"
                   onClick={handleResetSample}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(123,25,40,0.35)] bg-[#FBF5EE] hover:bg-[#E5F9FC] px-2.5 py-1 text-[11px] font-semibold text-[#7B1928] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(45, 75, 58,0.35)] bg-[#FCF9F2] hover:bg-[#E4EBE0] px-2.5 py-1 text-[11px] font-semibold text-[#2D4B3A] transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>Reset</span>
@@ -258,27 +258,27 @@ export function LandingPage() {
         {/* Section 1: Daily Schedule & Time Slots */}
         <section
           aria-labelledby="landing-schedule-heading"
-          className="max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-t border-[#7B1928]/12"
+          className="max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-t border-[#2D4B3A]/12"
         >
           <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1B6B78]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#445642]">
                 <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
                 Daily Schedule &amp; Time Slots
               </span>
               <h2
                 id="landing-schedule-heading"
-                className="text-2xl sm:text-3xl font-bold tracking-tight text-[#7B1928]"
+                className="text-2xl sm:text-3xl font-bold tracking-tight text-[#2D4B3A]"
               >
                 Structure every dose around real timing windows
               </h2>
-              <p className="text-sm text-[#8B313C] max-w-2xl">
+              <p className="text-sm text-[#4A5D4D] max-w-2xl">
                 Group supplements into four daily windows so fat-soluble vitamins, training compounds, and evening minerals stay separated cleanly.
               </p>
             </div>
             <Link
               href="/demo"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7B1928] hover:text-[#A82117] transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2D4B3A] hover:text-[#7D2A1B] transition-colors shrink-0"
             >
               <span>Open full interactive demo</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -288,7 +288,7 @@ export function LandingPage() {
           <SectionCard
             title="Today's Sample Protocol"
             subtitle="Tap any time window or dose row below — changes sync live with the 24-hour Day Dial above."
-            icon={<Clock className="w-4 h-4 text-[#1B6B78]" />}
+            icon={<Clock className="w-4 h-4 text-[#445642]" />}
             action={
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter schedule by slot">
                 <button
@@ -298,8 +298,8 @@ export function LandingPage() {
                   className={cn(
                     'px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer',
                     activeSlot === 'All'
-                      ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
-                      : 'bg-[#F8ECE1] text-[#7B1928] border-[#7B1928]/16 hover:bg-[#E5F9FC]'
+                      ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
+                      : 'bg-[#F6F1E5] text-[#2D4B3A] border-[#2D4B3A]/16 hover:bg-[#E4EBE0]'
                   )}
                 >
                   All ({DEMO_DOSES.length})
@@ -313,8 +313,8 @@ export function LandingPage() {
                     className={cn(
                       'px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer',
                       activeSlot === slot
-                        ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
-                        : 'bg-[#F8ECE1] text-[#7B1928] border-[#7B1928]/16 hover:bg-[#E5F9FC]'
+                        ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
+                        : 'bg-[#F6F1E5] text-[#2D4B3A] border-[#2D4B3A]/16 hover:bg-[#E4EBE0]'
                     )}
                   >
                     {slot}
@@ -338,15 +338,15 @@ export function LandingPage() {
                       className={cn(
                         'rounded-2xl border p-3.5 text-left transition-colors cursor-pointer',
                         isActive
-                          ? 'bg-[#7B1928] border-[#7B1928] text-[#F8ECE1]'
-                          : 'bg-[#F8ECE1] border-[#7B1928]/14 text-[#7B1928] hover:bg-[#E5F9FC]'
+                          ? 'bg-[#2D4B3A] border-[#2D4B3A] text-[#F6F1E5]'
+                          : 'bg-[#F6F1E5] border-[#2D4B3A]/14 text-[#2D4B3A] hover:bg-[#E4EBE0]'
                       )}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 text-xs font-bold">
                           <span
                             aria-hidden="true"
-                            className="size-2.5 rounded-full border border-[#FBF5EE]"
+                            className="size-2.5 rounded-full border border-[#FCF9F2]"
                             style={{ backgroundColor: meta.accentHex }}
                           />
                           {slotSummary.slot}
@@ -354,7 +354,7 @@ export function LandingPage() {
                         <span
                           className={cn(
                             'text-xs font-bold tabular-nums',
-                            isActive ? 'text-[#E5F9FC]' : 'text-[#1B6B78]'
+                            isActive ? 'text-[#E4EBE0]' : 'text-[#445642]'
                           )}
                         >
                           {slotSummary.taken}/{slotSummary.total}
@@ -363,7 +363,7 @@ export function LandingPage() {
                       <p
                         className={cn(
                           'text-[11px] font-medium mt-1',
-                          isActive ? 'text-[#E7BCAD]' : 'text-[#8B313C]'
+                          isActive ? 'text-[#D5DFCE]' : 'text-[#4A5D4D]'
                         )}
                       >
                         {meta.windowLabel} · {meta.summary}
@@ -386,8 +386,8 @@ export function LandingPage() {
                       className={cn(
                         'flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left relative overflow-hidden transition-colors cursor-pointer',
                         isTaken
-                          ? 'bg-[#F3DDD4]/75 border-[#7B1928]/16'
-                          : 'bg-[#F8ECE1] border-[#7B1928]/16 hover:border-[#7B1928]/35'
+                          ? 'bg-[#EFE2D6]/75 border-[#2D4B3A]/16'
+                          : 'bg-[#F6F1E5] border-[#2D4B3A]/16 hover:border-[#2D4B3A]/35'
                       )}
                     >
                       <span
@@ -400,16 +400,16 @@ export function LandingPage() {
                           <span
                             className={cn(
                               'text-sm font-semibold',
-                              isTaken ? 'line-through text-[#8B313C]' : 'text-[#7B1928]'
+                              isTaken ? 'line-through text-[#4A5D4D]' : 'text-[#2D4B3A]'
                             )}
                           >
                             {dose.name}
                           </span>
-                          <span className="rounded-full bg-[#FBF5EE] border border-[#7B1928]/15 px-2 py-0.5 text-[10px] font-semibold text-[#7B1928]">
+                          <span className="rounded-full bg-[#FCF9F2] border border-[#2D4B3A]/15 px-2 py-0.5 text-[10px] font-semibold text-[#2D4B3A]">
                             {dose.dosage}
                           </span>
                         </div>
-                        <p className="text-xs text-[#8B313C]">
+                        <p className="text-xs text-[#4A5D4D]">
                           {dose.timingLabel} · {dose.note}
                         </p>
                       </div>
@@ -417,8 +417,8 @@ export function LandingPage() {
                         className={cn(
                           'inline-flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors',
                           isTaken
-                            ? 'bg-[#7B1928] border-[#7B1928] text-[#F8ECE1]'
-                            : 'bg-[#FFFFFF] border-[rgba(123,25,40,0.55)] text-[#7B1928]'
+                            ? 'bg-[#2D4B3A] border-[#2D4B3A] text-[#F6F1E5]'
+                            : 'bg-[#FFFFFF] border-[rgba(45, 75, 58,0.55)] text-[#2D4B3A]'
                         )}
                       >
                         {isTaken ? <Check className="w-3.5 h-3.5 stroke-[3px]" aria-hidden="true" /> : null}
@@ -434,29 +434,29 @@ export function LandingPage() {
         {/* Section 2: Lab Markers & Reference Ranges */}
         <section
           aria-labelledby="landing-labs-heading"
-          className="max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-t border-[#7B1928]/12"
+          className="max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-t border-[#2D4B3A]/12"
         >
           <div className="mb-6 space-y-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1B6B78]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#445642]">
               <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
               Lab Markers &amp; Reference Ranges
             </span>
             <h2
               id="landing-labs-heading"
-              className="text-2xl sm:text-3xl font-bold tracking-tight text-[#7B1928]"
+              className="text-2xl sm:text-3xl font-bold tracking-tight text-[#2D4B3A]"
             >
               Visualize bloodwork trends alongside reference bounds
             </h2>
-            <p className="text-sm text-[#8B313C] max-w-2xl">
+            <p className="text-sm text-[#4A5D4D] max-w-2xl">
               Compare follow-up draws against baseline labs, spot out-of-range markers quickly, and track changes across weeks, quarters, or years.
             </p>
           </div>
 
           <div
             role="note"
-            className="mb-6 p-3.5 rounded-2xl bg-[#E5F9FC] border border-[#1B6B78]/25 flex items-start gap-2.5 text-xs text-[#7B1928]"
+            className="mb-6 p-3.5 rounded-2xl bg-[#E4EBE0] border border-[#445642]/25 flex items-start gap-2.5 text-xs text-[#2D4B3A]"
           >
-            <ShieldAlert className="w-4 h-4 text-[#1B6B78] shrink-0 mt-0.5" aria-hidden="true" />
+            <ShieldAlert className="w-4 h-4 text-[#445642] shrink-0 mt-0.5" aria-hidden="true" />
             <p className="leading-relaxed">
               <strong className="font-bold">Informational tracking only:</strong> Sample reference ranges shown below are for personal recordkeeping demonstration and are not medical advice or diagnosis.
             </p>
@@ -483,20 +483,20 @@ export function LandingPage() {
         {/* Section 3: Stack Coach & Interaction Checks */}
         <section
           aria-labelledby="landing-coach-heading"
-          className="max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-t border-[#7B1928]/12"
+          className="max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-t border-[#2D4B3A]/12"
         >
           <div className="mb-6 space-y-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1B6B78]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#445642]">
               <Brain className="w-3.5 h-3.5" aria-hidden="true" />
               Stack Coach &amp; Interaction Checks
             </span>
             <h2
               id="landing-coach-heading"
-              className="text-2xl sm:text-3xl font-bold tracking-tight text-[#7B1928]"
+              className="text-2xl sm:text-3xl font-bold tracking-tight text-[#2D4B3A]"
             >
               Review timing, spacing, and ingredient overlap
             </h2>
-            <p className="text-sm text-[#8B313C] max-w-2xl">
+            <p className="text-sm text-[#4A5D4D] max-w-2xl">
               Click a sample question below to inspect instant fixture guidance on your sample stack — zero network or AI calls are sent from this page.
             </p>
           </div>
@@ -505,26 +505,26 @@ export function LandingPage() {
             padding="none"
             className="overflow-hidden"
           >
-            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#7B1928]/14 bg-[#F3DDD4]/55">
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#2D4B3A]/14 bg-[#EFE2D6]/55">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[#E5F9FC] border border-[#1B6B78]/25 text-[#1B6B78]">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[#E4EBE0] border border-[#445642]/25 text-[#445642]">
                   <Brain className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-[#7B1928]">Stack Coach Preview</h3>
-                  <p className="text-xs text-[#8B313C]">
+                  <h3 className="text-sm font-bold text-[#2D4B3A]">Stack Coach Preview</h3>
+                  <p className="text-xs text-[#4A5D4D]">
                     Sample context: {DEMO_DOSES.length} scheduled supplements · local fixture responses
                   </p>
                 </div>
               </div>
-              <span className="inline-flex shrink-0 items-center rounded-full bg-[#E5F9FC] border border-[#1B6B78]/25 px-2.5 py-1 text-[11px] font-semibold text-[#1B6B78]">
+              <span className="inline-flex shrink-0 items-center rounded-full bg-[#E4EBE0] border border-[#445642]/25 px-2.5 py-1 text-[11px] font-semibold text-[#445642]">
                 Offline Demo
               </span>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12">
-              <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[#7B1928]/14 p-5 space-y-2.5 bg-[#F8ECE1]/55">
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#8B313C]">
+              <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[#2D4B3A]/14 p-5 space-y-2.5 bg-[#F6F1E5]/55">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#4A5D4D]">
                   Sample Questions
                 </p>
                 <div className="space-y-2">
@@ -539,16 +539,16 @@ export function LandingPage() {
                         className={cn(
                           'w-full rounded-xl border p-3 text-left transition-colors cursor-pointer space-y-1',
                           isSelected
-                            ? 'bg-[#7B1928] border-[#7B1928] text-[#F8ECE1]'
-                            : 'bg-[#FBF5EE] border-[#7B1928]/16 text-[#7B1928] hover:bg-[#E5F9FC]'
+                            ? 'bg-[#2D4B3A] border-[#2D4B3A] text-[#F6F1E5]'
+                            : 'bg-[#FCF9F2] border-[#2D4B3A]/16 text-[#2D4B3A] hover:bg-[#E4EBE0]'
                         )}
                       >
                         <span
                           className={cn(
                             'inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold border',
                             isSelected
-                              ? 'bg-[#54101B] text-[#E5F9FC] border-[#E5F9FC]/30'
-                              : 'bg-[#F3DDD4] text-[#7B1928] border-[#7B1928]/15'
+                              ? 'bg-[#20372A] text-[#E4EBE0] border-[#E4EBE0]/30'
+                              : 'bg-[#EFE2D6] text-[#2D4B3A] border-[#2D4B3A]/15'
                           )}
                         >
                           {item.badge}
@@ -560,25 +560,25 @@ export function LandingPage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-7 p-5 space-y-3 bg-[#FBF5EE]">
+              <div className="lg:col-span-7 p-5 space-y-3 bg-[#FCF9F2]">
                 {coachMessages.map((msg) => (
                   <div
                     key={msg.id}
                     className={cn(
                       'p-3.5 rounded-2xl max-w-[92%] text-xs leading-relaxed',
                       msg.sender === 'user'
-                        ? 'bg-[#7B1928] text-[#F8ECE1] ml-auto'
-                        : 'bg-[#F8ECE1] border border-[#7B1928]/16 text-[#7B1928] mr-auto'
+                        ? 'bg-[#2D4B3A] text-[#F6F1E5] ml-auto'
+                        : 'bg-[#F6F1E5] border border-[#2D4B3A]/16 text-[#2D4B3A] mr-auto'
                     )}
                   >
                     <p
                       className={cn(
                         'font-bold text-[10px] uppercase tracking-wider mb-1 flex items-center gap-1.5',
-                        msg.sender === 'user' ? 'text-[#E7BCAD]' : 'text-[#8B313C]'
+                        msg.sender === 'user' ? 'text-[#D5DFCE]' : 'text-[#4A5D4D]'
                       )}
                     >
                       {msg.sender === 'coach' && (
-                        <Sparkles className="w-3 h-3 text-[#1B6B78]" aria-hidden="true" />
+                        <Sparkles className="w-3 h-3 text-[#445642]" aria-hidden="true" />
                       )}
                       <span>{msg.sender === 'user' ? 'You' : 'Stack Coach'}</span>
                       {msg.badge ? <span>· {msg.badge}</span> : null}
@@ -593,26 +593,26 @@ export function LandingPage() {
 
         {/* Bottom CTA */}
         <section className="max-w-[var(--content-max-width)] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-6">
-          <div className="rounded-[var(--radius-card)] bg-[#7B1928] text-[#F8ECE1] p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[var(--shadow-elevated)]">
+          <div className="rounded-[var(--radius-card)] bg-[#2D4B3A] text-[#F6F1E5] p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[var(--shadow-elevated)]">
             <div className="space-y-1.5 max-w-xl">
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F8ECE1]">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F6F1E5]">
                 Explore the full interactive workspace without creating an account
               </h2>
-              <p className="text-sm text-[#E7BCAD] leading-relaxed">
+              <p className="text-sm text-[#D5DFCE] leading-relaxed">
                 Test the 24-hour Day Dial, 28-day Consistency Heatmap, Lab Marker charts, and Stack Coach in a local read-only demo.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
                 href="/demo"
-                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-[#F8ECE1] hover:bg-[#E5F9FC] text-[#7B1928] text-sm font-bold transition-colors"
+                className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-[#F6F1E5] hover:bg-[#E4EBE0] text-[#2D4B3A] text-sm font-bold transition-colors"
               >
                 <span>Open /demo</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
               <Link
                 href="/register"
-                className="inline-flex items-center justify-center h-11 px-5 rounded-xl border border-[#E7BCAD]/50 bg-[#54101B] hover:bg-[#3D0B13] text-[#F8ECE1] text-sm font-semibold transition-colors"
+                className="inline-flex items-center justify-center h-11 px-5 rounded-xl border border-[#D5DFCE]/50 bg-[#20372A] hover:bg-[#1A2E23] text-[#F6F1E5] text-sm font-semibold transition-colors"
               >
                 Create account
               </Link>

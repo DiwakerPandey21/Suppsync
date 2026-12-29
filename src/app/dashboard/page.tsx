@@ -199,7 +199,7 @@ const mapScheduleToLog = (
         name: supplement?.name || 'Unknown Supplement',
         amount: `${sched.dosage_amount ?? 1}${sched.dosage_unit || ''}`,
         taken: logForSchedule?.status === 'taken',
-        color: supplement?.color_hex || '#7B1928',
+        color: supplement?.color_hex || '#2D4B3A',
         log_id: logForSchedule?.id,
         isWashout,
         timingDisplay,
@@ -609,11 +609,11 @@ export default function DashboardPage() {
                 subtitle="Track today's protocol across morning, afternoon, evening, and night windows."
                 badges={
                     <div
-                        className="inline-flex items-center space-x-1.5 bg-[#FBF5EE] border border-[#7B1928]/16 px-3 py-1 rounded-full shadow-xs"
+                        className="inline-flex items-center space-x-1.5 bg-[#FCF9F2] border border-[#2D4B3A]/16 px-3 py-1 rounded-full shadow-xs"
                         title="Current Streak"
                     >
-                        <Flame className="w-4 h-4 text-[#CF2D20]" />
-                        <span className="font-bold text-[#7B1928] text-sm tabular-nums">{streak}d streak</span>
+                        <Flame className="w-4 h-4 text-[#9A3422]" />
+                        <span className="font-bold text-[#2D4B3A] text-sm tabular-nums">{streak}d streak</span>
                     </div>
                 }
                 actions={
@@ -622,27 +622,27 @@ export default function DashboardPage() {
                             href="/analytics"
                             aria-label="Analytics"
                             title="Analytics"
-                            className="inline-flex items-center gap-1.5 bg-[#E5F9FC] px-3 py-1.5 rounded-full border border-[#1B6B78]/25 hover:bg-[#1B6B78]/15 transition-colors text-xs font-semibold text-[#1B6B78]"
+                            className="inline-flex items-center gap-1.5 bg-[#E4EBE0] px-3 py-1.5 rounded-full border border-[#445642]/25 hover:bg-[#445642]/15 transition-colors text-xs font-semibold text-[#445642]"
                         >
-                            <BarChart3 className="w-4 h-4 text-[#1B6B78]" />
+                            <BarChart3 className="w-4 h-4 text-[#445642]" />
                             <span className="hidden sm:inline">Analytics</span>
                         </Link>
                         <Link
                             href="/chat"
                             aria-label="Coach Chat"
                             title="Coach Chat"
-                            className="inline-flex items-center gap-1.5 bg-[#F3DDD4] px-3 py-1.5 rounded-full border border-[#7B1928]/20 hover:bg-[#E7BCAD]/70 transition-colors text-xs font-semibold text-[#7B1928]"
+                            className="inline-flex items-center gap-1.5 bg-[#EFE2D6] px-3 py-1.5 rounded-full border border-[#2D4B3A]/20 hover:bg-[#D5DFCE]/70 transition-colors text-xs font-semibold text-[#2D4B3A]"
                         >
-                            <MessageCircle className="w-4 h-4 text-[#7B1928]" />
+                            <MessageCircle className="w-4 h-4 text-[#2D4B3A]" />
                             <span className="hidden sm:inline">Coach</span>
                         </Link>
                         <Link
                             href="/goals"
                             aria-label="Goals"
                             title="Goals"
-                            className="inline-flex items-center gap-1.5 bg-[#E5F9FC] px-3 py-1.5 rounded-full border border-[#7B1928]/20 hover:bg-[#E7BCAD]/45 transition-colors text-xs font-semibold text-[#7B1928]"
+                            className="inline-flex items-center gap-1.5 bg-[#E4EBE0] px-3 py-1.5 rounded-full border border-[#2D4B3A]/20 hover:bg-[#D5DFCE]/45 transition-colors text-xs font-semibold text-[#2D4B3A]"
                         >
-                            <Target className="w-4 h-4 text-[#A82117]" />
+                            <Target className="w-4 h-4 text-[#7D2A1B]" />
                             <span className="hidden sm:inline">Goals</span>
                         </Link>
                     </>
@@ -707,7 +707,7 @@ export default function DashboardPage() {
                                     <button
                                         type="button"
                                         onClick={() => setSelectedSlot('All')}
-                                        className="inline-flex items-center gap-1 rounded-full bg-[#7B1928] text-[#F8ECE1] px-2.5 py-1 text-[11px] font-semibold hover:bg-[#54101B] transition-colors cursor-pointer"
+                                        className="inline-flex items-center gap-1 rounded-full bg-[#2D4B3A] text-[#F6F1E5] px-2.5 py-1 text-[11px] font-semibold hover:bg-[#20372A] transition-colors cursor-pointer"
                                     >
                                         <span>{selectedSlot}</span>
                                         <X className="size-3" aria-hidden="true" />
@@ -721,7 +721,7 @@ export default function DashboardPage() {
                             {total === 0 ? (
                                 <EmptyState
                                     className="border-dashed py-8"
-                                    icon={<ListChecks className="size-5 text-[#7B1928]" />}
+                                    icon={<ListChecks className="size-5 text-[#2D4B3A]" />}
                                     title="No active supplements scheduled"
                                     description="Add supplements and set Morning, Afternoon, Evening, or Night schedules in your Library to populate Today's List."
                                     action={
@@ -740,7 +740,7 @@ export default function DashboardPage() {
                                 />
                             )}
 
-                            <div className="pt-2 border-t border-[#7B1928]/12 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                            <div className="pt-2 border-t border-[#2D4B3A]/12 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                                 <div className="flex-1 min-w-0">
                                     <HandfulScanner onLogsCompleted={refreshLogs} />
                                 </div>
@@ -766,15 +766,15 @@ export default function DashboardPage() {
                         <SectionCard
                             title="Daily Check-In"
                             subtitle="Today's Energy, Focus, and Sleep scores are recorded."
-                            icon={<ClipboardCheck className="size-4 text-[#1B6B78]" />}
+                            icon={<ClipboardCheck className="size-4 text-[#445642]" />}
                             action={
-                                <span className="inline-flex items-center gap-1 rounded-full bg-[#E5F9FC] border border-[#1B6B78]/25 px-2.5 py-1 text-[11px] font-bold text-[#1B6B78]">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#E4EBE0] border border-[#445642]/25 px-2.5 py-1 text-[11px] font-bold text-[#445642]">
                                     <CheckCircle2 className="size-3" />
                                     Logged
                                 </span>
                             }
                         >
-                            <p className="text-xs sm:text-sm text-[#8B313C] leading-relaxed">
+                            <p className="text-xs sm:text-sm text-[#4A5D4D] leading-relaxed">
                                 Your daily wellness check-in is complete. Scores feed directly into your Adherence vs. Wellness correlation chart.
                             </p>
                         </SectionCard>
@@ -787,7 +787,7 @@ export default function DashboardPage() {
                     ) : (
                         <EmptyState
                             className="rounded-3xl py-8 px-5"
-                            icon={<Clock className="size-5 text-[#1B6B78]" />}
+                            icon={<Clock className="size-5 text-[#445642]" />}
                             title="Today's 24-Hour Timeline"
                             description="Log your first dose from the Day Dial or Today's List to plot exact timestamps across Morning, Afternoon, Evening, and Night."
                         />
@@ -799,8 +799,8 @@ export default function DashboardPage() {
             <section aria-label="Trends and alerts" className="space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h2 className="text-lg font-bold tracking-tight text-[#7B1928]">Trends, Alerts &amp; Budget</h2>
-                        <p className="text-xs text-[#8B313C]">28-day consistency, wellness correlations, stock alerts, and monthly stack spend.</p>
+                        <h2 className="text-lg font-bold tracking-tight text-[#2D4B3A]">Trends, Alerts &amp; Budget</h2>
+                        <p className="text-xs text-[#4A5D4D]">28-day consistency, wellness correlations, stock alerts, and monthly stack spend.</p>
                     </div>
                 </div>
 
@@ -814,7 +814,7 @@ export default function DashboardPage() {
                         {total === 0 || !hasHeatmapActivity ? (
                             <EmptyState
                                 className="rounded-3xl py-8 px-5"
-                                icon={<TrendingUp className="size-5 text-[#7B1928]" />}
+                                icon={<TrendingUp className="size-5 text-[#2D4B3A]" />}
                                 title="28-Day Consistency Heatmap"
                                 description={
                                     total === 0
@@ -846,7 +846,7 @@ export default function DashboardPage() {
                                     ? 'Generate an on-demand 7-day adherence summary or today\'s stack tips.'
                                     : 'Log doses and Daily Check-Ins for personalized summaries — you can still preview general stack tips anytime.'
                             }
-                            icon={<Sparkles className="size-4 text-[#A82117]" />}
+                            icon={<Sparkles className="size-4 text-[#7D2A1B]" />}
                         >
                             <div className="space-y-3">
                                 <WeeklyReport />
@@ -860,12 +860,12 @@ export default function DashboardPage() {
             {/* Tier 4: Secondary Tools, Gamification & Check-ins */}
             <section
                 aria-label="Secondary tools and progress"
-                className="rounded-[var(--radius-card)] border border-[#7B1928]/14 bg-[#F3DDD4]/40 p-5 sm:p-6 space-y-5"
+                className="rounded-[var(--radius-card)] border border-[#2D4B3A]/14 bg-[#EFE2D6]/40 p-5 sm:p-6 space-y-5"
             >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h2 className="text-base font-bold tracking-tight text-[#7B1928]">Tools, Progress &amp; Quick Logs</h2>
-                        <p className="text-xs text-[#8B313C]">Secondary routines, XP progress, workout &amp; mood check-ins, and streak protection.</p>
+                        <h2 className="text-base font-bold tracking-tight text-[#2D4B3A]">Tools, Progress &amp; Quick Logs</h2>
+                        <p className="text-xs text-[#4A5D4D]">Secondary routines, XP progress, workout &amp; mood check-ins, and streak protection.</p>
                     </div>
                 </div>
 
@@ -873,17 +873,17 @@ export default function DashboardPage() {
                     <div className="space-y-4 min-w-0">
                         <XpBar />
                         <Link href="/routine" className="block w-full">
-                            <div className="bg-gradient-to-r from-[#7B1928] to-[#54101B] hover:from-[#54101B] hover:to-[#3D0B13] border border-[#7B1928] rounded-2xl p-4 flex items-center justify-between transition-colors shadow-[0_6px_20px_rgba(123,25,40,0.18)]">
+                            <div className="bg-gradient-to-r from-[#2D4B3A] to-[#20372A] hover:from-[#20372A] hover:to-[#1A2E23] border border-[#2D4B3A] rounded-2xl p-4 flex items-center justify-between transition-colors shadow-[0_6px_20px_rgba(45, 75, 58,0.18)]">
                                 <div className="flex items-center space-x-3">
-                                    <div className="bg-[#F8ECE1]/15 p-2.5 rounded-xl">
-                                        <Play className="w-4 h-4 text-[#F8ECE1] fill-[#F8ECE1]" />
+                                    <div className="bg-[#F6F1E5]/15 p-2.5 rounded-xl">
+                                        <Play className="w-4 h-4 text-[#F6F1E5] fill-[#F6F1E5]" />
                                     </div>
                                     <div>
-                                        <h3 className="font-bold text-[#F8ECE1] text-sm">Routine Player</h3>
-                                        <p className="text-[11px] text-[#E5F9FC] font-medium">Step-by-step guided view</p>
+                                        <h3 className="font-bold text-[#F6F1E5] text-sm">Routine Player</h3>
+                                        <p className="text-[11px] text-[#E4EBE0] font-medium">Step-by-step guided view</p>
                                     </div>
                                 </div>
-                                <ArrowRight className="w-4 h-4 text-[#F8ECE1]" />
+                                <ArrowRight className="w-4 h-4 text-[#F6F1E5]" />
                             </div>
                         </Link>
                     </div>

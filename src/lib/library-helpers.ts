@@ -3,15 +3,15 @@ import { classifyTimeSlot } from './schedule-helpers.ts'
 // @ts-expect-error Node native TypeScript test runner requires explicit .ts extension
 import { computeWindowAdherencePct } from './stats-helpers.ts'
 
-export const DEFAULT_SUPPLEMENT_COLOR = '#7B1928'
+export const DEFAULT_SUPPLEMENT_COLOR = '#2D4B3A'
 
 export const VEXA_SUPPLEMENT_COLORS = [
-    '#7B1928',
-    '#CF2D20',
-    '#A82117',
-    '#E6623D',
-    '#1B6B78',
-    '#9E5847',
+    '#2D4B3A',
+    '#9A3422',
+    '#7D2A1B',
+    '#C79672',
+    '#445642',
+    '#825130',
 ] as const
 
 export const LIBRARY_GOALS = ['All', 'Sleep', 'Recovery', 'Focus', 'Stress', 'Longevity'] as const

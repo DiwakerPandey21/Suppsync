@@ -209,22 +209,22 @@ export function AddScheduleDialog({
                 <Button
                     size="sm"
                     variant="outline"
-                    className="border-[rgba(123,25,40,0.45)] bg-[#FBF5EE] text-[#7B1928] hover:bg-[#E5F9FC] hover:text-[#7B1928]"
+                    className="border-[rgba(45, 75, 58,0.45)] bg-[#FCF9F2] text-[#2D4B3A] hover:bg-[#E4EBE0] hover:text-[#2D4B3A]"
                 >
                     <Clock className="w-3.5 h-3.5 mr-1.5" />
                     Schedule
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[440px] bg-[#FBF5EE] border-[rgba(123,25,40,0.25)] text-[#7B1928] max-h-[90vh] overflow-y-auto">
+            <DialogContent className="sm:max-w-[440px] bg-[#FCF9F2] border-[rgba(45, 75, 58,0.25)] text-[#2D4B3A] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle className="text-[#7B1928] font-bold">
+                    <DialogTitle className="text-[#2D4B3A] font-bold">
                         Schedule {supplementName || 'Supplement'}
                     </DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4 mt-3">
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="amount" className="text-[#7B1928] font-semibold">
+                            <Label htmlFor="amount" className="text-[#2D4B3A] font-semibold">
                                 Amount
                             </Label>
                             <Input
@@ -238,7 +238,7 @@ export function AddScheduleDialog({
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label htmlFor="schedule-unit" className="text-[#7B1928] font-semibold">
+                            <Label htmlFor="schedule-unit" className="text-[#2D4B3A] font-semibold">
                                 Unit
                             </Label>
                             <Input
@@ -251,7 +251,7 @@ export function AddScheduleDialog({
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label className="text-[#7B1928] font-semibold">Frequency</Label>
+                        <Label className="text-[#2D4B3A] font-semibold">Frequency</Label>
                         <Select value={frequency} onValueChange={setFrequency}>
                             <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Select frequency" />
@@ -266,16 +266,16 @@ export function AddScheduleDialog({
                     </div>
 
                     {frequency === 'cycle' && (
-                        <div className="bg-[#F3DDD4] border border-[rgba(123,25,40,0.22)] rounded-xl p-4 space-y-3">
+                        <div className="bg-[#EFE2D6] border border-[rgba(45, 75, 58,0.22)] rounded-xl p-4 space-y-3">
                             <div className="flex items-center space-x-2 mb-1">
-                                <RefreshCw className="w-4 h-4 text-[#7B1928]" />
-                                <Label className="text-xs font-bold text-[#7B1928] uppercase tracking-wider">
+                                <RefreshCw className="w-4 h-4 text-[#2D4B3A]" />
+                                <Label className="text-xs font-bold text-[#2D4B3A] uppercase tracking-wider">
                                     Tolerance Cycling
                                 </Label>
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-1">
-                                    <Label htmlFor="cycleOn" className="text-xs text-[#7B1928]">
+                                    <Label htmlFor="cycleOn" className="text-xs text-[#2D4B3A]">
                                         Days ON
                                     </Label>
                                     <Input
@@ -289,7 +289,7 @@ export function AddScheduleDialog({
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label htmlFor="cycleOff" className="text-xs text-[#7B1928]">
+                                    <Label htmlFor="cycleOff" className="text-xs text-[#2D4B3A]">
                                         Days OFF
                                     </Label>
                                     <Input
@@ -303,14 +303,14 @@ export function AddScheduleDialog({
                                     />
                                 </div>
                             </div>
-                            <p className="text-[11px] text-[#8B313C]">
+                            <p className="text-[11px] text-[#4A5D4D]">
                                 e.g., 5 days on / 2 days off to prevent tolerance buildup.
                             </p>
                         </div>
                     )}
 
                     <div className="space-y-1.5">
-                        <Label className="text-[#7B1928] font-semibold">Timing Trigger (Chronobiology)</Label>
+                        <Label className="text-[#2D4B3A] font-semibold">Timing Trigger (Chronobiology)</Label>
                         <Select value={triggerType} onValueChange={setTriggerType}>
                             <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Select trigger" />
@@ -325,15 +325,15 @@ export function AddScheduleDialog({
                     </div>
 
                     {triggerType !== 'fixed' && (
-                        <div className="bg-[#E7BCAD]/50 border border-[rgba(123,25,40,0.25)] rounded-xl p-4 space-y-3">
+                        <div className="bg-[#D5DFCE]/50 border border-[rgba(45, 75, 58,0.25)] rounded-xl p-4 space-y-3">
                             <div className="flex items-center space-x-2 mb-1">
-                                <Sun className="w-4 h-4 text-[#7B1928]" />
-                                <Label className="text-xs font-bold text-[#7B1928] uppercase tracking-wider">
+                                <Sun className="w-4 h-4 text-[#2D4B3A]" />
+                                <Label className="text-xs font-bold text-[#2D4B3A] uppercase tracking-wider">
                                     Circadian Offset
                                 </Label>
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="offset" className="text-xs text-[#7B1928]">
+                                <Label htmlFor="offset" className="text-xs text-[#2D4B3A]">
                                     Offset (Minutes)
                                 </Label>
                                 <div className="flex space-x-2 items-center">
@@ -345,7 +345,7 @@ export function AddScheduleDialog({
                                         onChange={(e) => setOffsetMins(e.target.value)}
                                         placeholder="e.g. 30"
                                     />
-                                    <span className="text-xs text-[#7B1928]">
+                                    <span className="text-xs text-[#2D4B3A]">
                                         {parsedOffsetPreview > 0
                                             ? 'mins after'
                                             : parsedOffsetPreview < 0
@@ -360,7 +360,7 @@ export function AddScheduleDialog({
 
                     {triggerType === 'fixed' && (
                         <div className="space-y-1.5">
-                            <Label className="text-[#7B1928] font-semibold">Time of Day</Label>
+                            <Label className="text-[#2D4B3A] font-semibold">Time of Day</Label>
                             <Select value={timeOfDay} onValueChange={setTimeOfDay}>
                                 <SelectTrigger className="w-full">
                                     <SelectValue placeholder="Select time" />
@@ -377,24 +377,24 @@ export function AddScheduleDialog({
                         </div>
                     )}
 
-                    <div className="bg-[#E5F9FC] border border-[#1B6B78]/30 rounded-xl p-4 space-y-2.5">
+                    <div className="bg-[#E4EBE0] border border-[#445642]/30 rounded-xl p-4 space-y-2.5">
                         <div className="flex items-center space-x-2">
-                            <Bell className="w-4 h-4 text-[#1B6B78]" />
-                            <Label className="text-xs font-bold text-[#1B6B78] uppercase tracking-wider">
+                            <Bell className="w-4 h-4 text-[#445642]" />
+                            <Label className="text-xs font-bold text-[#445642] uppercase tracking-wider">
                                 Reminder Alarm
                             </Label>
                         </div>
-                        <p className="text-[11px] text-[#7B1928]">
+                        <p className="text-[11px] text-[#2D4B3A]">
                             Set an exact time to receive a push notification reminding you to take this supplement.
                         </p>
                         <input
                             type="time"
                             value={reminderTime}
                             onChange={(e) => setReminderTime(e.target.value)}
-                            className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2.5 text-sm text-[#7B1928] focus:outline-none focus:border-[#CF2D20] [color-scheme:light]"
+                            className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2.5 text-sm text-[#2D4B3A] focus:outline-none focus:border-[#9A3422] [color-scheme:light]"
                         />
                         {reminderTime && (
-                            <p className="text-[11px] text-[#1B6B78] font-semibold">
+                            <p className="text-[11px] text-[#445642] font-semibold">
                                 Reminder set for {reminderTime} daily
                             </p>
                         )}
@@ -403,22 +403,22 @@ export function AddScheduleDialog({
                     {hasDuplicateSlot && (
                         <div
                             role="alert"
-                            className="bg-[#E7BCAD]/55 border border-[#CF2D20]/40 rounded-xl p-3.5 space-y-2.5 text-[#3D0B13]"
+                            className="bg-[#D5DFCE]/55 border border-[#9A3422]/40 rounded-xl p-3.5 space-y-2.5 text-[#1A2E23]"
                         >
                             <div className="flex items-start gap-2">
-                                <AlertTriangle className="w-4 h-4 text-[#A82117] shrink-0 mt-0.5" />
+                                <AlertTriangle className="w-4 h-4 text-[#7D2A1B] shrink-0 mt-0.5" />
                                 <div className="space-y-1 text-xs">
-                                    <p className="font-bold text-[#3D0B13]">
+                                    <p className="font-bold text-[#1A2E23]">
                                         Already scheduled in {targetSlot}
                                     </p>
-                                    <p className="text-[11px] text-[#7B1928]">
+                                    <p className="text-[11px] text-[#2D4B3A]">
                                         {supplementName || 'This supplement'} already has{' '}
                                         {duplicateSlotSchedules.length === 1
                                             ? 'an active dose'
                                             : `${duplicateSlotSchedules.length} active doses`}{' '}
                                         in the {targetSlot} slot:
                                     </p>
-                                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] font-medium text-[#3D0B13]">
+                                    <ul className="list-disc pl-4 space-y-0.5 text-[11px] font-medium text-[#1A2E23]">
                                         {duplicateSlotSchedules.map((dup, idx) => (
                                             <li key={dup.id || `dup-${idx}`}>
                                                 {dup.dosage_amount ?? 1} {dup.dosage_unit || 'serving'} &bull;{' '}
@@ -430,12 +430,12 @@ export function AddScheduleDialog({
                                     </ul>
                                 </div>
                             </div>
-                            <label className="flex items-center gap-2 pt-1 border-t border-[#7B1928]/15 cursor-pointer text-[11px] font-semibold text-[#7B1928]">
+                            <label className="flex items-center gap-2 pt-1 border-t border-[#2D4B3A]/15 cursor-pointer text-[11px] font-semibold text-[#2D4B3A]">
                                 <input
                                     type="checkbox"
                                     checked={confirmDuplicate}
                                     onChange={(e) => setConfirmDuplicate(e.target.checked)}
-                                    className="rounded border-[rgba(123,25,40,0.55)] accent-[#7B1928] w-3.5 h-3.5 cursor-pointer"
+                                    className="rounded border-[rgba(45, 75, 58,0.55)] accent-[#2D4B3A] w-3.5 h-3.5 cursor-pointer"
                                 />
                                 <span>Add another dose in {targetSlot} anyway</span>
                             </label>
@@ -445,7 +445,7 @@ export function AddScheduleDialog({
                     {errorMsg && (
                         <div
                             role="alert"
-                            className="p-3 bg-[#CF2D20]/10 border border-[#CF2D20]/30 rounded-xl text-[#A82117] text-xs font-semibold"
+                            className="p-3 bg-[#9A3422]/10 border border-[#9A3422]/30 rounded-xl text-[#7D2A1B] text-xs font-semibold"
                         >
                             {errorMsg}
                         </div>
@@ -453,7 +453,7 @@ export function AddScheduleDialog({
 
                     <Button
                         type="submit"
-                        className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold mt-4"
+                        className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold mt-4"
                         disabled={isLoading || (hasDuplicateSlot && !confirmDuplicate)}
                     >
                         {isLoading ? (

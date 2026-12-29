@@ -124,15 +124,15 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                 <Button
                     size="sm"
                     aria-label="Add Supplement"
-                    className="bg-[#7B1928] text-[#F8ECE1] hover:bg-[#54101B] rounded-xl h-9 px-3.5 flex items-center gap-1.5 shadow-sm"
+                    className="bg-[#2D4B3A] text-[#F6F1E5] hover:bg-[#20372A] rounded-xl h-9 px-3.5 flex items-center gap-1.5 shadow-sm"
                 >
                     <Plus className="w-4 h-4" />
                     <span className="text-xs font-semibold">Add Supplement</span>
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[440px] bg-[#FBF5EE] border-[rgba(123,25,40,0.25)] text-[#7B1928] max-h-[90vh] overflow-y-auto">
+            <DialogContent className="sm:max-w-[440px] bg-[#FCF9F2] border-[rgba(45, 75, 58,0.25)] text-[#2D4B3A] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle className="text-[#7B1928] font-bold">Add New Supplement</DialogTitle>
+                    <DialogTitle className="text-[#2D4B3A] font-bold">Add New Supplement</DialogTitle>
                 </DialogHeader>
 
                 {isScanning ? (
@@ -143,17 +143,17 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                     <Button
                         type="button"
                         variant="outline"
-                        className="w-full mt-3 bg-[#E5F9FC] border-[rgba(123,25,40,0.35)] text-[#7B1928] hover:bg-[#F3DDD4] hover:text-[#7B1928] transition-colors flex items-center justify-center space-x-2"
+                        className="w-full mt-3 bg-[#E4EBE0] border-[rgba(45, 75, 58,0.35)] text-[#2D4B3A] hover:bg-[#EFE2D6] hover:text-[#2D4B3A] transition-colors flex items-center justify-center space-x-2"
                         onClick={() => setIsScanning(true)}
                     >
-                        <ScanLine className="w-4 h-4 text-[#7B1928]" />
+                        <ScanLine className="w-4 h-4 text-[#2D4B3A]" />
                         <span className="font-semibold">Scan Barcode Quick Add</span>
                     </Button>
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4 mt-4">
                     <div className="space-y-1.5">
-                        <Label htmlFor="name" className="text-[#7B1928] font-semibold">
+                        <Label htmlFor="name" className="text-[#2D4B3A] font-semibold">
                             Name
                         </Label>
                         <Input
@@ -166,7 +166,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="brand" className="text-[#7B1928] font-semibold">
+                        <Label htmlFor="brand" className="text-[#2D4B3A] font-semibold">
                             Brand (Optional)
                         </Label>
                         <Input
@@ -179,7 +179,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="category" className="text-[#7B1928] font-semibold">
+                            <Label htmlFor="category" className="text-[#2D4B3A] font-semibold">
                                 Category
                             </Label>
                             <Input
@@ -191,7 +191,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label className="text-[#7B1928] font-semibold">Form</Label>
+                            <Label className="text-[#2D4B3A] font-semibold">Form</Label>
                             <Select value={form} onValueChange={setForm}>
                                 <SelectTrigger className="w-full">
                                     <SelectValue placeholder="Select form" />
@@ -207,7 +207,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="color" className="text-[#7B1928] font-semibold">
+                        <Label htmlFor="color" className="text-[#2D4B3A] font-semibold">
                             Accent Color
                         </Label>
                         <div className="flex items-center flex-wrap gap-2">
@@ -227,19 +227,19 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                                         onClick={() => setColor(swatch)}
                                         className={`w-6 h-6 rounded-full border-2 transition-transform cursor-pointer ${
                                             color.toLowerCase() === swatch.toLowerCase()
-                                                ? 'border-[#3D0B13] scale-110'
-                                                : 'border-[rgba(123,25,40,0.25)]'
+                                                ? 'border-[#1A2E23] scale-110'
+                                                : 'border-[rgba(45, 75, 58,0.25)]'
                                         }`}
                                         style={{ backgroundColor: swatch }}
                                     />
                                 ))}
                             </div>
-                            <span className="text-xs font-mono text-[#8B313C] ml-auto">{color}</span>
+                            <span className="text-xs font-mono text-[#4A5D4D] ml-auto">{color}</span>
                         </div>
                     </div>
 
-                    <div className="space-y-1.5 pt-3 border-t border-[rgba(123,25,40,0.16)]">
-                        <Label htmlFor="reorderUrl" className="text-[#7B1928] font-semibold">
+                    <div className="space-y-1.5 pt-3 border-t border-[rgba(45, 75, 58,0.16)]">
+                        <Label htmlFor="reorderUrl" className="text-[#2D4B3A] font-semibold">
                             Reorder URL (Optional)
                         </Label>
                         <Input
@@ -253,7 +253,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="totalCapacity" className="text-[#7B1928] font-semibold">
+                            <Label htmlFor="totalCapacity" className="text-[#2D4B3A] font-semibold">
                                 Total Capacity
                             </Label>
                             <Input
@@ -267,7 +267,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label htmlFor="unit" className="text-[#7B1928] font-semibold">
+                            <Label htmlFor="unit" className="text-[#2D4B3A] font-semibold">
                                 Serving Unit
                             </Label>
                             <Input
@@ -282,7 +282,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                     {errorMsg && (
                         <div
                             role="alert"
-                            className="p-3 bg-[#CF2D20]/10 border border-[#CF2D20]/30 rounded-xl text-[#A82117] text-xs font-semibold"
+                            className="p-3 bg-[#9A3422]/10 border border-[#9A3422]/30 rounded-xl text-[#7D2A1B] text-xs font-semibold"
                         >
                             {errorMsg}
                         </div>
@@ -290,7 +290,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
 
                     <Button
                         type="submit"
-                        className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold mt-4"
+                        className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold mt-4"
                         disabled={isLoading}
                     >
                         {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Save Supplement'}

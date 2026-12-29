@@ -211,13 +211,13 @@ Return ONLY a valid JSON array.`
     const getIcon = (type: string) => {
         switch (type) {
             case 'positive':
-                return <TrendingUp className="w-5 h-5 text-[#1B6B78]" />
+                return <TrendingUp className="w-5 h-5 text-[#445642]" />
             case 'suggestion':
-                return <Lightbulb className="w-5 h-5 text-[#7B1928]" />
+                return <Lightbulb className="w-5 h-5 text-[#2D4B3A]" />
             case 'warning':
-                return <AlertCircle className="w-5 h-5 text-[#A82117]" />
+                return <AlertCircle className="w-5 h-5 text-[#7D2A1B]" />
             default:
-                return <Lightbulb className="w-5 h-5 text-[#7B1928]" />
+                return <Lightbulb className="w-5 h-5 text-[#2D4B3A]" />
         }
     }
 
@@ -227,16 +227,16 @@ Return ONLY a valid JSON array.`
                 <Link
                     href="/dashboard"
                     aria-label="Back to Dashboard"
-                    className="p-2.5 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/16 text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC] transition-colors"
+                    className="p-2.5 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/16 text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#E4EBE0] transition-colors"
                 >
                     <ArrowLeft className="w-4 h-4" />
                 </Link>
                 <div>
                     <div className="flex items-center space-x-2">
-                        <Brain className="w-5 h-5 text-[#7B1928]" />
-                        <h1 className="text-2xl font-bold text-[#7B1928] tracking-tight">Insights</h1>
+                        <Brain className="w-5 h-5 text-[#2D4B3A]" />
+                        <h1 className="text-2xl font-bold text-[#2D4B3A] tracking-tight">Insights</h1>
                     </div>
-                    <p className="text-[#8B313C] text-xs mt-0.5">
+                    <p className="text-[#4A5D4D] text-xs mt-0.5">
                         14-day subjective scores, adherence trends, and stack summary.
                     </p>
                 </div>
@@ -244,14 +244,14 @@ Return ONLY a valid JSON array.`
 
             {/* AI Insights Section */}
             <GlassCard gradient="purple">
-                <h2 className="text-sm font-semibold text-[#7B1928] mb-3 flex items-center">
-                    <Lightbulb className="w-4 h-4 text-[#A82117] mr-2" /> Pattern Summary
+                <h2 className="text-sm font-semibold text-[#2D4B3A] mb-3 flex items-center">
+                    <Lightbulb className="w-4 h-4 text-[#7D2A1B] mr-2" /> Pattern Summary
                 </h2>
                 {!hasGenerated ? (
                     <Button
                         onClick={generateInsights}
                         disabled={isLoadingText}
-                        className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold"
+                        className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold"
                     >
                         {isLoadingText ? (
                             <>
@@ -267,12 +267,12 @@ Return ONLY a valid JSON array.`
                         {insights.map((insight, i) => (
                             <div
                                 key={i}
-                                className="flex items-start space-x-3 bg-[#F8ECE1]/85 p-3.5 rounded-xl border border-[#7B1928]/14"
+                                className="flex items-start space-x-3 bg-[#F6F1E5]/85 p-3.5 rounded-xl border border-[#2D4B3A]/14"
                             >
                                 <div className="mt-0.5 shrink-0">{getIcon(insight.type)}</div>
                                 <div>
-                                    <h3 className="font-semibold text-[#7B1928] text-xs">{insight.title}</h3>
-                                    <p className="text-xs text-[#8B313C] mt-0.5">{insight.body}</p>
+                                    <h3 className="font-semibold text-[#2D4B3A] text-xs">{insight.title}</h3>
+                                    <p className="text-xs text-[#4A5D4D] mt-0.5">{insight.body}</p>
                                 </div>
                             </div>
                         ))}
@@ -283,42 +283,42 @@ Return ONLY a valid JSON array.`
             {/* Charts Section */}
             {isLoadingCharts ? (
                 <div className="flex justify-center py-12">
-                    <Loader2 className="w-6 h-6 animate-spin text-[#7B1928]" />
+                    <Loader2 className="w-6 h-6 animate-spin text-[#2D4B3A]" />
                 </div>
             ) : (
                 <>
                     {/* Scores Chart */}
                     <GlassCard gradient="blue">
-                        <h2 className="text-sm font-semibold text-[#7B1928] mb-4 flex items-center">
-                            <Activity className="w-4 h-4 text-[#1B6B78] mr-2" /> Subjective Scores (14 Days)
+                        <h2 className="text-sm font-semibold text-[#2D4B3A] mb-4 flex items-center">
+                            <Activity className="w-4 h-4 text-[#445642] mr-2" /> Subjective Scores (14 Days)
                         </h2>
                         {scoreData.length === 0 ? (
-                            <p className="text-xs text-[#8B313C] text-center py-6">No scores logged yet.</p>
+                            <p className="text-xs text-[#4A5D4D] text-center py-6">No scores logged yet.</p>
                         ) : (
                             <div className="h-64 w-full min-w-0">
                                 {mounted && (
                                     <ResponsiveContainer width="100%" height={256} minWidth={0}>
                                         <LineChart data={scoreData} margin={{ top: 5, right: 5, left: -25, bottom: 5 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(123, 25, 40, 0.10)" vertical={false} />
-                                            <XAxis dataKey="date" stroke="#8B313C" tick={{ fill: '#8B313C', fontSize: 10 }} tickLine={false} axisLine={false} />
-                                            <YAxis stroke="#8B313C" tick={{ fill: '#8B313C', fontSize: 10 }} tickLine={false} axisLine={false} domain={[0, 10]} />
+                                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(45, 75, 58, 0.10)" vertical={false} />
+                                            <XAxis dataKey="date" stroke="#4A5D4D" tick={{ fill: '#4A5D4D', fontSize: 10 }} tickLine={false} axisLine={false} />
+                                            <YAxis stroke="#4A5D4D" tick={{ fill: '#4A5D4D', fontSize: 10 }} tickLine={false} axisLine={false} domain={[0, 10]} />
                                             <Tooltip
                                                 contentStyle={{
-                                                    backgroundColor: '#FBF5EE',
-                                                    border: '1px solid rgba(123, 25, 40, 0.2)',
+                                                    backgroundColor: '#FCF9F2',
+                                                    border: '1px solid rgba(45, 75, 58, 0.2)',
                                                     borderRadius: '10px',
-                                                    color: '#7B1928',
+                                                    color: '#2D4B3A',
                                                 }}
-                                                itemStyle={{ fontSize: '11px', color: '#7B1928' }}
-                                                labelStyle={{ fontSize: '12px', color: '#8B313C', fontWeight: 600, marginBottom: '4px' }}
+                                                itemStyle={{ fontSize: '11px', color: '#2D4B3A' }}
+                                                labelStyle={{ fontSize: '12px', color: '#4A5D4D', fontWeight: 600, marginBottom: '4px' }}
                                             />
                                             <Legend
-                                                wrapperStyle={{ fontSize: '11px', paddingTop: '10px', color: '#7B1928' }}
-                                                formatter={(value) => <span style={{ color: '#7B1928', fontWeight: 600 }}>{value}</span>}
+                                                wrapperStyle={{ fontSize: '11px', paddingTop: '10px', color: '#2D4B3A' }}
+                                                formatter={(value) => <span style={{ color: '#2D4B3A', fontWeight: 600 }}>{value}</span>}
                                             />
-                                            <Line type="monotone" dataKey="Energy" stroke="#C84B28" strokeWidth={2.5} dot={{ r: 3, fill: '#C84B28' }} connectNulls />
-                                            <Line type="monotone" dataKey="Focus" stroke="#7B1928" strokeWidth={2.5} dot={{ r: 3, fill: '#7B1928' }} connectNulls />
-                                            <Line type="monotone" dataKey="Sleep" stroke="#1B6B78" strokeWidth={2.5} dot={{ r: 3, fill: '#1B6B78' }} connectNulls />
+                                            <Line type="monotone" dataKey="Energy" stroke="#925C37" strokeWidth={2.5} dot={{ r: 3, fill: '#925C37' }} connectNulls />
+                                            <Line type="monotone" dataKey="Focus" stroke="#2D4B3A" strokeWidth={2.5} dot={{ r: 3, fill: '#2D4B3A' }} connectNulls />
+                                            <Line type="monotone" dataKey="Sleep" stroke="#445642" strokeWidth={2.5} dot={{ r: 3, fill: '#445642' }} connectNulls />
                                         </LineChart>
                                     </ResponsiveContainer>
                                 )}
@@ -328,35 +328,35 @@ Return ONLY a valid JSON array.`
 
                     {/* Adherence Chart */}
                     <GlassCard gradient="emerald">
-                        <h2 className="text-sm font-semibold text-[#7B1928] mb-4 flex items-center">
-                            <TrendingUp className="w-4 h-4 text-[#1B6B78] mr-2" /> Log Adherence (14 Days)
+                        <h2 className="text-sm font-semibold text-[#2D4B3A] mb-4 flex items-center">
+                            <TrendingUp className="w-4 h-4 text-[#445642] mr-2" /> Log Adherence (14 Days)
                         </h2>
                         {adherenceData.length === 0 ? (
-                            <p className="text-xs text-[#8B313C] text-center py-6">No logs recorded yet.</p>
+                            <p className="text-xs text-[#4A5D4D] text-center py-6">No logs recorded yet.</p>
                         ) : (
                             <div className="h-64 w-full min-w-0">
                                 {mounted && (
                                     <ResponsiveContainer width="100%" height={256} minWidth={0}>
                                         <BarChart data={adherenceData} margin={{ top: 5, right: 5, left: -25, bottom: 5 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(123, 25, 40, 0.10)" vertical={false} />
-                                            <XAxis dataKey="date" stroke="#8B313C" tick={{ fill: '#8B313C', fontSize: 10 }} tickLine={false} axisLine={false} />
-                                            <YAxis stroke="#8B313C" tick={{ fill: '#8B313C', fontSize: 10 }} tickLine={false} axisLine={false} />
+                                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(45, 75, 58, 0.10)" vertical={false} />
+                                            <XAxis dataKey="date" stroke="#4A5D4D" tick={{ fill: '#4A5D4D', fontSize: 10 }} tickLine={false} axisLine={false} />
+                                            <YAxis stroke="#4A5D4D" tick={{ fill: '#4A5D4D', fontSize: 10 }} tickLine={false} axisLine={false} />
                                             <Tooltip
                                                 contentStyle={{
-                                                    backgroundColor: '#FBF5EE',
-                                                    border: '1px solid rgba(123, 25, 40, 0.2)',
+                                                    backgroundColor: '#FCF9F2',
+                                                    border: '1px solid rgba(45, 75, 58, 0.2)',
                                                     borderRadius: '10px',
-                                                    color: '#7B1928',
+                                                    color: '#2D4B3A',
                                                 }}
-                                                itemStyle={{ fontSize: '11px', color: '#7B1928' }}
-                                                labelStyle={{ fontSize: '12px', color: '#8B313C', fontWeight: 600, marginBottom: '4px' }}
+                                                itemStyle={{ fontSize: '11px', color: '#2D4B3A' }}
+                                                labelStyle={{ fontSize: '12px', color: '#4A5D4D', fontWeight: 600, marginBottom: '4px' }}
                                             />
                                             <Legend
-                                                wrapperStyle={{ fontSize: '11px', paddingTop: '10px', color: '#7B1928' }}
-                                                formatter={(value) => <span style={{ color: '#7B1928', fontWeight: 600 }}>{value}</span>}
+                                                wrapperStyle={{ fontSize: '11px', paddingTop: '10px', color: '#2D4B3A' }}
+                                                formatter={(value) => <span style={{ color: '#2D4B3A', fontWeight: 600 }}>{value}</span>}
                                             />
-                                            <Bar dataKey="Taken" stackId="a" fill="#1B6B78" radius={[0, 0, 4, 4]} />
-                                            <Bar dataKey="Missed" stackId="a" fill="#CF2D20" radius={[4, 4, 0, 0]} />
+                                            <Bar dataKey="Taken" stackId="a" fill="#445642" radius={[0, 0, 4, 4]} />
+                                            <Bar dataKey="Missed" stackId="a" fill="#9A3422" radius={[4, 4, 0, 0]} />
                                         </BarChart>
                                     </ResponsiveContainer>
                                 )}

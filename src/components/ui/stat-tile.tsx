@@ -15,14 +15,14 @@ interface StatTileProps {
 
 const valueToneClasses: Record<StatTileTone, string> = {
   default: "text-foreground",
-  teal: "text-[#1B6B78]",
-  ember: "text-[#A82117]",
+  teal: "text-[#445642]",
+  ember: "text-[#7D2A1B]",
 }
 
 const iconContainerClasses: Record<StatTileTone, string> = {
   default: "bg-secondary text-foreground border-border",
-  teal: "bg-accent text-[#1B6B78] border-[#1B6B78]/25",
-  ember: "bg-secondary text-[#A82117] border-[#A82117]/25",
+  teal: "bg-accent text-[#445642] border-[#445642]/25",
+  ember: "bg-secondary text-[#7D2A1B] border-[#7D2A1B]/25",
 }
 
 export function StatTile({

@@ -71,7 +71,7 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string; onUpdate:
                     setErrorMsg(null)
                     setIsOpen(true)
                 }}
-                className="bg-[#E5F9FC] text-[#7B1928] hover:bg-[#7B1928] hover:text-[#F8ECE1] border border-[#7B1928]/25 h-9 font-semibold"
+                className="bg-[#E4EBE0] text-[#2D4B3A] hover:bg-[#2D4B3A] hover:text-[#F6F1E5] border border-[#2D4B3A]/25 h-9 font-semibold"
                 size="sm"
             >
                 <Plus className="w-4 h-4 mr-1.5" />
@@ -80,26 +80,26 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string; onUpdate:
 
             <AnimatePresence>
                 {isOpen && (
-                    <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center p-4 bg-[#3D0B13]/45 backdrop-blur-xs">
+                    <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center p-4 bg-[#1A2E23]/45 backdrop-blur-xs">
                         <motion.div
                             initial={{ opacity: 0, y: 100, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 100, scale: 0.95 }}
-                            className="w-full max-w-md bg-[#FBF5EE] border border-[#7B1928]/20 text-[#7B1928] rounded-3xl p-6 shadow-2xl shadow-[#3D0B13]/20 relative overflow-hidden max-h-[90vh] overflow-y-auto"
+                            className="w-full max-w-md bg-[#FCF9F2] border border-[#2D4B3A]/20 text-[#2D4B3A] rounded-3xl p-6 shadow-2xl shadow-[#1A2E23]/20 relative overflow-hidden max-h-[90vh] overflow-y-auto"
                         >
                             {/* Header */}
                             <div className="flex justify-between items-center mb-6">
                                 <div className="flex items-center space-x-3">
-                                    <div className="p-2 bg-[#E5F9FC] border border-[#1B6B78]/20 rounded-xl">
-                                        <Dna className="w-5 h-5 text-[#1B6B78]" />
+                                    <div className="p-2 bg-[#E4EBE0] border border-[#445642]/20 rounded-xl">
+                                        <Dna className="w-5 h-5 text-[#445642]" />
                                     </div>
-                                    <h2 className="text-xl font-black text-[#7B1928]">Log DNA Profile</h2>
+                                    <h2 className="text-xl font-black text-[#2D4B3A]">Log DNA Profile</h2>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setIsOpen(false)}
                                     aria-label="Close DNA profile modal"
-                                    className="p-2 text-[#8B313C] hover:text-[#7B1928] transition-colors cursor-pointer"
+                                    className="p-2 text-[#4A5D4D] hover:text-[#2D4B3A] transition-colors cursor-pointer"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
@@ -108,26 +108,26 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string; onUpdate:
                             <div className="space-y-4">
                                 {/* Search/Select Marker */}
                                 <div>
-                                    <label className="text-[11px] font-bold text-[#8B313C] uppercase tracking-wider mb-2 block">
+                                    <label className="text-[11px] font-bold text-[#4A5D4D] uppercase tracking-wider mb-2 block">
                                         Genetic Marker
                                     </label>
                                     <select
-                                        className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-3 text-sm text-[#7B1928] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40 [color-scheme:light]"
+                                        className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-3 text-sm text-[#2D4B3A] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40 [color-scheme:light]"
                                         value={selectedMarker}
                                         onChange={e => setSelectedMarker(e.target.value)}
                                     >
                                         {COMMON_MARKERS.map(m => (
-                                            <option key={m.name} value={m.name} className="bg-[#FFFFFF] text-[#7B1928]">
+                                            <option key={m.name} value={m.name} className="bg-[#FFFFFF] text-[#2D4B3A]">
                                                 {m.name}
                                             </option>
                                         ))}
-                                        <option value="custom" className="bg-[#FFFFFF] text-[#7B1928]">
+                                        <option value="custom" className="bg-[#FFFFFF] text-[#2D4B3A]">
                                             -- Add Custom Marker --
                                         </option>
                                     </select>
 
                                     {selectedMarker !== 'custom' && (
-                                        <p className="text-xs text-[#1B6B78] mt-2 px-1 font-medium">
+                                        <p className="text-xs text-[#445642] mt-2 px-1 font-medium">
                                             {COMMON_MARKERS.find(m => m.name === selectedMarker)?.desc}
                                         </p>
                                     )}
@@ -135,7 +135,7 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string; onUpdate:
                                     {selectedMarker === 'custom' && (
                                         <input
                                             placeholder="Enter marker name (e.g. BDNF Val66Met)"
-                                            className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-3 text-sm text-[#7B1928] placeholder:text-[#8B313C] mt-2 focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
+                                            className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-3 text-sm text-[#2D4B3A] placeholder:text-[#4A5D4D] mt-2 focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                                             value={customMarker}
                                             onChange={e => setCustomMarker(e.target.value)}
                                         />
@@ -144,7 +144,7 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string; onUpdate:
 
                                 {/* Status */}
                                 <div>
-                                    <label className="text-[11px] font-bold text-[#8B313C] uppercase tracking-wider mb-2 block">
+                                    <label className="text-[11px] font-bold text-[#4A5D4D] uppercase tracking-wider mb-2 block">
                                         Mutation Status
                                     </label>
                                     <div className="grid grid-cols-3 gap-2">
@@ -155,15 +155,15 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string; onUpdate:
                                                 onClick={() => setStatus(s)}
                                                 className={`py-2 px-1 text-xs rounded-lg font-bold transition-colors border cursor-pointer ${
                                                     status === s
-                                                        ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
-                                                        : 'bg-[#F8ECE1] text-[#7B1928] border-[#7B1928]/20 hover:bg-[#E5F9FC]'
+                                                        ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
+                                                        : 'bg-[#F6F1E5] text-[#2D4B3A] border-[#2D4B3A]/20 hover:bg-[#E4EBE0]'
                                                 }`}
                                             >
                                                 {s}
                                             </button>
                                         ))}
                                     </div>
-                                    <p className="text-[11px] text-[#8B313C] mt-2 text-center">
+                                    <p className="text-[11px] text-[#4A5D4D] mt-2 text-center">
                                         {status === 'Normal' && 'No mutation (Wild type).'}
                                         {status === 'Heterozygous' && '1 mutated allele. Usually a ~30-40% reduction in enzyme function.'}
                                         {status === 'Homozygous' && '2 mutated alleles. Most significant impact (~70%+ reduction).'}
@@ -172,19 +172,19 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string; onUpdate:
 
                                 {/* Notes */}
                                 <div>
-                                    <label className="text-[11px] font-bold text-[#8B313C] uppercase tracking-wider mb-2 block">
+                                    <label className="text-[11px] font-bold text-[#4A5D4D] uppercase tracking-wider mb-2 block">
                                         Notes (Optional)
                                     </label>
                                     <textarea
                                         placeholder="E.g., Doctor advised avoiding synthetic folic acid."
-                                        className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-4 py-3 text-sm text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40 resize-none h-20"
+                                        className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl px-4 py-3 text-sm text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40 resize-none h-20"
                                         value={notes}
                                         onChange={e => setNotes(e.target.value)}
                                     />
                                 </div>
 
                                 {errorMsg && (
-                                    <div className="p-3 bg-[#CF2D20]/10 border border-[#CF2D20]/30 rounded-xl text-[#A82117] text-xs font-semibold">
+                                    <div className="p-3 bg-[#9A3422]/10 border border-[#9A3422]/30 rounded-xl text-[#7D2A1B] text-xs font-semibold">
                                         {errorMsg}
                                     </div>
                                 )}
@@ -192,7 +192,7 @@ export function GenotypeLogger({ userId, onUpdate }: { userId: string; onUpdate:
 
                             <Button
                                 type="button"
-                                className="w-full mt-6 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-bold rounded-xl h-12"
+                                className="w-full mt-6 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-bold rounded-xl h-12"
                                 onClick={handleSave}
                                 disabled={isSubmitting || (selectedMarker === 'custom' && !customMarker.trim())}
                             >

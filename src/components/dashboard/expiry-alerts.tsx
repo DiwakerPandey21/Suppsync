@@ -72,22 +72,22 @@ export function ExpiryAlerts() {
                     key={alert.id}
                     className={`flex items-center justify-between p-3 rounded-2xl border ${
                         alert.days_left <= 0
-                            ? 'bg-[#CF2D20]/10 border-[#CF2D20]/35'
+                            ? 'bg-[#9A3422]/10 border-[#9A3422]/35'
                             : alert.days_left <= 7
-                                ? 'bg-[#E7BCAD]/45 border-[#9E5847]/45'
-                                : 'bg-[#FBF5EE] border-[#7B1928]/14'
+                                ? 'bg-[#D5DFCE]/45 border-[#825130]/45'
+                                : 'bg-[#FCF9F2] border-[#2D4B3A]/14'
                     }`}
                 >
                     <div className="flex items-center space-x-2 min-w-0">
                         <AlertTriangle className={`w-4 h-4 shrink-0 ${
-                            alert.days_left <= 0 ? 'text-[#A82117]' : alert.days_left <= 7 ? 'text-[#7B1928]' : 'text-[#8B313C]'
+                            alert.days_left <= 0 ? 'text-[#7D2A1B]' : alert.days_left <= 7 ? 'text-[#2D4B3A]' : 'text-[#4A5D4D]'
                         }`} />
-                        <span className="text-xs font-semibold text-[#7B1928] truncate">{alert.name}</span>
+                        <span className="text-xs font-semibold text-[#2D4B3A] truncate">{alert.name}</span>
                     </div>
                     <div className="flex items-center space-x-1 shrink-0 ml-2">
-                        <Calendar className="w-3 h-3 text-[#8B313C]" />
+                        <Calendar className="w-3 h-3 text-[#4A5D4D]" />
                         <span className={`text-[11px] font-bold ${
-                            alert.days_left <= 0 ? 'text-[#A82117]' : alert.days_left <= 7 ? 'text-[#3D0B13]' : 'text-[#8B313C]'
+                            alert.days_left <= 0 ? 'text-[#7D2A1B]' : alert.days_left <= 7 ? 'text-[#1A2E23]' : 'text-[#4A5D4D]'
                         }`}>
                             {alert.days_left <= 0 ? 'EXPIRED' : `${alert.days_left}d left`}
                         </span>

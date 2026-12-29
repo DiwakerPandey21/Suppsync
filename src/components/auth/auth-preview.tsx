@@ -24,7 +24,7 @@ const INITIAL_SAMPLE_DOSES: readonly SampleDose[] = [
         name: 'Vitamin D3 + K2',
         dosage: '2000 IU',
         slot: 'Morning',
-        color: '#7B1928',
+        color: '#2D4B3A',
         taken: true,
     },
     {
@@ -32,7 +32,7 @@ const INITIAL_SAMPLE_DOSES: readonly SampleDose[] = [
         name: 'Omega-3 EPA/DHA',
         dosage: '1000 mg',
         slot: 'Morning',
-        color: '#7B1928',
+        color: '#2D4B3A',
         taken: false,
     },
     {
@@ -40,7 +40,7 @@ const INITIAL_SAMPLE_DOSES: readonly SampleDose[] = [
         name: 'Creatine Monohydrate',
         dosage: '5 g',
         slot: 'Afternoon',
-        color: '#1B6B78',
+        color: '#445642',
         taken: false,
     },
     {
@@ -48,7 +48,7 @@ const INITIAL_SAMPLE_DOSES: readonly SampleDose[] = [
         name: 'Magnesium Glycinate',
         dosage: '300 mg',
         slot: 'Evening',
-        color: '#C84B28',
+        color: '#925C37',
         taken: false,
     },
     {
@@ -56,7 +56,7 @@ const INITIAL_SAMPLE_DOSES: readonly SampleDose[] = [
         name: 'L-Theanine',
         dosage: '200 mg',
         slot: 'Night',
-        color: '#54101B',
+        color: '#20372A',
         taken: false,
     },
 ]
@@ -121,18 +121,18 @@ export function AuthPreview() {
         >
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                 <div className="inline-flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E5F9FC] border border-[#1B6B78]/25 px-3 py-1 text-[11px] font-bold text-[#1B6B78]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E4EBE0] border border-[#445642]/25 px-3 py-1 text-[11px] font-bold text-[#445642]">
                         <Sparkles className="size-3.5" aria-hidden="true" />
                         Interactive Preview
                     </span>
-                    <span className="text-xs font-medium text-[#8B313C]">
+                    <span className="text-xs font-medium text-[#4A5D4D]">
                         Sample daily protocol
                     </span>
                 </div>
                 <button
                     type="button"
                     onClick={handleReset}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(123,25,40,0.35)] bg-[#FBF5EE] hover:bg-[#E5F9FC] px-2.5 py-1 text-[11px] font-semibold text-[#7B1928] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(45, 75, 58,0.35)] bg-[#FCF9F2] hover:bg-[#E4EBE0] px-2.5 py-1 text-[11px] font-semibold text-[#2D4B3A] transition-colors cursor-pointer"
                 >
                     <RotateCcw className="size-3" aria-hidden="true" />
                     Reset sample
@@ -148,19 +148,19 @@ export function AuthPreview() {
                 compact
             />
 
-            <div className="rounded-[var(--radius-card)] border border-[#7B1928]/15 bg-[#FBF5EE] p-4 sm:p-5 shadow-[var(--shadow-card)]">
+            <div className="rounded-[var(--radius-card)] border border-[#2D4B3A]/15 bg-[#FCF9F2] p-4 sm:p-5 shadow-[var(--shadow-card)]">
                 <div className="mb-3 flex items-center justify-between gap-2">
                     <div>
-                        <h2 className="text-sm font-bold text-[#7B1928]">
+                        <h2 className="text-sm font-bold text-[#2D4B3A]">
                             Today&apos;s Stack Preview
                         </h2>
-                        <p className="text-[11px] font-medium text-[#8B313C]">
+                        <p className="text-[11px] font-medium text-[#4A5D4D]">
                             {activeSlot === 'All'
                                 ? 'Tap any item to toggle taken status'
                                 : `Filtered to ${activeSlot} slot`}
                         </p>
                     </div>
-                    <span className="inline-flex shrink-0 items-center rounded-full bg-[#F3DDD4] border border-[#7B1928]/18 px-2.5 py-0.5 text-[11px] font-bold text-[#7B1928] tabular-nums">
+                    <span className="inline-flex shrink-0 items-center rounded-full bg-[#EFE2D6] border border-[#2D4B3A]/18 px-2.5 py-0.5 text-[11px] font-bold text-[#2D4B3A] tabular-nums">
                         {takenCount}/{doses.length} taken
                     </span>
                 </div>
@@ -175,8 +175,8 @@ export function AuthPreview() {
                             className={cn(
                                 'w-full flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors relative overflow-hidden cursor-pointer',
                                 dose.taken
-                                    ? 'bg-[#F3DDD4]/70 border-[#7B1928]/15'
-                                    : 'bg-[#F8ECE1] border-[#7B1928]/14 hover:border-[#7B1928]/30'
+                                    ? 'bg-[#EFE2D6]/70 border-[#2D4B3A]/15'
+                                    : 'bg-[#F6F1E5] border-[#2D4B3A]/14 hover:border-[#2D4B3A]/30'
                             )}
                         >
                             <span
@@ -189,13 +189,13 @@ export function AuthPreview() {
                                     className={cn(
                                         'text-xs font-semibold truncate',
                                         dose.taken
-                                            ? 'text-[#8B313C] line-through'
-                                            : 'text-[#7B1928]'
+                                            ? 'text-[#4A5D4D] line-through'
+                                            : 'text-[#2D4B3A]'
                                     )}
                                 >
                                     {dose.name}
                                 </p>
-                                <p className="text-[11px] text-[#8B313C]">
+                                <p className="text-[11px] text-[#4A5D4D]">
                                     {dose.dosage} · {dose.slot}
                                 </p>
                             </div>
@@ -204,12 +204,12 @@ export function AuthPreview() {
                                 className={cn(
                                     'size-5 rounded-full border flex items-center justify-center shrink-0 transition-colors',
                                     dose.taken
-                                        ? 'bg-[#7B1928] border-[#7B1928]'
-                                        : 'border-[rgba(123,25,40,0.55)] bg-[#FFFFFF]'
+                                        ? 'bg-[#2D4B3A] border-[#2D4B3A]'
+                                        : 'border-[rgba(45, 75, 58,0.55)] bg-[#FFFFFF]'
                                 )}
                             >
                                 {dose.taken ? (
-                                    <Check className="size-3 text-[#F8ECE1] stroke-[3px]" />
+                                    <Check className="size-3 text-[#F6F1E5] stroke-[3px]" />
                                 ) : null}
                             </span>
                         </button>

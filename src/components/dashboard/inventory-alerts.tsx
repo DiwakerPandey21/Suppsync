@@ -32,21 +32,21 @@ export function InventoryAlerts({ alerts }: InventoryAlertsProps) {
 
     return (
         <div className="w-full space-y-3">
-            <h2 className="text-xs font-semibold text-[#8B313C] uppercase tracking-wider pl-1">Restock Alerts</h2>
+            <h2 className="text-xs font-semibold text-[#4A5D4D] uppercase tracking-wider pl-1">Restock Alerts</h2>
             {alerts.map(alert => {
                 const safeReorderUrl = isSafeHttpUrl(alert.reorderUrl)
                 return (
-                    <Alert key={alert.id} className="bg-[#E7BCAD]/35 border-[#A82117]/30 text-[#7B1928]">
-                        <AlertTriangle className="w-5 h-5 text-[#A82117]" />
-                        <AlertTitle className="text-[#7B1928] font-bold">Running Low on {alert.name || 'Supplement'}</AlertTitle>
-                        <AlertDescription className="text-[#8B313C] mt-1 flex justify-between items-center gap-2 w-full">
+                    <Alert key={alert.id} className="bg-[#D5DFCE]/35 border-[#7D2A1B]/30 text-[#2D4B3A]">
+                        <AlertTriangle className="w-5 h-5 text-[#7D2A1B]" />
+                        <AlertTitle className="text-[#2D4B3A] font-bold">Running Low on {alert.name || 'Supplement'}</AlertTitle>
+                        <AlertDescription className="text-[#4A5D4D] mt-1 flex justify-between items-center gap-2 w-full">
                             <span>Only {alert.amount} {alert.unit} remaining</span>
 
                             {safeReorderUrl && (
                                 <Button
                                     variant="outline"
                                     size="sm"
-                                    className="h-7 text-xs border-[#7B1928]/45 bg-[#FBF5EE] text-[#7B1928] hover:bg-[#7B1928] hover:text-[#F8ECE1] transition-colors shrink-0"
+                                    className="h-7 text-xs border-[#2D4B3A]/45 bg-[#FCF9F2] text-[#2D4B3A] hover:bg-[#2D4B3A] hover:text-[#F6F1E5] transition-colors shrink-0"
                                     onClick={() => window.open(safeReorderUrl, '_blank', 'noopener,noreferrer')}
                                 >
                                     <ShoppingCart className="w-3 h-3 mr-1.5" />

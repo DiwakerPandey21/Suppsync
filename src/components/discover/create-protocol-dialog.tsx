@@ -14,12 +14,12 @@ type ProtocolSupplement = {
 }
 
 const VEXA_SUPPLEMENT_COLORS = [
-    '#7B1928', // Wine
-    '#CF2D20', // Ember
-    '#A82117', // DeepEmber
-    '#E6623D', // Coral
-    '#1B6B78', // GlacierTeal
-    '#9E5847', // BlushDeep
+    '#2D4B3A', // Wine
+    '#9A3422', // Ember
+    '#7D2A1B', // DeepEmber
+    '#C79672', // Coral
+    '#445642', // GlacierTeal
+    '#825130', // BlushDeep
 ]
 
 export function CreateProtocolDialog() {
@@ -119,22 +119,22 @@ export function CreateProtocolDialog() {
                     setErrorMsg(null)
                     setIsOpen(true)
                 }}
-                className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] h-11 rounded-xl w-full font-semibold shadow-sm cursor-pointer"
+                className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] h-11 rounded-xl w-full font-semibold shadow-sm cursor-pointer"
             >
                 <Plus className="w-4 h-4 mr-2" /> Create Protocol
             </Button>
 
             {isOpen && (
-                <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#3D0B13]/60 backdrop-blur-sm px-4">
-                    <div className="w-full max-w-sm bg-[#FBF5EE] border border-[#7B1928]/20 rounded-2xl p-6 max-h-[85vh] overflow-y-auto shadow-2xl">
+                <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#1A2E23]/60 backdrop-blur-sm px-4">
+                    <div className="w-full max-w-sm bg-[#FCF9F2] border border-[#2D4B3A]/20 rounded-2xl p-6 max-h-[85vh] overflow-y-auto shadow-2xl">
                         <div className="flex items-center justify-between mb-4">
-                            <h3 className="font-bold text-[#7B1928] flex items-center">
-                                <Layers className="w-5 h-5 text-[#1B6B78] mr-2" />
+                            <h3 className="font-bold text-[#2D4B3A] flex items-center">
+                                <Layers className="w-5 h-5 text-[#445642] mr-2" />
                                 {step === 1 ? 'Protocol Info' : 'Add Supplements'}
                             </h3>
                             <button
                                 onClick={() => setIsOpen(false)}
-                                className="text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
+                                className="text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
                                 aria-label="Close dialog"
                             >
                                 <X className="w-5 h-5" />
@@ -145,7 +145,7 @@ export function CreateProtocolDialog() {
                             {[1, 2].map((s) => (
                                 <div
                                     key={s}
-                                    className={`flex-1 h-1.5 rounded-full ${s <= step ? 'bg-[#7B1928]' : 'bg-[#F3DDD4]'}`}
+                                    className={`flex-1 h-1.5 rounded-full ${s <= step ? 'bg-[#2D4B3A]' : 'bg-[#EFE2D6]'}`}
                                 />
                             ))}
                         </div>
@@ -153,7 +153,7 @@ export function CreateProtocolDialog() {
                         {step === 1 ? (
                             <div className="space-y-4">
                                 <div>
-                                    <label className="text-xs font-semibold text-[#7B1928] mb-1 block">
+                                    <label className="text-xs font-semibold text-[#2D4B3A] mb-1 block">
                                         Protocol Title
                                     </label>
                                     <Input
@@ -163,7 +163,7 @@ export function CreateProtocolDialog() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="text-xs font-semibold text-[#7B1928] mb-1 block">
+                                    <label className="text-xs font-semibold text-[#2D4B3A] mb-1 block">
                                         Description
                                     </label>
                                     <Input
@@ -175,7 +175,7 @@ export function CreateProtocolDialog() {
                                 <Button
                                     onClick={() => setStep(2)}
                                     disabled={!protocolName.trim()}
-                                    className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] h-11 rounded-xl cursor-pointer"
+                                    className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] h-11 rounded-xl cursor-pointer"
                                 >
                                     Next: Add Supplements
                                 </Button>
@@ -183,15 +183,15 @@ export function CreateProtocolDialog() {
                         ) : (
                             <div className="space-y-3">
                                 {supplements.map((supp, i) => (
-                                    <div key={i} className="bg-[#F8ECE1] border border-[#7B1928]/15 rounded-xl p-3">
+                                    <div key={i} className="bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-xl p-3">
                                         <div className="flex items-center justify-between mb-2">
-                                            <span className="text-[10px] text-[#8B313C] font-bold">
+                                            <span className="text-[10px] text-[#4A5D4D] font-bold">
                                                 SUPPLEMENT {i + 1}
                                             </span>
                                             {supplements.length > 1 && (
                                                 <button
                                                     onClick={() => removeSupplement(i)}
-                                                    className="text-[#8B313C] hover:text-[#A82117] cursor-pointer"
+                                                    className="text-[#4A5D4D] hover:text-[#7D2A1B] cursor-pointer"
                                                     aria-label="Remove supplement"
                                                 >
                                                     <X className="w-3.5 h-3.5" />
@@ -223,13 +223,13 @@ export function CreateProtocolDialog() {
 
                                 <button
                                     onClick={addSupplement}
-                                    className="w-full py-2 border border-dashed border-[#7B1928]/40 rounded-xl text-xs text-[#7B1928] hover:bg-[#E5F9FC] transition-colors cursor-pointer font-medium"
+                                    className="w-full py-2 border border-dashed border-[#2D4B3A]/40 rounded-xl text-xs text-[#2D4B3A] hover:bg-[#E4EBE0] transition-colors cursor-pointer font-medium"
                                 >
                                     + Add Another Supplement
                                 </button>
 
                                 {errorMsg && (
-                                    <div className="p-2.5 bg-[#CF2D20]/10 border border-[#CF2D20]/30 rounded-xl text-[#A82117] text-xs font-medium">
+                                    <div className="p-2.5 bg-[#9A3422]/10 border border-[#9A3422]/30 rounded-xl text-[#7D2A1B] text-xs font-medium">
                                         {errorMsg}
                                     </div>
                                 )}
@@ -245,7 +245,7 @@ export function CreateProtocolDialog() {
                                     <Button
                                         onClick={save}
                                         disabled={isSaving || !supplements.some((s) => s.name.trim())}
-                                        className="flex-1 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] h-10 rounded-xl cursor-pointer"
+                                        className="flex-1 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] h-10 rounded-xl cursor-pointer"
                                     >
                                         {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Publish Protocol'}
                                     </Button>

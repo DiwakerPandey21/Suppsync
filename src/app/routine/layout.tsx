@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function RoutineLayout({ children }: { children: ReactNode }) {
     return (
-        <div className="min-h-screen bg-background text-foreground selection:bg-[#E7BCAD]/60">
+        <div className="min-h-screen bg-background text-foreground selection:bg-[#D5DFCE]/60">
             <main className="max-w-md mx-auto min-h-screen relative flex flex-col">
                 {children}
             </main>

@@ -13,22 +13,22 @@ interface GlassCardProps {
 }
 
 const gradients = {
-    blue: 'from-[#E5F9FC]/90 via-[#FBF5EE] to-[#F8ECE1]',
-    purple: 'from-[#F3DDD4]/90 via-[#FBF5EE] to-[#E5F9FC]/60',
-    emerald: 'from-[#E5F9FC] via-[#FBF5EE] to-[#F3DDD4]/50',
-    amber: 'from-[#E7BCAD]/45 via-[#FBF5EE] to-[#F8ECE1]',
-    rose: 'from-[#E7BCAD]/55 via-[#F3DDD4]/75 to-[#FBF5EE]',
-    cyan: 'from-[#E5F9FC] via-[#E5F9FC]/55 to-[#FBF5EE]',
+    blue: 'from-[#E4EBE0]/90 via-[#FCF9F2] to-[#F6F1E5]',
+    purple: 'from-[#EFE2D6]/90 via-[#FCF9F2] to-[#E4EBE0]/60',
+    emerald: 'from-[#E4EBE0] via-[#FCF9F2] to-[#EFE2D6]/50',
+    amber: 'from-[#D5DFCE]/45 via-[#FCF9F2] to-[#F6F1E5]',
+    rose: 'from-[#D5DFCE]/55 via-[#EFE2D6]/75 to-[#FCF9F2]',
+    cyan: 'from-[#E4EBE0] via-[#E4EBE0]/55 to-[#FCF9F2]',
     none: '',
 }
 
 const glowColors = {
-    blue: 'shadow-lg shadow-[#1B6B78]/10 border-[#1B6B78]/25',
-    purple: 'shadow-lg shadow-[#7B1928]/10 border-[#7B1928]/22',
-    emerald: 'shadow-lg shadow-[#1B6B78]/10 border-[#1B6B78]/25',
-    amber: 'shadow-lg shadow-[#C84B28]/12 border-[#9E5847]/30',
-    rose: 'shadow-lg shadow-[#CF2D20]/12 border-[#A82117]/25',
-    cyan: 'shadow-lg shadow-[#1B6B78]/12 border-[#1B6B78]/25',
+    blue: 'shadow-lg shadow-[#445642]/10 border-[#445642]/25',
+    purple: 'shadow-lg shadow-[#2D4B3A]/10 border-[#2D4B3A]/22',
+    emerald: 'shadow-lg shadow-[#445642]/10 border-[#445642]/25',
+    amber: 'shadow-lg shadow-[#925C37]/12 border-[#825130]/30',
+    rose: 'shadow-lg shadow-[#9A3422]/12 border-[#7D2A1B]/25',
+    cyan: 'shadow-lg shadow-[#445642]/12 border-[#445642]/25',
     none: '',
 }
 
@@ -44,7 +44,7 @@ export function GlassCard({
     return (
         <motion.div
             className={cn(
-                'relative overflow-hidden rounded-[var(--radius-card)] bg-card/95 text-card-foreground backdrop-blur-md border border-border shadow-[var(--shadow-card)] transition-colors duration-200 hover:border-[#7B1928]/25',
+                'relative overflow-hidden rounded-[var(--radius-card)] bg-card/95 text-card-foreground backdrop-blur-md border border-border shadow-[var(--shadow-card)] transition-colors duration-200 hover:border-[#2D4B3A]/25',
                 gradient !== 'none' && `bg-gradient-to-br ${gradients[gradient]}`,
                 glow && glowColors[gradient],
                 padding && 'p-6',

@@ -86,18 +86,24 @@ test('globals.css defines all 6 canonical VeXA palette tokens and semantic token
     const css = fs.readFileSync(GLOBALS_CSS_PATH, 'utf8')
     const tokens = parseCssTokens(css)
 
-    assert.equal(tokens['--vexa-glacier'].toUpperCase(), '#E5F9FC')
-    assert.equal(tokens['--vexa-blush'].toUpperCase(), '#E7BCAD')
-    assert.equal(tokens['--vexa-coral'].toUpperCase(), '#E6623D')
-    assert.equal(tokens['--vexa-ember'].toUpperCase(), '#CF2D20')
-    assert.equal(tokens['--vexa-wine'].toUpperCase(), '#7B1928')
-    assert.equal(tokens['--vexa-cream'].toUpperCase(), '#F8ECE1')
+    assert.equal(tokens['--botanical-forest'].toUpperCase(), '#2D4B3A')
+    assert.equal(tokens['--botanical-sage'].toUpperCase(), '#8C9C7E')
+    assert.equal(tokens['--botanical-clay'].toUpperCase(), '#C79672')
+    assert.equal(tokens['--botanical-ivory'].toUpperCase(), '#F6F1E5')
+    assert.equal(tokens['--botanical-moss'].toUpperCase(), '#5A6E57')
 
-    assert.equal(tokens['--background'].toUpperCase(), '#F8ECE1')
-    assert.equal(tokens['--foreground'].toUpperCase(), '#7B1928')
-    assert.equal(tokens['--destructive'].toUpperCase(), '#CF2D20')
+    assert.equal(tokens['--vexa-glacier'].toUpperCase(), '#E4EBE0')
+    assert.equal(tokens['--vexa-blush'].toUpperCase(), '#D5DFCE')
+    assert.equal(tokens['--vexa-coral'].toUpperCase(), '#C79672')
+    assert.equal(tokens['--vexa-ember'].toUpperCase(), '#9A3422')
+    assert.equal(tokens['--vexa-wine'].toUpperCase(), '#2D4B3A')
+    assert.equal(tokens['--vexa-cream'].toUpperCase(), '#F6F1E5')
+
+    assert.equal(tokens['--background'].toUpperCase(), '#F6F1E5')
+    assert.equal(tokens['--foreground'].toUpperCase(), '#2D4B3A')
+    assert.equal(tokens['--destructive'].toUpperCase(), '#9A3422')
     assert.equal(tokens['--destructive-foreground'].toUpperCase(), '#FFFFFF')
-    assert.equal(tokens['--destructive-text'].toUpperCase(), '#A82117')
+    assert.equal(tokens['--destructive-text'].toUpperCase(), '#7D2A1B')
 })
 
 test('Core semantic foreground/background pairings satisfy WCAG 2.1 AA (>= 4.5:1)', () => {
@@ -132,7 +138,7 @@ test('Core semantic foreground/background pairings satisfy WCAG 2.1 AA (>= 4.5:1
     }
 })
 
-test('Destructive text (#A82117 on light) and filled destructive button (#CF2D20 + #FFFFFF) pass >= 4.5:1', () => {
+test('Destructive text (#7D2A1B on light) and filled destructive button (#9A3422 + #FFFFFF) pass >= 4.5:1', () => {
     const css = fs.readFileSync(GLOBALS_CSS_PATH, 'utf8')
     const tokens = parseCssTokens(css)
 
@@ -146,9 +152,9 @@ test('Destructive text (#A82117 on light) and filled destructive button (#CF2D20
     assert.ok(destructiveOnGlacier >= 4.5, `--destructive-text on Glacier: ${destructiveOnGlacier.toFixed(2)}:1`)
     assert.ok(filledDestructiveBtn >= 4.5, `Filled destructive button: ${filledDestructiveBtn.toFixed(2)}:1`)
 
-    // Confirm raw Ember (#CF2D20) on Cream is < 4.5:1 (justifying --destructive-text)
+    // Rust (#9A3422) on Ivory (#F6F1E5) clears WCAG 2.1 AA (>= 4.5:1) directly
     const emberOnCream = contrastRatio(tokens['--vexa-ember'], tokens['--background'])
-    assert.ok(emberOnCream < 4.5 && emberOnCream >= 3.0, `Ember on Cream expected 3.0-4.5, got ${emberOnCream.toFixed(2)}`)
+    assert.ok(emberOnCream >= 4.5, `Rust on Ivory expected >= 4.5, got ${emberOnCream.toFixed(2)}`)
 })
 
 test('Gradient worst-case stops satisfy WCAG 2.1 text contrast', () => {

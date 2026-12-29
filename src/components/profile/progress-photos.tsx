@@ -77,19 +77,19 @@ export function ProgressPhotos() {
         <div className="space-y-3">
             <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                    <Camera className="w-4 h-4 text-[#A82117]" />
-                    <p className="text-sm font-semibold text-[#7B1928]">Progress Photos</p>
+                    <Camera className="w-4 h-4 text-[#7D2A1B]" />
+                    <p className="text-sm font-semibold text-[#2D4B3A]">Progress Photos</p>
                 </div>
                 <button
                     onClick={() => setIsCapturing(!isCapturing)}
-                    className="bg-[#E7BCAD]/60 hover:bg-[#E7BCAD] text-[#3D0B13] border border-[#7B1928]/20 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                    className="bg-[#D5DFCE]/60 hover:bg-[#D5DFCE] text-[#1A2E23] border border-[#2D4B3A]/20 px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
                     + Add Photo
                 </button>
             </div>
 
             {storageError && (
-                <p className="text-xs text-[#A82117] bg-[#CF2D20]/10 border border-[#CF2D20]/30 rounded-xl p-2.5 font-medium">
+                <p className="text-xs text-[#7D2A1B] bg-[#9A3422]/10 border border-[#9A3422]/30 rounded-xl p-2.5 font-medium">
                     {storageError}
                 </p>
             )}
@@ -100,7 +100,7 @@ export function ProgressPhotos() {
                         value={label}
                         onChange={(e) => setLabel(e.target.value)}
                         placeholder="Label (e.g. Week 4 Front)"
-                        className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-lg px-3 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40 mb-2"
+                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-lg px-3 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40 mb-2"
                     />
                     <input
                         ref={fileRef}
@@ -113,7 +113,7 @@ export function ProgressPhotos() {
                     <div className="grid grid-cols-2 gap-2">
                         <button
                             onClick={() => fileRef.current?.click()}
-                            className="flex items-center justify-center space-x-1 bg-[#CF2D20] hover:bg-[#A82117] text-white rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer"
+                            className="flex items-center justify-center space-x-1 bg-[#9A3422] hover:bg-[#7D2A1B] text-white rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer"
                         >
                             <Camera className="w-3.5 h-3.5" />
                             <span>Camera</span>
@@ -126,7 +126,7 @@ export function ProgressPhotos() {
                                     fileRef.current.setAttribute('capture', 'environment')
                                 }
                             }}
-                            className="flex items-center justify-center space-x-1 bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer"
+                            className="flex items-center justify-center space-x-1 bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer"
                         >
                             <ImageIcon className="w-3.5 h-3.5" />
                             <span>Gallery</span>
@@ -137,21 +137,21 @@ export function ProgressPhotos() {
 
             {photos.length === 0 ? (
                 <div className="text-center py-6">
-                    <Camera className="w-8 h-8 text-[#8B313C] mx-auto mb-2" />
-                    <p className="text-xs text-[#8B313C]">Save local progress photos here.</p>
+                    <Camera className="w-8 h-8 text-[#4A5D4D] mx-auto mb-2" />
+                    <p className="text-xs text-[#4A5D4D]">Save local progress photos here.</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-2 gap-2">
                     {photos.map((photo) => (
                         <div
                             key={photo.id}
-                            className="relative group rounded-xl overflow-hidden border border-[#7B1928]/15"
+                            className="relative group rounded-xl overflow-hidden border border-[#2D4B3A]/15"
                         >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={photo.url} alt={photo.label} className="w-full h-32 object-cover" />
-                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#3D0B13]/90 to-transparent p-2">
-                                <p className="text-[11px] text-[#F8ECE1] font-semibold">{photo.label}</p>
-                                <p className="text-[10px] text-[#E7BCAD]">
+                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1A2E23]/90 to-transparent p-2">
+                                <p className="text-[11px] text-[#F6F1E5] font-semibold">{photo.label}</p>
+                                <p className="text-[10px] text-[#D5DFCE]">
                                     {new Date(photo.created_at).toLocaleDateString('en-US', {
                                         month: 'short',
                                         day: 'numeric',
@@ -160,10 +160,10 @@ export function ProgressPhotos() {
                             </div>
                             <button
                                 onClick={() => deletePhoto(photo.id)}
-                                className="absolute top-1.5 right-1.5 bg-[#3D0B13]/85 p-1.5 rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+                                className="absolute top-1.5 right-1.5 bg-[#1A2E23]/85 p-1.5 rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
                                 aria-label={`Delete ${photo.label}`}
                             >
-                                <Trash2 className="w-3 h-3 text-[#E5F9FC]" />
+                                <Trash2 className="w-3 h-3 text-[#E4EBE0]" />
                             </button>
                         </div>
                     ))}

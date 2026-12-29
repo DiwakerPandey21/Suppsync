@@ -287,14 +287,14 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
                 className={cn(
                     'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer shrink-0',
                     isListening
-                        ? 'bg-[#CF2D20] text-[#FFFFFF] border-[#A82117] animate-pulse'
-                        : 'bg-[#FBF5EE] hover:bg-[#E5F9FC] text-[#7B1928] border-[#7B1928]/20 shadow-xs'
+                        ? 'bg-[#9A3422] text-[#FFFFFF] border-[#7D2A1B] animate-pulse'
+                        : 'bg-[#FCF9F2] hover:bg-[#E4EBE0] text-[#2D4B3A] border-[#2D4B3A]/20 shadow-xs'
                 )}
                 whileTap={{ scale: 0.96 }}
                 title="Voice log a supplement"
                 aria-label="Voice log a supplement"
             >
-                {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-[#7B1928]" />}
+                {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-[#2D4B3A]" />}
                 <span>{isListening ? 'Listening' : 'Voice Log'}</span>
             </motion.button>
 
@@ -302,9 +302,9 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
                 {status !== 'idle' && status !== 'listening' && (
                     <motion.div
                         className={`absolute top-full right-0 mt-2 z-30 w-56 rounded-2xl p-3 text-xs font-semibold shadow-lg ${
-                            status === 'success' ? 'bg-[#E5F9FC] text-[#1B6B78] border border-[#1B6B78]/30' :
-                            status === 'error' ? 'bg-[#FBF5EE] text-[#A82117] border border-[#CF2D20]/40' :
-                            'bg-[#7B1928] text-[#F8ECE1] border border-[#54101B]'
+                            status === 'success' ? 'bg-[#E4EBE0] text-[#445642] border border-[#445642]/30' :
+                            status === 'error' ? 'bg-[#FCF9F2] text-[#7D2A1B] border border-[#9A3422]/40' :
+                            'bg-[#2D4B3A] text-[#F6F1E5] border border-[#20372A]'
                         }`}
                         initial={{ opacity: 0, y: -6, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -328,15 +328,15 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
 
                 {isListening && (
                     <motion.div
-                        className="absolute top-full right-0 mt-2 z-30 w-56 bg-[#7B1928] border border-[#54101B] rounded-2xl p-3 text-xs text-[#F8ECE1] shadow-lg"
+                        className="absolute top-full right-0 mt-2 z-30 w-56 bg-[#2D4B3A] border border-[#20372A] rounded-2xl p-3 text-xs text-[#F6F1E5] shadow-lg"
                         initial={{ opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
                     >
                         <div className="flex items-center space-x-1.5 font-bold mb-1">
-                            <Mic className="w-3.5 h-3.5 text-[#E5F9FC]" />
+                            <Mic className="w-3.5 h-3.5 text-[#E4EBE0]" />
                             <span>Listening...</span>
                         </div>
-                        <p className="text-[11px] text-[#E5F9FC]">{transcript || 'Say a supplement name...'}</p>
+                        <p className="text-[11px] text-[#E4EBE0]">{transcript || 'Say a supplement name...'}</p>
                     </motion.div>
                 )}
             </AnimatePresence>

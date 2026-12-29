@@ -136,7 +136,7 @@ export function EmailOtpForm({ mode = 'login' }: EmailOtpFormProps) {
             {errorMessage && (
                 <div
                     role="alert"
-                    className="rounded-xl border border-[#CF2D20] bg-[#F3DDD4] px-3.5 py-2.5 text-xs font-medium text-[#A82117]"
+                    className="rounded-xl border border-[#9A3422] bg-[#EFE2D6] px-3.5 py-2.5 text-xs font-medium text-[#7D2A1B]"
                 >
                     {errorMessage}
                 </div>
@@ -147,7 +147,7 @@ export function EmailOtpForm({ mode = 'login' }: EmailOtpFormProps) {
                     <div className="space-y-1.5 text-left">
                         <label
                             htmlFor="otp-email"
-                            className="block text-xs font-semibold text-[#7B1928]"
+                            className="block text-xs font-semibold text-[#2D4B3A]"
                         >
                             Email address
                         </label>
@@ -160,14 +160,14 @@ export function EmailOtpForm({ mode = 'login' }: EmailOtpFormProps) {
                             value={email}
                             onChange={(event) => setEmail(event.target.value)}
                             disabled={isSending}
-                            className="h-11 rounded-xl border-[rgba(123,25,40,0.55)] bg-[#FFFFFF] px-3.5 text-sm text-[#7B1928] placeholder:text-[#8B313C]"
+                            className="h-11 rounded-xl border-[rgba(45, 75, 58,0.55)] bg-[#FFFFFF] px-3.5 text-sm text-[#2D4B3A] placeholder:text-[#4A5D4D]"
                         />
                     </div>
 
                     <Button
                         type="submit"
                         disabled={isSending}
-                        className="w-full h-11 rounded-xl bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-sm font-semibold cursor-pointer transition-colors"
+                        className="w-full h-11 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-sm font-semibold cursor-pointer transition-colors"
                     >
                         {isSending ? (
                             <>
@@ -184,9 +184,9 @@ export function EmailOtpForm({ mode = 'login' }: EmailOtpFormProps) {
                     {statusMessage && (
                         <div
                             role="status"
-                            className="flex items-start gap-2.5 rounded-xl border border-[#1B6B78]/40 bg-[#E5F9FC] px-3.5 py-2.5 text-xs font-medium text-[#1B6B78]"
+                            className="flex items-start gap-2.5 rounded-xl border border-[#445642]/40 bg-[#E4EBE0] px-3.5 py-2.5 text-xs font-medium text-[#445642]"
                         >
-                            <MailCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#1B6B78]" aria-hidden="true" />
+                            <MailCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#445642]" aria-hidden="true" />
                             <span>{statusMessage}</span>
                         </div>
                     )}
@@ -194,7 +194,7 @@ export function EmailOtpForm({ mode = 'login' }: EmailOtpFormProps) {
                     <div className="space-y-1.5 text-left">
                         <label
                             htmlFor="otp-code"
-                            className="block text-xs font-semibold text-[#7B1928]"
+                            className="block text-xs font-semibold text-[#2D4B3A]"
                         >
                             Verification code
                         </label>
@@ -209,14 +209,14 @@ export function EmailOtpForm({ mode = 'login' }: EmailOtpFormProps) {
                             value={code}
                             onChange={(event) => setCode(event.target.value.replace(/\s+/g, ''))}
                             disabled={isVerifying}
-                            className="h-11 rounded-xl border-[rgba(123,25,40,0.55)] bg-[#FFFFFF] px-3.5 text-center font-mono text-base tracking-[0.25em] text-[#7B1928] placeholder:text-[#8B313C] placeholder:tracking-[0.25em]"
+                            className="h-11 rounded-xl border-[rgba(45, 75, 58,0.55)] bg-[#FFFFFF] px-3.5 text-center font-mono text-base tracking-[0.25em] text-[#2D4B3A] placeholder:text-[#4A5D4D] placeholder:tracking-[0.25em]"
                         />
                     </div>
 
                     <Button
                         type="submit"
                         disabled={isVerifying || isSending}
-                        className="w-full h-11 rounded-xl bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-sm font-semibold cursor-pointer transition-colors"
+                        className="w-full h-11 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-sm font-semibold cursor-pointer transition-colors"
                     >
                         {isVerifying ? (
                             <>
@@ -233,7 +233,7 @@ export function EmailOtpForm({ mode = 'login' }: EmailOtpFormProps) {
                             type="button"
                             onClick={handleResendCode}
                             disabled={isSending || isVerifying}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B6B78] hover:text-[#7B1928] disabled:opacity-50 cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#445642] hover:text-[#2D4B3A] disabled:opacity-50 cursor-pointer transition-colors"
                         >
                             <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
                             {isSending ? 'Resending...' : 'Resend code'}
@@ -243,7 +243,7 @@ export function EmailOtpForm({ mode = 'login' }: EmailOtpFormProps) {
                             type="button"
                             onClick={handleResetEmail}
                             disabled={isSending || isVerifying}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8B313C] hover:text-[#7B1928] disabled:opacity-50 cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4A5D4D] hover:text-[#2D4B3A] disabled:opacity-50 cursor-pointer transition-colors"
                         >
                             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                             Use a different email

@@ -22,8 +22,8 @@ export function PublicHeader() {
                 >
                     <LogoGraphic className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
                     <span className="text-lg sm:text-xl font-black tracking-tight">
-                        <span className="text-[#7B1928]">Supp</span>
-                        <span className="text-[#A82117]">Sync</span>
+                        <span className="text-[#2D4B3A]">Supp</span>
+                        <span className="text-[#7D2A1B]">Sync</span>
                     </span>
                 </Link>
 
@@ -32,7 +32,7 @@ export function PublicHeader() {
                         <Link
                             key={link.href}
                             href={link.href}
-                            className="text-sm font-medium text-[#8B313C] hover:text-[#7B1928] transition-colors"
+                            className="text-sm font-medium text-[#4A5D4D] hover:text-[#2D4B3A] transition-colors"
                         >
                             {link.name}
                         </Link>
@@ -42,19 +42,19 @@ export function PublicHeader() {
                 <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                     <Link
                         href="/demo"
-                        className="md:hidden inline-flex items-center justify-center rounded-xl border border-[#1B6B78]/30 bg-[#E5F9FC] hover:bg-[#F3DDD4] px-2.5 py-1.5 text-xs font-semibold text-[#1B6B78] transition-colors"
+                        className="md:hidden inline-flex items-center justify-center rounded-xl border border-[#445642]/30 bg-[#E4EBE0] hover:bg-[#EFE2D6] px-2.5 py-1.5 text-xs font-semibold text-[#445642] transition-colors"
                     >
                         Demo
                     </Link>
                     <Link
                         href="/login"
-                        className="inline-flex items-center justify-center rounded-xl border border-input bg-[#FBF5EE] hover:bg-[#E5F9FC] px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#7B1928] transition-colors"
+                        className="inline-flex items-center justify-center rounded-xl border border-input bg-[#FCF9F2] hover:bg-[#E4EBE0] px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#2D4B3A] transition-colors"
                     >
                         Sign in
                     </Link>
                     <Link
                         href="/register"
-                        className="inline-flex items-center justify-center rounded-xl bg-[#7B1928] hover:bg-[#54101B] px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#F8ECE1] transition-colors shadow-xs"
+                        className="inline-flex items-center justify-center rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#F6F1E5] transition-colors shadow-xs"
                     >
                         Get started
                     </Link>

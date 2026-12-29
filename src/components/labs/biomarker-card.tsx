@@ -85,43 +85,43 @@ export function BiomarkerCard({
     })()
 
     return (
-        <div className="bg-[#FBF5EE] border border-[#7B1928]/16 rounded-[var(--radius-card)] p-5 sm:p-6 flex flex-col justify-between min-h-[340px] min-w-0 shadow-[var(--shadow-card)]">
+        <div className="bg-[#FCF9F2] border border-[#2D4B3A]/16 rounded-[var(--radius-card)] p-5 sm:p-6 flex flex-col justify-between min-h-[340px] min-w-0 shadow-[var(--shadow-card)]">
             <div className="space-y-4">
                 {/* Header: Name, Date, Value & Trend Badge */}
                 <div className="flex justify-between items-start gap-3">
                     <div className="flex items-center space-x-3 min-w-0">
-                        <div className="w-10 h-10 bg-[#E5F9FC] rounded-xl flex items-center justify-center border border-[#1B6B78]/20 shrink-0">
-                            <Activity className="w-5 h-5 text-[#1B6B78]" />
+                        <div className="w-10 h-10 bg-[#E4EBE0] rounded-xl flex items-center justify-center border border-[#445642]/20 shrink-0">
+                            <Activity className="w-5 h-5 text-[#445642]" />
                         </div>
                         <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <h3 className="font-bold text-[#7B1928] text-sm truncate">{name}</h3>
+                                <h3 className="font-bold text-[#2D4B3A] text-sm truncate">{name}</h3>
                                 <span
                                     className={cn(
                                         'text-[10px] font-semibold px-2 py-0.5 rounded-full',
                                         evaluation.tone === 'positive'
-                                            ? 'bg-[#E5F9FC] text-[#1B6B78] border border-[#1B6B78]/25'
+                                            ? 'bg-[#E4EBE0] text-[#445642] border border-[#445642]/25'
                                             : evaluation.tone === 'warning'
-                                            ? 'bg-[#E7BCAD]/65 text-[#3D0B13] border border-[#7B1928]/25'
-                                            : 'bg-[#F3DDD4] text-[#7B1928] border border-[#7B1928]/15'
+                                            ? 'bg-[#D5DFCE]/65 text-[#1A2E23] border border-[#2D4B3A]/25'
+                                            : 'bg-[#EFE2D6] text-[#2D4B3A] border border-[#2D4B3A]/15'
                                     )}
                                 >
                                     {evaluation.label}
                                 </span>
                             </div>
-                            <span className="text-[11px] text-[#8B313C] block mt-0.5">
+                            <span className="text-[11px] text-[#4A5D4D] block mt-0.5">
                                 Latest draw: {formattedLatestDate}
                             </span>
                         </div>
                     </div>
 
                     <div className="flex flex-col items-end shrink-0">
-                        <div className="flex items-baseline space-x-1 bg-[#E5F9FC] border border-[#1B6B78]/25 px-3 py-1 rounded-xl">
-                            <span className="text-lg font-bold text-[#7B1928] leading-none tabular-nums">
+                        <div className="flex items-baseline space-x-1 bg-[#E4EBE0] border border-[#445642]/25 px-3 py-1 rounded-xl">
+                            <span className="text-lg font-bold text-[#2D4B3A] leading-none tabular-nums">
                                 {safeLatestVal}
                             </span>
                             {unitLabel && (
-                                <span className="text-[11px] font-semibold text-[#1B6B78]">
+                                <span className="text-[11px] font-semibold text-[#445642]">
                                     {unitLabel}
                                 </span>
                             )}
@@ -132,10 +132,10 @@ export function BiomarkerCard({
                                 className={cn(
                                     'text-[11px] font-semibold mt-1.5 inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full border',
                                     differenceMetrics.diff === 0
-                                        ? 'bg-[#F3DDD4] text-[#7B1928] border-[#7B1928]/15'
+                                        ? 'bg-[#EFE2D6] text-[#2D4B3A] border-[#2D4B3A]/15'
                                         : differenceMetrics.diff > 0
-                                        ? 'bg-[#E5F9FC] text-[#1B6B78] border-[#1B6B78]/25'
-                                        : 'bg-[#CF2D20]/10 text-[#A82117] border-[#CF2D20]/25'
+                                        ? 'bg-[#E4EBE0] text-[#445642] border-[#445642]/25'
+                                        : 'bg-[#9A3422]/10 text-[#7D2A1B] border-[#9A3422]/25'
                                 )}
                             >
                                 {differenceMetrics.diff === 0 ? (
@@ -151,16 +151,16 @@ export function BiomarkerCard({
                                 </span>
                             </span>
                         ) : (
-                            <span className="text-[11px] text-[#8B313C] mt-1.5">First reading</span>
+                            <span className="text-[11px] text-[#4A5D4D] mt-1.5">First reading</span>
                         )}
                     </div>
                 </div>
 
                 {/* Visual Reference Range Bar */}
-                <div className="p-3 rounded-xl bg-[#F8ECE1] border border-[#7B1928]/12 space-y-2">
+                <div className="p-3 rounded-xl bg-[#F6F1E5] border border-[#2D4B3A]/12 space-y-2">
                     <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-medium text-[#8B313C]">Reference Range</span>
-                        <span className="font-semibold text-[#7B1928] font-mono">
+                        <span className="font-medium text-[#4A5D4D]">Reference Range</span>
+                        <span className="font-semibold text-[#2D4B3A] font-mono">
                             {rangeInfo.range} {rangeInfo.unit}
                         </span>
                     </div>
@@ -168,11 +168,11 @@ export function BiomarkerCard({
                     {barGeometry ? (
                         <div className="space-y-1.5">
                             <div
-                                className="relative h-2.5 w-full rounded-full bg-[#F3DDD4] border border-[#7B1928]/15 overflow-visible"
+                                className="relative h-2.5 w-full rounded-full bg-[#EFE2D6] border border-[#2D4B3A]/15 overflow-visible"
                                 aria-label={`Reference range ${rangeInfo.range} ${rangeInfo.unit}, current ${safeLatestVal}`}
                             >
                                 <div
-                                    className="absolute top-0 bottom-0 rounded-full bg-[#E5F9FC] border border-[#1B6B78]/45"
+                                    className="absolute top-0 bottom-0 rounded-full bg-[#E4EBE0] border border-[#445642]/45"
                                     style={{
                                         left: `${barGeometry.zoneLeftPct}%`,
                                         width: `${barGeometry.zoneWidthPct}%`,
@@ -180,14 +180,14 @@ export function BiomarkerCard({
                                 />
                                 <div
                                     className={cn(
-                                        'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full border-2 border-[#FBF5EE] shadow-sm',
-                                        evaluation.tone === 'warning' ? 'bg-[#A82117]' : 'bg-[#1B6B78]'
+                                        'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full border-2 border-[#FCF9F2] shadow-sm',
+                                        evaluation.tone === 'warning' ? 'bg-[#7D2A1B]' : 'bg-[#445642]'
                                     )}
                                     style={{ left: `${barGeometry.dotPct}%` }}
                                     title={`${safeLatestVal} ${unitLabel}`}
                                 />
                             </div>
-                            <div className="flex justify-between text-[10px] font-mono text-[#8B313C]">
+                            <div className="flex justify-between text-[10px] font-mono text-[#4A5D4D]">
                                 <span>Min {barGeometry.minLabel}</span>
                                 <span>
                                     Prev:{' '}
@@ -197,23 +197,23 @@ export function BiomarkerCard({
                             </div>
                         </div>
                     ) : (
-                        <div className="flex items-center justify-between text-[11px] text-[#8B313C]">
+                        <div className="flex items-center justify-between text-[11px] text-[#4A5D4D]">
                             <span>Custom marker bounds</span>
-                            <span className="font-mono text-[#7B1928]">
+                            <span className="font-mono text-[#2D4B3A]">
                                 Prev: {history[1] ? `${history[1].value} ${history[1].unit}` : 'None'}
                             </span>
                         </div>
                     )}
                 </div>
 
-                <p className="text-xs text-[#8B313C] leading-normal">{rangeInfo.desc}</p>
+                <p className="text-xs text-[#4A5D4D] leading-normal">{rangeInfo.desc}</p>
             </div>
 
             {/* Chart & Time Scale */}
-            <div className="space-y-3 mt-4 pt-3 border-t border-[#7B1928]/12">
-                <div className="flex justify-between items-center text-xs text-[#8B313C]">
+            <div className="space-y-3 mt-4 pt-3 border-t border-[#2D4B3A]/12">
+                <div className="flex justify-between items-center text-xs text-[#4A5D4D]">
                     <span className="font-medium">History ({history.length})</span>
-                    <div className="flex items-center gap-0.5 bg-[#F8ECE1] border border-[#7B1928]/16 p-0.5 rounded-lg">
+                    <div className="flex items-center gap-0.5 bg-[#F6F1E5] border border-[#2D4B3A]/16 p-0.5 rounded-lg">
                         {(['W', 'M', 'Q', 'Y', 'ALL'] as const).map((scale) => (
                             <button
                                 key={scale}
@@ -222,8 +222,8 @@ export function BiomarkerCard({
                                 className={cn(
                                     'min-w-[28px] min-h-[28px] px-2 py-1 inline-flex items-center justify-center rounded text-[11px] font-semibold cursor-pointer transition-colors',
                                     timeRange === scale
-                                        ? 'bg-[#7B1928] text-[#F8ECE1]'
-                                        : 'text-[#8B313C] hover:text-[#7B1928]'
+                                        ? 'bg-[#2D4B3A] text-[#F6F1E5]'
+                                        : 'text-[#4A5D4D] hover:text-[#2D4B3A]'
                                 )}
                             >
                                 {scale}

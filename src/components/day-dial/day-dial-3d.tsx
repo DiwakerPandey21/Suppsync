@@ -62,10 +62,10 @@ void main() {
 
   vec3 warmAmbient = vColor * (0.48 + vHighlight * 0.12);
   vec3 keyLight = vColor * diff1 * 0.58;
-  vec3 fillLight = vec3(0.97, 0.92, 0.88) * diff2 * 0.16;
-  vec3 glacierRim = vec3(0.898, 0.976, 0.988) * (spec * 0.34 + rim * (0.14 + vHighlight * 0.12));
+  vec3 fillLight = vec3(0.965, 0.945, 0.898) * diff2 * 0.18;
+  vec3 sageRim = vec3(0.894, 0.922, 0.878) * (spec * 0.30 + rim * (0.14 + vHighlight * 0.12));
 
-  vec3 finalColor = clamp(warmAmbient + keyLight + fillLight + glacierRim, 0.0, 1.0);
+  vec3 finalColor = clamp(warmAmbient + keyLight + fillLight + sageRim, 0.0, 1.0);
   gl_FragColor = vec4(finalColor, 1.0);
 }
 `
@@ -85,8 +85,8 @@ const SLOT_CLOCKWISE_ARCS: Record<DayDialSlot, { startDeg: number; endDeg: numbe
   Night: { startDeg: 174, endDeg: 96 },
 }
 
-const UNTAKEN_RGB = hexToRgbTuple('#E7BCAD')
-const EMPTY_RGB = hexToRgbTuple('#F3DDD4')
+const UNTAKEN_RGB = hexToRgbTuple('#D5DFCE')
+const EMPTY_RGB = hexToRgbTuple('#EFE2D6')
 
 function buildTorusGeometry(
   normalized: readonly NormalizedDayDialSlot[],
@@ -611,26 +611,26 @@ export function DayDial3D(props: DayDialProps) {
       data-dial-mode="webgl-3d"
       aria-label="24-hour supplement day dial"
       className={cn(
-        'bg-[#FBF5EE] text-[#7B1928] border border-[#7B1928]/15 rounded-[var(--radius-card)] shadow-[var(--shadow-card)]',
+        'bg-[#FCF9F2] text-[#2D4B3A] border border-[#2D4B3A]/15 rounded-[var(--radius-card)] shadow-[var(--shadow-card)]',
         compact ? 'p-4 sm:p-5' : 'p-5 sm:p-6',
         className
       )}
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[#F3DDD4] border border-[#7B1928]/15 text-[#7B1928]">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-[#EFE2D6] border border-[#2D4B3A]/15 text-[#2D4B3A]">
             <Sparkles className="size-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-bold tracking-tight text-[#7B1928]">
+            <h2 className="text-sm sm:text-base font-bold tracking-tight text-[#2D4B3A]">
               24-Hour Day Dial
             </h2>
-            <p className="text-[11px] font-medium text-[#8B313C]">
+            <p className="text-[11px] font-medium text-[#4A5D4D]">
               Interactive 3D supplement rhythm
             </p>
           </div>
         </div>
-        <span className="inline-flex shrink-0 items-center rounded-full bg-[#E5F9FC] border border-[#1B6B78]/25 px-2.5 py-1 text-[11px] font-bold text-[#1B6B78] tabular-nums">
+        <span className="inline-flex shrink-0 items-center rounded-full bg-[#E4EBE0] border border-[#445642]/25 px-2.5 py-1 text-[11px] font-bold text-[#445642] tabular-nums">
           {takenDoses}/{totalDoses} logged
         </span>
       </div>
@@ -647,7 +647,7 @@ export function DayDial3D(props: DayDialProps) {
           {/* Soft warm backdrop behind central readout */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-[22%] rounded-full bg-[#F8ECE1] border border-[#7B1928]/10 shadow-inner"
+            className="pointer-events-none absolute inset-[22%] rounded-full bg-[#F6F1E5] border border-[#2D4B3A]/10 shadow-inner"
           />
 
           <canvas
@@ -670,18 +670,18 @@ export function DayDial3D(props: DayDialProps) {
                     : 'top-0 left-0'
             const textClass =
               slotName === 'Morning'
-                ? 'text-[#7B1928]'
+                ? 'text-[#2D4B3A]'
                 : slotName === 'Afternoon'
-                  ? 'text-[#1B6B78]'
+                  ? 'text-[#445642]'
                   : slotName === 'Evening'
-                    ? 'text-[#A82117]'
-                    : 'text-[#54101B]'
+                    ? 'text-[#7D2A1B]'
+                    : 'text-[#20372A]'
             return (
               <span
                 key={slotName}
                 aria-hidden="true"
                 className={cn(
-                  'pointer-events-none absolute z-20 inline-flex items-center gap-1 rounded-full border border-[#7B1928]/16 bg-[#FBF5EE]/95 px-2 py-0.5 text-[10px] font-bold shadow-xs',
+                  'pointer-events-none absolute z-20 inline-flex items-center gap-1 rounded-full border border-[#2D4B3A]/16 bg-[#FCF9F2]/95 px-2 py-0.5 text-[10px] font-bold shadow-xs',
                   posClass,
                   textClass
                 )}
@@ -692,7 +692,7 @@ export function DayDial3D(props: DayDialProps) {
                 />
                 <span>{slotName}</span>
                 {slotObj && slotObj.total > 0 ? (
-                  <span className="tabular-nums text-[#8B313C]">
+                  <span className="tabular-nums text-[#4A5D4D]">
                     {slotObj.taken}/{slotObj.total}
                   </span>
                 ) : null}

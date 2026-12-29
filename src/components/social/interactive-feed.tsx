@@ -150,25 +150,25 @@ export function InteractiveFeedItem({
     const getActivityTheme = () => {
         if (activity.type === 'badge_unlock') {
             return {
-                border: 'border-[#9E5847]/30',
-                line: 'bg-[#E6623D]',
+                border: 'border-[#825130]/30',
+                line: 'bg-[#C79672]',
                 icon: Trophy,
-                iconColor: 'text-[#A82117]',
+                iconColor: 'text-[#7D2A1B]',
             }
         }
         if (activity.type === 'streak_milestone') {
             return {
-                border: 'border-[#CF2D20]/25',
-                line: 'bg-[#CF2D20]',
+                border: 'border-[#9A3422]/25',
+                line: 'bg-[#9A3422]',
                 icon: Flame,
-                iconColor: 'text-[#A82117]',
+                iconColor: 'text-[#7D2A1B]',
             }
         }
         return {
-            border: 'border-[#7B1928]/18',
-            line: 'bg-[#7B1928]',
+            border: 'border-[#2D4B3A]/18',
+            line: 'bg-[#2D4B3A]',
             icon: Zap,
-            iconColor: 'text-[#1B6B78]',
+            iconColor: 'text-[#445642]',
         }
     }
 
@@ -216,37 +216,37 @@ export function InteractiveFeedItem({
     return (
         <div
             className={cn(
-                'p-5 rounded-2xl border bg-[#FBF5EE] transition-colors relative overflow-hidden shadow-[0_4px_16px_rgba(123,25,40,0.05)]',
+                'p-5 rounded-2xl border bg-[#FCF9F2] transition-colors relative overflow-hidden shadow-[0_4px_16px_rgba(45, 75, 58,0.05)]',
                 theme.border
             )}
         >
             <div className={cn('absolute left-0 top-0 bottom-0 w-1', theme.line)} />
 
             <div className="flex items-start space-x-3.5 pl-2 mb-3">
-                <div className="w-10 h-10 rounded-full bg-[#7B1928] border border-[#7B1928]/20 flex items-center justify-center text-sm font-bold text-[#F8ECE1] shrink-0">
+                <div className="w-10 h-10 rounded-full bg-[#2D4B3A] border border-[#2D4B3A]/20 flex items-center justify-center text-sm font-bold text-[#F6F1E5] shrink-0">
                     {safeDisplayName.charAt(0).toUpperCase() || '?'}
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center space-x-2">
-                        <span className="text-xs font-bold text-[#7B1928]">{safeDisplayName}</span>
-                        <div className={cn('p-1 rounded-lg bg-[#F8ECE1] border border-[#7B1928]/15', theme.iconColor)}>
+                        <span className="text-xs font-bold text-[#2D4B3A]">{safeDisplayName}</span>
+                        <div className={cn('p-1 rounded-lg bg-[#F6F1E5] border border-[#2D4B3A]/15', theme.iconColor)}>
                             <IconComponent className="w-3.5 h-3.5" />
                         </div>
                     </div>
-                    <p className="text-xs text-[#7B1928] mt-1 leading-relaxed">{getActivityText()}</p>
-                    <p className="text-[11px] text-[#8B313C] mt-1">{timeAgo(activity.created_at)}</p>
+                    <p className="text-xs text-[#2D4B3A] mt-1 leading-relaxed">{getActivityText()}</p>
+                    <p className="text-[11px] text-[#4A5D4D] mt-1">{timeAgo(activity.created_at)}</p>
                 </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 pl-2 border-t border-[#7B1928]/12">
+            <div className="flex items-center justify-between pt-3 pl-2 border-t border-[#2D4B3A]/12">
                 <div className="flex items-center space-x-1.5">
                     <button
                         onClick={() => toggleReaction('fire')}
                         className={cn(
                             'flex items-center space-x-1 px-2.5 py-1 rounded-xl text-xs transition-colors cursor-pointer',
                             myReactions.fire
-                                ? 'bg-[#CF2D20] text-white border border-[#CF2D20]'
-                                : 'bg-[#F8ECE1] border border-[#7B1928]/15 text-[#7B1928] hover:bg-[#E5F9FC]'
+                                ? 'bg-[#9A3422] text-white border border-[#9A3422]'
+                                : 'bg-[#F6F1E5] border border-[#2D4B3A]/15 text-[#2D4B3A] hover:bg-[#E4EBE0]'
                         )}
                         aria-label="Streak reaction"
                     >
@@ -260,8 +260,8 @@ export function InteractiveFeedItem({
                         className={cn(
                             'flex items-center space-x-1 px-2.5 py-1 rounded-xl text-xs transition-colors cursor-pointer',
                             myReactions.muscle
-                                ? 'bg-[#E7BCAD] border border-[#7B1928]/30 text-[#3D0B13]'
-                                : 'bg-[#F8ECE1] border border-[#7B1928]/15 text-[#7B1928] hover:bg-[#E5F9FC]'
+                                ? 'bg-[#D5DFCE] border border-[#2D4B3A]/30 text-[#1A2E23]'
+                                : 'bg-[#F6F1E5] border border-[#2D4B3A]/15 text-[#2D4B3A] hover:bg-[#E4EBE0]'
                         )}
                         aria-label="Strength reaction"
                     >
@@ -275,8 +275,8 @@ export function InteractiveFeedItem({
                         className={cn(
                             'flex items-center space-x-1 px-2.5 py-1 rounded-xl text-xs transition-colors cursor-pointer',
                             myReactions.hundred
-                                ? 'bg-[#E5F9FC] border border-[#1B6B78]/30 text-[#1B6B78]'
-                                : 'bg-[#F8ECE1] border border-[#7B1928]/15 text-[#7B1928] hover:bg-[#E5F9FC]'
+                                ? 'bg-[#E4EBE0] border border-[#445642]/30 text-[#445642]'
+                                : 'bg-[#F6F1E5] border border-[#2D4B3A]/15 text-[#2D4B3A] hover:bg-[#E4EBE0]'
                         )}
                         aria-label="100 percent reaction"
                     >
@@ -292,8 +292,8 @@ export function InteractiveFeedItem({
                     className={cn(
                         'flex items-center space-x-1.5 px-3 py-1 rounded-xl text-xs transition-colors cursor-pointer',
                         showComments
-                            ? 'bg-[#7B1928] text-[#F8ECE1] border border-[#7B1928]'
-                            : 'text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC]'
+                            ? 'bg-[#2D4B3A] text-[#F6F1E5] border border-[#2D4B3A]'
+                            : 'text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#E4EBE0]'
                     )}
                 >
                     <MessageCircle className="w-3.5 h-3.5" />
@@ -302,18 +302,18 @@ export function InteractiveFeedItem({
             </div>
 
             {showComments && (
-                <div className="mt-3 pl-2 border-t border-[#7B1928]/12 pt-3">
+                <div className="mt-3 pl-2 border-t border-[#2D4B3A]/12 pt-3">
                     <div className="space-y-2 mb-3 max-h-[160px] overflow-y-auto pr-1">
                         {comments.map((c) => (
-                            <div key={c.id} className="bg-[#F8ECE1] border border-[#7B1928]/12 rounded-xl p-2.5">
-                                <span className="text-[11px] font-semibold text-[#7B1928] block">
+                            <div key={c.id} className="bg-[#F6F1E5] border border-[#2D4B3A]/12 rounded-xl p-2.5">
+                                <span className="text-[11px] font-semibold text-[#2D4B3A] block">
                                     {c.display_name || 'Member'}
                                 </span>
-                                <p className="text-xs text-[#8B313C] mt-0.5 leading-relaxed">{c.comment_text}</p>
+                                <p className="text-xs text-[#4A5D4D] mt-0.5 leading-relaxed">{c.comment_text}</p>
                             </div>
                         ))}
                         {comments.length === 0 && (
-                            <p className="text-xs text-[#8B313C] py-1">No comments yet.</p>
+                            <p className="text-xs text-[#4A5D4D] py-1">No comments yet.</p>
                         )}
                     </div>
 
@@ -323,12 +323,12 @@ export function InteractiveFeedItem({
                             onChange={(e) => setNewComment(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && postComment()}
                             placeholder="Add a comment..."
-                            className="flex-1 bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
+                            className="flex-1 bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                         />
                         <button
                             onClick={postComment}
                             disabled={!newComment.trim() || isSubmitting}
-                            className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] p-2 rounded-xl disabled:opacity-50 cursor-pointer"
+                            className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] p-2 rounded-xl disabled:opacity-50 cursor-pointer"
                             aria-label="Send comment"
                         >
                             {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}

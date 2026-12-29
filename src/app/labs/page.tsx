@@ -544,14 +544,14 @@ export default function LabsPage() {
             <PageHeader
                 title={
                     <span className="inline-flex items-center gap-2.5">
-                        <FlaskConical className="w-6 h-6 text-[#1B6B78]" />
+                        <FlaskConical className="w-6 h-6 text-[#445642]" />
                         <span>Labs &amp; Genetics</span>
                     </span>
                 }
                 subtitle="Track bloodwork markers, reference ranges, and genetic variants."
                 actions={
                     <div className="flex items-center gap-3 flex-wrap">
-                        <div className="flex bg-[#FBF5EE] border border-[#7B1928]/16 p-1 rounded-xl text-xs font-semibold">
+                        <div className="flex bg-[#FCF9F2] border border-[#2D4B3A]/16 p-1 rounded-xl text-xs font-semibold">
                             {(['overview', 'biomarkers', 'genetics'] as const).map((tab) => (
                                 <button
                                     key={tab}
@@ -560,8 +560,8 @@ export default function LabsPage() {
                                     className={cn(
                                         'px-3.5 py-1.5 rounded-lg capitalize transition-colors cursor-pointer',
                                         activeTab === tab
-                                            ? 'bg-[#7B1928] text-[#F8ECE1]'
-                                            : 'text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC]/70'
+                                            ? 'bg-[#2D4B3A] text-[#F6F1E5]'
+                                            : 'text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#E4EBE0]/70'
                                     )}
                                 >
                                     {tab}
@@ -578,9 +578,9 @@ export default function LabsPage() {
             {/* Informational-Only Medical Disclaimer Banner */}
             <div
                 role="note"
-                className="p-4 rounded-2xl bg-[#E5F9FC] border border-[#1B6B78]/25 flex items-start gap-3 text-xs text-[#7B1928]"
+                className="p-4 rounded-2xl bg-[#E4EBE0] border border-[#445642]/25 flex items-start gap-3 text-xs text-[#2D4B3A]"
             >
-                <ShieldAlert className="w-4 h-4 text-[#1B6B78] shrink-0 mt-0.5" />
+                <ShieldAlert className="w-4 h-4 text-[#445642] shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
                     <strong className="font-bold">Informational tracking only:</strong> Reference ranges,
                     trend indicators, and AI-extracted lab values are for personal recordkeeping and are not
@@ -590,13 +590,13 @@ export default function LabsPage() {
             </div>
 
             {actionError && (
-                <div className="p-3.5 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-medium text-[#A82117] flex items-center justify-between">
+                <div className="p-3.5 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-xs font-medium text-[#7D2A1B] flex items-center justify-between">
                     <span>{actionError}</span>
                     <button
                         type="button"
                         onClick={() => setActionError(null)}
                         aria-label="Dismiss error"
-                        className="text-[#7B1928] hover:text-[#3D0B13] cursor-pointer"
+                        className="text-[#2D4B3A] hover:text-[#1A2E23] cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -605,7 +605,7 @@ export default function LabsPage() {
 
             {isLoading ? (
                 <div className="w-full h-48 flex items-center justify-center">
-                    <Loader2 className="w-7 h-7 text-[#7B1928] animate-spin" />
+                    <Loader2 className="w-7 h-7 text-[#2D4B3A] animate-spin" />
                 </div>
             ) : (
                 <>
@@ -650,7 +650,7 @@ export default function LabsPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => setActiveTab('biomarkers')}
-                                                className="text-xs font-semibold text-[#1B6B78] hover:text-[#7B1928] transition-colors cursor-pointer"
+                                                className="text-xs font-semibold text-[#445642] hover:text-[#2D4B3A] transition-colors cursor-pointer"
                                             >
                                                 View all charts
                                             </button>
@@ -658,7 +658,7 @@ export default function LabsPage() {
                                     >
                                         {latestByMarker.length === 0 ? (
                                             <EmptyState
-                                                icon={<Droplet className="w-5 h-5 text-[#1B6B78]" />}
+                                                icon={<Droplet className="w-5 h-5 text-[#445642]" />}
                                                 title="No Lab Results Logged Yet"
                                                 description="Log bloodwork readings manually or upload a photo of your lab report to start tracking biomarkers over time."
                                                 action={
@@ -666,7 +666,7 @@ export default function LabsPage() {
                                                         type="button"
                                                         size="sm"
                                                         onClick={openLogBiomarkerModal}
-                                                        className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1]"
+                                                        className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5]"
                                                     >
                                                         Log Result
                                                     </Button>
@@ -679,31 +679,31 @@ export default function LabsPage() {
                                                     return (
                                                         <div
                                                             key={name}
-                                                            className="p-4 rounded-xl bg-[#F8ECE1] border border-[#7B1928]/12 flex items-center justify-between gap-4"
+                                                            className="p-4 rounded-xl bg-[#F6F1E5] border border-[#2D4B3A]/12 flex items-center justify-between gap-4"
                                                         >
                                                             <div className="space-y-1 min-w-0">
                                                                 <div className="flex items-center space-x-2">
                                                                     {evaluation.tone === 'positive' ? (
-                                                                        <CheckCircle2 className="w-4 h-4 text-[#1B6B78] shrink-0" />
+                                                                        <CheckCircle2 className="w-4 h-4 text-[#445642] shrink-0" />
                                                                     ) : evaluation.tone === 'warning' ? (
-                                                                        <AlertTriangle className="w-4 h-4 text-[#A82117] shrink-0" />
+                                                                        <AlertTriangle className="w-4 h-4 text-[#7D2A1B] shrink-0" />
                                                                     ) : (
-                                                                        <Activity className="w-4 h-4 text-[#8B313C] shrink-0" />
+                                                                        <Activity className="w-4 h-4 text-[#4A5D4D] shrink-0" />
                                                                     )}
-                                                                    <span className="text-sm font-semibold text-[#7B1928] truncate">
+                                                                    <span className="text-sm font-semibold text-[#2D4B3A] truncate">
                                                                         {name}
                                                                     </span>
                                                                 </div>
-                                                                <p className="text-xs text-[#8B313C]">
+                                                                <p className="text-xs text-[#4A5D4D]">
                                                                     Reference: {ref.range} {ref.unit} &bull; Logged{' '}
                                                                     {formatSafeDate(latest.record_date)}
                                                                 </p>
                                                             </div>
 
                                                             <div className="text-right shrink-0">
-                                                                <span className="text-base font-bold text-[#7B1928] block">
+                                                                <span className="text-base font-bold text-[#2D4B3A] block">
                                                                     {latest.value}{' '}
-                                                                    <span className="text-xs font-medium text-[#8B313C]">
+                                                                    <span className="text-xs font-medium text-[#4A5D4D]">
                                                                         {latest.unit || ''}
                                                                     </span>
                                                                 </span>
@@ -711,10 +711,10 @@ export default function LabsPage() {
                                                                     className={cn(
                                                                         'text-[11px] font-semibold px-2.5 py-0.5 rounded-full inline-block mt-1',
                                                                         evaluation.tone === 'positive'
-                                                                            ? 'bg-[#E5F9FC] text-[#1B6B78] border border-[#1B6B78]/25'
+                                                                            ? 'bg-[#E4EBE0] text-[#445642] border border-[#445642]/25'
                                                                             : evaluation.tone === 'warning'
-                                                                            ? 'bg-[#E7BCAD]/65 text-[#3D0B13] border border-[#7B1928]/25'
-                                                                            : 'bg-[#F3DDD4] text-[#7B1928] border border-[#7B1928]/15'
+                                                                            ? 'bg-[#D5DFCE]/65 text-[#1A2E23] border border-[#2D4B3A]/25'
+                                                                            : 'bg-[#EFE2D6] text-[#2D4B3A] border border-[#2D4B3A]/15'
                                                                     )}
                                                                 >
                                                                     {evaluation.label}
@@ -741,10 +741,10 @@ export default function LabsPage() {
                                                 onDragLeave={handleDrag}
                                                 onDrop={handleDrop}
                                                 className={cn(
-                                                    'relative border border-dashed rounded-2xl p-6 text-center transition-colors flex flex-col items-center justify-center min-h-[160px] bg-[#F8ECE1]/70',
+                                                    'relative border border-dashed rounded-2xl p-6 text-center transition-colors flex flex-col items-center justify-center min-h-[160px] bg-[#F6F1E5]/70',
                                                     dragActive
-                                                        ? 'border-[#1B6B78] bg-[#E5F9FC]/70'
-                                                        : 'border-[#7B1928]/30 hover:border-[#7B1928]/55'
+                                                        ? 'border-[#445642] bg-[#E4EBE0]/70'
+                                                        : 'border-[#2D4B3A]/30 hover:border-[#2D4B3A]/55'
                                                 )}
                                             >
                                                 <input
@@ -757,19 +757,19 @@ export default function LabsPage() {
 
                                                 {uploadingFile ? (
                                                     <div className="space-y-2">
-                                                        <Loader2 className="w-7 h-7 text-[#7B1928] animate-spin mx-auto" />
-                                                        <p className="text-xs font-medium text-[#7B1928]">
+                                                        <Loader2 className="w-7 h-7 text-[#2D4B3A] animate-spin mx-auto" />
+                                                        <p className="text-xs font-medium text-[#2D4B3A]">
                                                             Reading lab image...
                                                         </p>
                                                     </div>
                                                 ) : (
                                                     <label htmlFor="file-upload" className="cursor-pointer space-y-2">
-                                                        <UploadCloud className="w-8 h-8 text-[#7B1928] mx-auto" />
+                                                        <UploadCloud className="w-8 h-8 text-[#2D4B3A] mx-auto" />
                                                         <div>
-                                                            <span className="text-xs font-semibold text-[#7B1928] block">
+                                                            <span className="text-xs font-semibold text-[#2D4B3A] block">
                                                                 Drop PNG, JPEG, or WebP image
                                                             </span>
-                                                            <span className="text-[11px] text-[#8B313C] block mt-1">
+                                                            <span className="text-[11px] text-[#4A5D4D] block mt-1">
                                                                 or click to browse files (max 5 MB)
                                                             </span>
                                                         </div>
@@ -778,7 +778,7 @@ export default function LabsPage() {
                                             </div>
 
                                             {uploadError && (
-                                                <div className="p-3 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-medium text-[#A82117]">
+                                                <div className="p-3 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-xs font-medium text-[#7D2A1B]">
                                                     {uploadError}
                                                 </div>
                                             )}
@@ -793,11 +793,11 @@ export default function LabsPage() {
                         <SectionCard
                             title="Biomarker History"
                             subtitle="Track specific panel metrics, reference bounds, and trends over time."
-                            icon={<Activity className="w-4 h-4 text-[#1B6B78]" />}
+                            icon={<Activity className="w-4 h-4 text-[#445642]" />}
                         >
                             {Object.keys(groupedBiomarkers).length === 0 ? (
                                 <EmptyState
-                                    icon={<Droplet className="w-5 h-5 text-[#1B6B78]" />}
+                                    icon={<Droplet className="w-5 h-5 text-[#445642]" />}
                                     title="No Lab Records Yet"
                                     description="Log blood panel biomarkers (such as Vitamin D, Ferritin, or Lipids) to monitor trends over time."
                                     action={
@@ -805,7 +805,7 @@ export default function LabsPage() {
                                             type="button"
                                             size="sm"
                                             onClick={openLogBiomarkerModal}
-                                            className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1]"
+                                            className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5]"
                                         >
                                             Log Result
                                         </Button>
@@ -845,12 +845,12 @@ export default function LabsPage() {
                         <SectionCard
                             title="Genetics"
                             subtitle="Keep track of genetic markers relevant to nutrition and supplementation."
-                            icon={<Dna className="w-4 h-4 text-[#1B6B78]" />}
+                            icon={<Dna className="w-4 h-4 text-[#445642]" />}
                             action={userId ? <GenotypeLogger userId={userId} onUpdate={fetchData} /> : undefined}
                         >
                             {genotypes.length === 0 ? (
                                 <EmptyState
-                                    icon={<Dna className="w-5 h-5 text-[#1B6B78]" />}
+                                    icon={<Dna className="w-5 h-5 text-[#445642]" />}
                                     title="No DNA Markers Logged"
                                     description="Record variants such as MTHFR, COMT, or APOE4 alongside your bloodwork for context when reviewing your supplement stack."
                                     action={userId ? <GenotypeLogger userId={userId} onUpdate={fetchData} /> : undefined}
@@ -860,12 +860,12 @@ export default function LabsPage() {
                                     {genotypes.map((g) => (
                                         <div
                                             key={g.id}
-                                            className="bg-[#F8ECE1] border border-[#7B1928]/14 rounded-2xl p-5 relative group hover:border-[#7B1928]/30 transition-colors flex flex-col justify-between"
+                                            className="bg-[#F6F1E5] border border-[#2D4B3A]/14 rounded-2xl p-5 relative group hover:border-[#2D4B3A]/30 transition-colors flex flex-col justify-between"
                                         >
                                             <button
                                                 type="button"
                                                 onClick={() => deleteGenotype(g.id)}
-                                                className="absolute top-3 right-3 p-1.5 bg-[#CF2D20]/10 hover:bg-[#CF2D20]/20 text-[#A82117] rounded-lg opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+                                                className="absolute top-3 right-3 p-1.5 bg-[#9A3422]/10 hover:bg-[#9A3422]/20 text-[#7D2A1B] rounded-lg opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
                                                 aria-label={`Delete ${g.marker_name}`}
                                             >
                                                 <Trash2 className="w-3.5 h-3.5" />
@@ -873,18 +873,18 @@ export default function LabsPage() {
 
                                             <div className="space-y-3 pr-7">
                                                 <div className="flex items-center space-x-2">
-                                                    <Dna className="w-4 h-4 text-[#1B6B78] shrink-0" />
-                                                    <h3 className="font-bold text-[#7B1928] text-sm">{g.marker_name}</h3>
+                                                    <Dna className="w-4 h-4 text-[#445642] shrink-0" />
+                                                    <h3 className="font-bold text-[#2D4B3A] text-sm">{g.marker_name}</h3>
                                                 </div>
 
-                                                <div className="inline-block px-2.5 py-1 rounded-full bg-[#E5F9FC] border border-[#1B6B78]/25 text-xs font-semibold text-[#1B6B78]">
+                                                <div className="inline-block px-2.5 py-1 rounded-full bg-[#E4EBE0] border border-[#445642]/25 text-xs font-semibold text-[#445642]">
                                                     {g.status}
                                                 </div>
 
-                                                {g.notes && <p className="text-xs text-[#8B313C]">{g.notes}</p>}
+                                                {g.notes && <p className="text-xs text-[#4A5D4D]">{g.notes}</p>}
                                             </div>
 
-                                            <div className="mt-5 border-t border-[#7B1928]/12 pt-3 text-xs text-[#8B313C]">
+                                            <div className="mt-5 border-t border-[#2D4B3A]/12 pt-3 text-xs text-[#4A5D4D]">
                                                 {g.marker_name.includes('MTHFR') &&
                                                     'Note: Consider active methylfolate forms instead of synthetic folic acid.'}
                                                 {g.marker_name.includes('COMT') &&
@@ -907,38 +907,38 @@ export default function LabsPage() {
 
             {/* Extracted Biomarker Preview Dialog (Preserved Review Step with Validation) */}
             {showUploadPreview && uploadedData && (
-                <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center p-4 bg-[#3D0B13]/45 backdrop-blur-xs">
+                <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center p-4 bg-[#1A2E23]/45 backdrop-blur-xs">
                     <div
                         role="dialog"
                         aria-modal="true"
                         aria-label="Review extracted lab markers"
-                        className="w-full max-w-lg bg-[#FBF5EE] border border-[#7B1928]/20 rounded-2xl p-6 shadow-2xl shadow-[#3D0B13]/20 text-[#7B1928]"
+                        className="w-full max-w-lg bg-[#FCF9F2] border border-[#2D4B3A]/20 rounded-2xl p-6 shadow-2xl shadow-[#1A2E23]/20 text-[#2D4B3A]"
                     >
-                        <div className="flex justify-between items-center border-b border-[#7B1928]/14 pb-3 mb-4">
+                        <div className="flex justify-between items-center border-b border-[#2D4B3A]/14 pb-3 mb-4">
                             <div className="flex items-center space-x-2">
-                                <FileText className="w-5 h-5 text-[#1B6B78]" />
-                                <h3 className="font-bold text-[#7B1928] text-sm">Review Extracted Lab Markers</h3>
+                                <FileText className="w-5 h-5 text-[#445642]" />
+                                <h3 className="font-bold text-[#2D4B3A] text-sm">Review Extracted Lab Markers</h3>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setShowUploadPreview(false)}
-                                className="p-1 text-[#8B313C] hover:text-[#7B1928] transition-colors cursor-pointer"
+                                className="p-1 text-[#4A5D4D] hover:text-[#2D4B3A] transition-colors cursor-pointer"
                                 aria-label="Close preview"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
-                        <p className="text-xs text-[#8B313C] mb-3">
+                        <p className="text-xs text-[#4A5D4D] mb-3">
                             Verify and edit the values extracted from{' '}
-                            <strong className="text-[#7B1928]">{uploadedData.fileName}</strong> before importing:
+                            <strong className="text-[#2D4B3A]">{uploadedData.fileName}</strong> before importing:
                         </p>
 
                         <div className="space-y-2.5 mb-4 max-h-64 overflow-y-auto pr-1">
                             {uploadedData.biomarkers.map((b, idx) => (
                                 <div
                                     key={idx}
-                                    className="p-3 bg-[#F8ECE1] border border-[#7B1928]/14 rounded-xl space-y-2 text-xs"
+                                    className="p-3 bg-[#F6F1E5] border border-[#2D4B3A]/14 rounded-xl space-y-2 text-xs"
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <input
@@ -948,13 +948,13 @@ export default function LabsPage() {
                                             onChange={(e) =>
                                                 updatePreviewMarker(idx, { name: e.target.value })
                                             }
-                                            className="flex-1 bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1 text-xs font-semibold text-[#7B1928] focus:outline-none focus:border-[#CF2D20]"
+                                            className="flex-1 bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1 text-xs font-semibold text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
                                         />
                                         <button
                                             type="button"
                                             onClick={() => removePreviewMarker(idx)}
                                             aria-label={`Remove ${b.name}`}
-                                            className="p-1 text-[#8B313C] hover:text-[#A82117] cursor-pointer"
+                                            className="p-1 text-[#4A5D4D] hover:text-[#7D2A1B] cursor-pointer"
                                         >
                                             <Trash2 className="w-3.5 h-3.5" />
                                         </button>
@@ -971,7 +971,7 @@ export default function LabsPage() {
                                                     value: parseFloat(e.target.value),
                                                 })
                                             }
-                                            className="bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-[#1B6B78] focus:outline-none focus:border-[#CF2D20]"
+                                            className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-[#445642] focus:outline-none focus:border-[#9A3422]"
                                         />
                                         <input
                                             type="text"
@@ -980,7 +980,7 @@ export default function LabsPage() {
                                             onChange={(e) =>
                                                 updatePreviewMarker(idx, { unit: e.target.value })
                                             }
-                                            className="bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1 text-xs text-[#7B1928] focus:outline-none focus:border-[#CF2D20]"
+                                            className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1 text-xs text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
                                         />
                                         <input
                                             type="date"
@@ -989,7 +989,7 @@ export default function LabsPage() {
                                             onChange={(e) =>
                                                 updatePreviewMarker(idx, { date: e.target.value })
                                             }
-                                            className="bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2 py-1 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none focus:border-[#CF2D20]"
+                                            className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2 py-1 text-xs text-[#2D4B3A] [color-scheme:light] focus:outline-none focus:border-[#9A3422]"
                                         />
                                     </div>
                                 </div>
@@ -997,7 +997,7 @@ export default function LabsPage() {
                         </div>
 
                         {previewError && (
-                            <div className="mb-4 p-2.5 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-semibold text-[#A82117]">
+                            <div className="mb-4 p-2.5 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-xs font-semibold text-[#7D2A1B]">
                                 {previewError}
                             </div>
                         )}
@@ -1006,7 +1006,7 @@ export default function LabsPage() {
                             <button
                                 type="button"
                                 onClick={() => setShowUploadPreview(false)}
-                                className="flex-1 bg-[#F3DDD4] hover:bg-[#E7BCAD] text-[#7B1928] h-10 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                                className="flex-1 bg-[#EFE2D6] hover:bg-[#D5DFCE] text-[#2D4B3A] h-10 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                             >
                                 Cancel
                             </button>
@@ -1014,7 +1014,7 @@ export default function LabsPage() {
                                 type="button"
                                 onClick={saveExtractedBiomarkers}
                                 disabled={isImportingPreview}
-                                className="flex-1 bg-[#7B1928] hover:bg-[#54101B] disabled:opacity-50 text-[#F8ECE1] h-10 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                                className="flex-1 bg-[#2D4B3A] hover:bg-[#20372A] disabled:opacity-50 text-[#F6F1E5] h-10 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                             >
                                 {isImportingPreview ? 'Importing...' : 'Import Markers'}
                             </button>

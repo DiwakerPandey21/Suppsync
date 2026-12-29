@@ -207,10 +207,10 @@ export function SquadsTab() {
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-[#7B1928]/12">
+            <div className="flex items-center justify-between pb-2 border-b border-[#2D4B3A]/12">
                 <div className="flex items-center space-x-2">
-                    <Users className="w-4 h-4 text-[#1B6B78]" />
-                    <h3 className="text-sm font-semibold text-[#7B1928]">
+                    <Users className="w-4 h-4 text-[#445642]" />
+                    <h3 className="text-sm font-semibold text-[#2D4B3A]">
                         Squads ({squads.length})
                     </h3>
                 </div>
@@ -222,7 +222,7 @@ export function SquadsTab() {
                                 setView('create')
                                 setErrorMsg('')
                             }}
-                            className="flex items-center space-x-1 text-xs font-semibold text-[#1B6B78] hover:text-[#7B1928] cursor-pointer"
+                            className="flex items-center space-x-1 text-xs font-semibold text-[#445642] hover:text-[#2D4B3A] cursor-pointer"
                         >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Create</span>
@@ -233,7 +233,7 @@ export function SquadsTab() {
                                 setView('join')
                                 setErrorMsg('')
                             }}
-                            className="flex items-center space-x-1 text-xs font-semibold text-[#7B1928] hover:text-[#54101B] cursor-pointer"
+                            className="flex items-center space-x-1 text-xs font-semibold text-[#2D4B3A] hover:text-[#20372A] cursor-pointer"
                         >
                             <KeyRound className="w-3.5 h-3.5" />
                             <span>Join</span>
@@ -248,73 +248,73 @@ export function SquadsTab() {
                         <button
                             type="button"
                             onClick={() => setView('list')}
-                            className="text-xs font-medium text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
+                            className="text-xs font-medium text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
                         >
                             &larr; Back to list
                         </button>
                     </div>
 
-                    <div className="bg-[#E5F9FC] border border-[#1B6B78]/25 rounded-2xl p-4">
+                    <div className="bg-[#E4EBE0] border border-[#445642]/25 rounded-2xl p-4">
                         <div className="flex justify-between items-start gap-2">
                             <div className="min-w-0">
-                                <h4 className="text-sm font-bold text-[#7B1928]">{activeSquad.name}</h4>
+                                <h4 className="text-sm font-bold text-[#2D4B3A]">{activeSquad.name}</h4>
                                 {activeSquad.description && (
-                                    <p className="text-xs text-[#8B313C] mt-1">{activeSquad.description}</p>
+                                    <p className="text-xs text-[#4A5D4D] mt-1">{activeSquad.description}</p>
                                 )}
                             </div>
                             <button
                                 type="button"
                                 onClick={() => copyInviteCode(activeSquad.invite_code || '')}
-                                className="bg-[#FBF5EE] border border-[#7B1928]/20 p-2 rounded-xl text-center flex flex-col items-center justify-center min-w-[70px] cursor-pointer shrink-0"
+                                className="bg-[#FCF9F2] border border-[#2D4B3A]/20 p-2 rounded-xl text-center flex flex-col items-center justify-center min-w-[70px] cursor-pointer shrink-0"
                             >
-                                <span className="text-[10px] text-[#8B313C]">Invite</span>
-                                <span className="text-xs font-bold text-[#1B6B78] tracking-wider font-mono my-0.5">
+                                <span className="text-[10px] text-[#4A5D4D]">Invite</span>
+                                <span className="text-xs font-bold text-[#445642] tracking-wider font-mono my-0.5">
                                     {activeSquad.invite_code || '—'}
                                 </span>
                                 {copied ? (
-                                    <ClipboardCheck className="w-3.5 h-3.5 text-[#1B6B78]" />
+                                    <ClipboardCheck className="w-3.5 h-3.5 text-[#445642]" />
                                 ) : (
-                                    <ClipboardCopy className="w-3.5 h-3.5 text-[#8B313C]" />
+                                    <ClipboardCopy className="w-3.5 h-3.5 text-[#4A5D4D]" />
                                 )}
                             </button>
                         </div>
                     </div>
 
                     <div>
-                        <h5 className="text-xs font-semibold text-[#7B1928] mb-3 flex items-center">
-                            <Trophy className="w-3.5 h-3.5 text-[#A82117] mr-1.5" /> Standings
+                        <h5 className="text-xs font-semibold text-[#2D4B3A] mb-3 flex items-center">
+                            <Trophy className="w-3.5 h-3.5 text-[#7D2A1B] mr-1.5" /> Standings
                         </h5>
                         {isLoading ? (
                             <div className="flex justify-center py-6">
-                                <Loader2 className="w-5 h-5 animate-spin text-[#7B1928]" />
+                                <Loader2 className="w-5 h-5 animate-spin text-[#2D4B3A]" />
                             </div>
                         ) : (
                             <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
                                 {leaderboard.map((lb, index) => (
                                     <div
                                         key={lb.user_id}
-                                        className="flex items-center justify-between bg-[#F8ECE1] p-3 rounded-xl border border-[#7B1928]/12"
+                                        className="flex items-center justify-between bg-[#F6F1E5] p-3 rounded-xl border border-[#2D4B3A]/12"
                                     >
                                         <div className="flex items-center space-x-2.5 min-w-0">
                                             <span
                                                 className={cn(
                                                     'w-6 h-6 rounded-lg flex items-center justify-center font-bold text-[11px] shrink-0',
                                                     index === 0
-                                                        ? 'bg-[#CF2D20] text-white'
+                                                        ? 'bg-[#9A3422] text-white'
                                                         : index === 1
-                                                        ? 'bg-[#E5F9FC] text-[#1B6B78]'
+                                                        ? 'bg-[#E4EBE0] text-[#445642]'
                                                         : index === 2
-                                                        ? 'bg-[#E7BCAD] text-[#3D0B13]'
-                                                        : 'bg-[#F3DDD4] text-[#7B1928]'
+                                                        ? 'bg-[#D5DFCE] text-[#1A2E23]'
+                                                        : 'bg-[#EFE2D6] text-[#2D4B3A]'
                                                 )}
                                             >
                                                 #{index + 1}
                                             </span>
-                                            <span className="text-xs font-semibold text-[#7B1928] truncate">
+                                            <span className="text-xs font-semibold text-[#2D4B3A] truncate">
                                                 {lb.username}
                                             </span>
                                         </div>
-                                        <span className="text-xs font-semibold text-[#1B6B78] shrink-0">
+                                        <span className="text-xs font-semibold text-[#445642] shrink-0">
                                             {lb.xp} XP
                                         </span>
                                     </div>
@@ -326,13 +326,13 @@ export function SquadsTab() {
             )}
 
             {view === 'create' && (
-                <div className="bg-[#F8ECE1] border border-[#7B1928]/15 rounded-2xl p-4 space-y-3">
+                <div className="bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-2xl p-4 space-y-3">
                     <div className="flex justify-between items-center">
-                        <h4 className="text-xs font-semibold text-[#7B1928]">Create Squad</h4>
+                        <h4 className="text-xs font-semibold text-[#2D4B3A]">Create Squad</h4>
                         <button
                             type="button"
                             onClick={() => setView('list')}
-                            className="text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
+                            className="text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
                             aria-label="Close"
                         >
                             <X className="w-4 h-4" />
@@ -342,16 +342,16 @@ export function SquadsTab() {
                         value={newSquadName}
                         onChange={(e) => setNewSquadName(e.target.value)}
                         placeholder="Squad Name (e.g. Morning Lifters)"
-                        className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
+                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                     />
                     <input
                         value={newSquadDesc}
                         onChange={(e) => setNewSquadDesc(e.target.value)}
                         placeholder="Focus (e.g. Consistency and recovery)"
-                        className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
+                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                     />
                     {errorMsg && (
-                        <p className="text-xs text-[#A82117] text-center bg-[#CF2D20]/10 border border-[#CF2D20]/30 p-2 rounded-xl font-medium">
+                        <p className="text-xs text-[#7D2A1B] text-center bg-[#9A3422]/10 border border-[#9A3422]/30 p-2 rounded-xl font-medium">
                             {errorMsg}
                         </p>
                     )}
@@ -359,7 +359,7 @@ export function SquadsTab() {
                         type="button"
                         onClick={createSquad}
                         disabled={isSaving || !newSquadName.trim()}
-                        className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs h-9 rounded-xl cursor-pointer"
+                        className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold text-xs h-9 rounded-xl cursor-pointer"
                     >
                         {isSaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Create Squad'}
                     </Button>
@@ -367,13 +367,13 @@ export function SquadsTab() {
             )}
 
             {view === 'join' && (
-                <div className="bg-[#F8ECE1] border border-[#7B1928]/15 rounded-2xl p-4 space-y-3">
+                <div className="bg-[#F6F1E5] border border-[#2D4B3A]/15 rounded-2xl p-4 space-y-3">
                     <div className="flex justify-between items-center">
-                        <h4 className="text-xs font-semibold text-[#7B1928]">Join Squad</h4>
+                        <h4 className="text-xs font-semibold text-[#2D4B3A]">Join Squad</h4>
                         <button
                             type="button"
                             onClick={() => setView('list')}
-                            className="text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
+                            className="text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
                             aria-label="Close"
                         >
                             <X className="w-4 h-4" />
@@ -383,15 +383,15 @@ export function SquadsTab() {
                         value={joinCode}
                         onChange={(e) => setJoinCode(e.target.value)}
                         placeholder="ENTER INVITE CODE"
-                        className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl px-3.5 py-2.5 text-xs text-[#7B1928] font-mono uppercase tracking-widest text-center placeholder:text-[#8B313C] focus:outline-none focus:ring-2 focus:ring-[#CF2D20]/40"
+                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3.5 py-2.5 text-xs text-[#2D4B3A] font-mono uppercase tracking-widest text-center placeholder:text-[#4A5D4D] focus:outline-none focus:ring-2 focus:ring-[#9A3422]/40"
                         maxLength={6}
                     />
-                    {errorMsg && <p className="text-xs text-[#A82117] text-center font-medium">{errorMsg}</p>}
+                    {errorMsg && <p className="text-xs text-[#7D2A1B] text-center font-medium">{errorMsg}</p>}
                     <Button
                         type="button"
                         onClick={joinSquad}
                         disabled={isSaving || joinCode.length < 6}
-                        className="w-full bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs h-9 rounded-xl cursor-pointer"
+                        className="w-full bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold text-xs h-9 rounded-xl cursor-pointer"
                     >
                         {isSaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Join Squad'}
                     </Button>
@@ -402,14 +402,14 @@ export function SquadsTab() {
                 <div className="space-y-2.5">
                     {isLoading ? (
                         <div className="flex justify-center py-6">
-                            <Loader2 className="w-5 h-5 animate-spin text-[#7B1928]" />
+                            <Loader2 className="w-5 h-5 animate-spin text-[#2D4B3A]" />
                         </div>
                     ) : squads.length === 0 ? (
                         <EmptyState
                             icon={<Users className="w-5 h-5" />}
                             title="No squads yet"
                             description="Create a squad to compare streaks and weekly XP with training partners."
-                            className="px-4 py-6 shadow-none bg-[#F8ECE1]/70"
+                            className="px-4 py-6 shadow-none bg-[#F6F1E5]/70"
                             action={
                                 <Button
                                     type="button"
@@ -418,7 +418,7 @@ export function SquadsTab() {
                                         setView('create')
                                         setErrorMsg('')
                                     }}
-                                    className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs"
+                                    className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs"
                                 >
                                     <Plus className="w-3.5 h-3.5 mr-1" />
                                     Create Squad
@@ -430,19 +430,19 @@ export function SquadsTab() {
                             <div
                                 key={squad.id}
                                 onClick={() => openSquad(squad)}
-                                className="p-3.5 bg-[#F8ECE1] border border-[#7B1928]/12 hover:border-[#7B1928]/30 rounded-xl cursor-pointer transition-colors flex items-center justify-between gap-2"
+                                className="p-3.5 bg-[#F6F1E5] border border-[#2D4B3A]/12 hover:border-[#2D4B3A]/30 rounded-xl cursor-pointer transition-colors flex items-center justify-between gap-2"
                             >
                                 <div className="min-w-0">
-                                    <h4 className="font-semibold text-[#7B1928] text-xs truncate">
+                                    <h4 className="font-semibold text-[#2D4B3A] text-xs truncate">
                                         {squad.name || 'Squad'}
                                     </h4>
                                     {squad.description && (
-                                        <p className="text-[11px] text-[#8B313C] truncate mt-0.5 max-w-[170px]">
+                                        <p className="text-[11px] text-[#4A5D4D] truncate mt-0.5 max-w-[170px]">
                                             {squad.description}
                                         </p>
                                     )}
                                 </div>
-                                <Users className="w-4 h-4 text-[#8B313C] shrink-0" />
+                                <Users className="w-4 h-4 text-[#4A5D4D] shrink-0" />
                             </div>
                         ))
                     )}

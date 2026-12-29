@@ -76,20 +76,20 @@ function getTimeContext(timeOfDay: string, reminderTime: string | null) {
     const normalized = (timeOfDay || '').toLowerCase()
     if (reminderTime && /^\d{1,2}:\d{2}/.test(reminderTime)) {
         const hour = parseInt(reminderTime.split(':')[0], 10)
-        if (hour < 12) return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#C84B28]" /> }
-        if (hour < 17) return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#1B6B78]" /> }
-        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#7B1928]" /> }
+        if (hour < 12) return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#925C37]" /> }
+        if (hour < 17) return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#445642]" /> }
+        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#2D4B3A]" /> }
     }
     if (normalized.includes('workout')) {
-        return { text: `${formatTimeOfDayLabel(normalized)} Routine`, icon: <Dumbbell className="w-6 h-6 text-[#1B6B78]" /> }
+        return { text: `${formatTimeOfDayLabel(normalized)} Routine`, icon: <Dumbbell className="w-6 h-6 text-[#445642]" /> }
     }
     if (normalized === 'evening' || normalized === 'night') {
-        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#7B1928]" /> }
+        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#2D4B3A]" /> }
     }
     if (normalized === 'afternoon') {
-        return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#1B6B78]" /> }
+        return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#445642]" /> }
     }
-    return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#C84B28]" /> }
+    return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#925C37]" /> }
 }
 
 export default function RoutinePlayer() {
@@ -206,7 +206,7 @@ export default function RoutinePlayer() {
     if (isLoading) {
         return (
             <div className="min-h-screen flex-1 flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin text-[#7B1928]" />
+                <Loader2 className="w-8 h-8 animate-spin text-[#2D4B3A]" />
             </div>
         )
     }
@@ -214,25 +214,25 @@ export default function RoutinePlayer() {
     if (doses.length === 0) {
         return (
             <div className="min-h-screen flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4">
-                <div className="w-16 h-16 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/16 flex items-center justify-center">
-                    <Pill className="w-8 h-8 text-[#7B1928]" />
+                <div className="w-16 h-16 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/16 flex items-center justify-center">
+                    <Pill className="w-8 h-8 text-[#2D4B3A]" />
                 </div>
-                <h1 className="text-2xl font-black text-[#7B1928]">No stack scheduled</h1>
-                <p className="text-sm text-[#8B313C] max-w-xs">
+                <h1 className="text-2xl font-black text-[#2D4B3A]">No stack scheduled</h1>
+                <p className="text-sm text-[#4A5D4D] max-w-xs">
                     Add supplements and schedules in your library to start a guided routine.
                 </p>
                 <div className="flex space-x-3 pt-4">
                     <button
                         type="button"
                         onClick={() => router.push('/library')}
-                        className="px-5 py-2.5 bg-[#7B1928] hover:bg-[#54101B] rounded-xl text-sm font-semibold text-[#F8ECE1] transition-colors cursor-pointer"
+                        className="px-5 py-2.5 bg-[#2D4B3A] hover:bg-[#20372A] rounded-xl text-sm font-semibold text-[#F6F1E5] transition-colors cursor-pointer"
                     >
                         Go to Library
                     </button>
                     <button
                         type="button"
                         onClick={() => router.push('/dashboard')}
-                        className="px-5 py-2.5 bg-[#FBF5EE] border border-[#7B1928]/20 hover:bg-[#E5F9FC] rounded-xl text-sm font-semibold text-[#7B1928] transition-colors cursor-pointer"
+                        className="px-5 py-2.5 bg-[#FCF9F2] border border-[#2D4B3A]/20 hover:bg-[#E4EBE0] rounded-xl text-sm font-semibold text-[#2D4B3A] transition-colors cursor-pointer"
                     >
                         Back
                     </button>
@@ -246,16 +246,16 @@ export default function RoutinePlayer() {
             <div className="min-h-screen flex-1 flex flex-col items-center justify-center p-6 text-center">
                 <ConfettiBurst trigger={showConfetti} />
                 <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                    <div className="w-20 h-20 rounded-full bg-[#E5F9FC] border border-[#1B6B78]/25 flex items-center justify-center mx-auto mb-6">
-                        <Check className="w-10 h-10 text-[#1B6B78]" />
+                    <div className="w-20 h-20 rounded-full bg-[#E4EBE0] border border-[#445642]/25 flex items-center justify-center mx-auto mb-6">
+                        <Check className="w-10 h-10 text-[#445642]" />
                     </div>
                 </motion.div>
-                <h1 className="text-3xl font-black text-[#7B1928] mb-2">Routine Complete</h1>
-                <p className="text-[#8B313C] mb-10 text-sm">You&apos;ve finished all scheduled steps for today.</p>
+                <h1 className="text-3xl font-black text-[#2D4B3A] mb-2">Routine Complete</h1>
+                <p className="text-[#4A5D4D] mb-10 text-sm">You&apos;ve finished all scheduled steps for today.</p>
                 <button
                     type="button"
                     onClick={() => router.push('/dashboard')}
-                    className="w-full max-w-xs py-3.5 rounded-2xl bg-[#7B1928] hover:bg-[#54101B] font-semibold text-[#F8ECE1] transition-colors cursor-pointer"
+                    className="w-full max-w-xs py-3.5 rounded-2xl bg-[#2D4B3A] hover:bg-[#20372A] font-semibold text-[#F6F1E5] transition-colors cursor-pointer"
                 >
                     Back to Dashboard
                 </button>
@@ -274,11 +274,11 @@ export default function RoutinePlayer() {
                     type="button"
                     onClick={() => router.push('/dashboard')}
                     aria-label="Exit routine player"
-                    className="text-[#8B313C] hover:text-[#7B1928] p-2 rounded-xl hover:bg-[#FBF5EE] transition-colors cursor-pointer"
+                    className="text-[#4A5D4D] hover:text-[#2D4B3A] p-2 rounded-xl hover:bg-[#FCF9F2] transition-colors cursor-pointer"
                 >
                     <X className="w-6 h-6" />
                 </button>
-                <span className="text-xs font-bold text-[#8B313C] tracking-wider uppercase">
+                <span className="text-xs font-bold text-[#4A5D4D] tracking-wider uppercase">
                     Step {currentIndex + 1} of {doses.length}
                 </span>
                 <div className="w-10" />
@@ -296,32 +296,32 @@ export default function RoutinePlayer() {
                     >
                         <div className="text-center mb-6">
                             <div className="flex justify-center mb-3">{context.icon}</div>
-                            <h2 className="text-xs font-bold text-[#8B313C] uppercase tracking-widest">{context.text}</h2>
-                            <h1 className="text-4xl font-black text-[#7B1928] mt-2">{timeFormatted}</h1>
+                            <h2 className="text-xs font-bold text-[#4A5D4D] uppercase tracking-widest">{context.text}</h2>
+                            <h1 className="text-4xl font-black text-[#2D4B3A] mt-2">{timeFormatted}</h1>
                         </div>
 
                         <GlassCard gradient="blue" className="mb-4">
-                            <h3 className="text-xs font-bold uppercase tracking-wider text-[#8B313C] mb-4">
+                            <h3 className="text-xs font-bold uppercase tracking-wider text-[#4A5D4D] mb-4">
                                 Scheduled Supplements
                             </h3>
                             <div className="space-y-3">
                                 {currentDose.items.map((item) => (
                                     <div
                                         key={item.scheduleId}
-                                        className="flex items-center justify-between bg-[#F8ECE1] p-3.5 rounded-xl border border-[#7B1928]/14"
+                                        className="flex items-center justify-between bg-[#F6F1E5] p-3.5 rounded-xl border border-[#2D4B3A]/14"
                                     >
                                         <div className="flex items-center space-x-3 min-w-0">
-                                            <div className="bg-[#E5F9FC] border border-[#1B6B78]/20 p-2 rounded-lg shrink-0">
-                                                <Pill className="w-4 h-4 text-[#1B6B78]" />
+                                            <div className="bg-[#E4EBE0] border border-[#445642]/20 p-2 rounded-lg shrink-0">
+                                                <Pill className="w-4 h-4 text-[#445642]" />
                                             </div>
                                             <div className="min-w-0">
-                                                <span className="font-semibold text-[#7B1928] text-sm block truncate">
+                                                <span className="font-semibold text-[#2D4B3A] text-sm block truncate">
                                                     {item.name}
                                                 </span>
-                                                <span className="text-[11px] text-[#8B313C] block">{item.form}</span>
+                                                <span className="text-[11px] text-[#4A5D4D] block">{item.form}</span>
                                             </div>
                                         </div>
-                                        <span className="text-sm font-bold text-[#1B6B78] shrink-0 ml-2">
+                                        <span className="text-sm font-bold text-[#445642] shrink-0 ml-2">
                                             {item.dosageAmount} {item.dosageUnit}
                                         </span>
                                     </div>
@@ -335,7 +335,7 @@ export default function RoutinePlayer() {
                     <button
                         type="button"
                         onClick={() => logDose('missed')}
-                        className="py-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/20 text-[#7B1928] font-semibold hover:bg-[#CF2D20]/10 hover:text-[#A82117] hover:border-[#CF2D20]/35 transition-colors flex flex-col items-center cursor-pointer"
+                        className="py-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/20 text-[#2D4B3A] font-semibold hover:bg-[#9A3422]/10 hover:text-[#7D2A1B] hover:border-[#9A3422]/35 transition-colors flex flex-col items-center cursor-pointer"
                     >
                         <X className="w-5 h-5 mb-1" />
                         Skip
@@ -343,7 +343,7 @@ export default function RoutinePlayer() {
                     <button
                         type="button"
                         onClick={() => logDose('taken')}
-                        className="py-4 rounded-2xl bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold transition-colors flex flex-col items-center cursor-pointer"
+                        className="py-4 rounded-2xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold transition-colors flex flex-col items-center cursor-pointer"
                     >
                         <Check className="w-5 h-5 mb-1" />
                         Take All

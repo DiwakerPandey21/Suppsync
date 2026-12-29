@@ -18,10 +18,10 @@ export default function OpenGraphImage() {
           flexDirection: 'row',
           alignItems: 'stretch',
           justifyContent: 'space-between',
-          backgroundColor: '#F8ECE1',
+          backgroundColor: '#F6F1E5',
           padding: '56px',
           fontFamily: 'ui-sans-serif, system-ui, -apple-system, sans-serif',
-          color: '#7B1928',
+          color: '#2D4B3A',
         }}
       >
         {/* Left Editorial Column */}
@@ -50,7 +50,7 @@ export default function OpenGraphImage() {
                   width: '48px',
                   height: '48px',
                   borderRadius: '14px',
-                  backgroundColor: '#7B1928',
+                  backgroundColor: '#2D4B3A',
                   marginRight: '14px',
                 }}
               >
@@ -59,8 +59,8 @@ export default function OpenGraphImage() {
                     width: '20px',
                     height: '20px',
                     borderRadius: '9999px',
-                    backgroundColor: '#E5F9FC',
-                    border: '4px solid #CF2D20',
+                    backgroundColor: '#E4EBE0',
+                    border: '4px solid #9A3422',
                   }}
                 />
               </div>
@@ -72,8 +72,8 @@ export default function OpenGraphImage() {
                   letterSpacing: '-0.03em',
                 }}
               >
-                <span style={{ color: '#7B1928' }}>Supp</span>
-                <span style={{ color: '#A82117' }}>Sync</span>
+                <span style={{ color: '#2D4B3A' }}>Supp</span>
+                <span style={{ color: '#7D2A1B' }}>Sync</span>
               </div>
             </div>
 
@@ -81,13 +81,13 @@ export default function OpenGraphImage() {
               style={{
                 display: 'flex',
                 alignSelf: 'flex-start',
-                backgroundColor: '#E5F9FC',
-                border: '1px solid #1B6B78',
+                backgroundColor: '#E4EBE0',
+                border: '1px solid #445642',
                 borderRadius: '9999px',
                 padding: '8px 18px',
                 fontSize: '18px',
                 fontWeight: 700,
-                color: '#1B6B78',
+                color: '#445642',
                 marginBottom: '22px',
               }}
             >
@@ -100,7 +100,7 @@ export default function OpenGraphImage() {
                 fontWeight: 900,
                 lineHeight: 1.12,
                 letterSpacing: '-0.03em',
-                color: '#7B1928',
+                color: '#2D4B3A',
                 marginBottom: '20px',
               }}
             >
@@ -111,7 +111,7 @@ export default function OpenGraphImage() {
               style={{
                 fontSize: '22px',
                 lineHeight: 1.45,
-                color: '#8B313C',
+                color: '#4A5D4D',
               }}
             >
               24-hour Day Dial, 28-day adherence heatmap, reference range tracking, and CSV data export.
@@ -127,13 +127,13 @@ export default function OpenGraphImage() {
           >
             <div
               style={{
-                backgroundColor: '#FBF5EE',
-                border: '1px solid #7B1928',
+                backgroundColor: '#FCF9F2',
+                border: '1px solid #2D4B3A',
                 borderRadius: '9999px',
                 padding: '8px 16px',
                 fontSize: '16px',
                 fontWeight: 700,
-                color: '#7B1928',
+                color: '#2D4B3A',
                 marginRight: '12px',
               }}
             >
@@ -141,13 +141,13 @@ export default function OpenGraphImage() {
             </div>
             <div
               style={{
-                backgroundColor: '#FBF5EE',
-                border: '1px solid #1B6B78',
+                backgroundColor: '#FCF9F2',
+                border: '1px solid #445642',
                 borderRadius: '9999px',
                 padding: '8px 16px',
                 fontSize: '16px',
                 fontWeight: 700,
-                color: '#1B6B78',
+                color: '#445642',
                 marginRight: '12px',
               }}
             >
@@ -155,13 +155,13 @@ export default function OpenGraphImage() {
             </div>
             <div
               style={{
-                backgroundColor: '#FBF5EE',
-                border: '1px solid #A82117',
+                backgroundColor: '#FCF9F2',
+                border: '1px solid #7D2A1B',
                 borderRadius: '9999px',
                 padding: '8px 16px',
                 fontSize: '16px',
                 fontWeight: 700,
-                color: '#A82117',
+                color: '#7D2A1B',
               }}
             >
               Interactive Demo
@@ -176,10 +176,10 @@ export default function OpenGraphImage() {
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            backgroundColor: '#7B1928',
+            backgroundColor: '#2D4B3A',
             borderRadius: '28px',
             padding: '32px',
-            color: '#F8ECE1',
+            color: '#F6F1E5',
           }}
         >
           <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -189,7 +189,7 @@ export default function OpenGraphImage() {
                 fontWeight: 700,
                 textTransform: 'uppercase',
                 letterSpacing: '0.08em',
-                color: '#E7BCAD',
+                color: '#D5DFCE',
                 marginBottom: '8px',
               }}
             >
@@ -200,7 +200,7 @@ export default function OpenGraphImage() {
                 fontSize: '56px',
                 fontWeight: 900,
                 lineHeight: 1,
-                color: '#F8ECE1',
+                color: '#F6F1E5',
                 marginBottom: '6px',
               }}
             >
@@ -209,7 +209,7 @@ export default function OpenGraphImage() {
             <div
               style={{
                 fontSize: '18px',
-                color: '#E5F9FC',
+                color: '#E4EBE0',
                 fontWeight: 600,
               }}
             >
@@ -224,10 +224,10 @@ export default function OpenGraphImage() {
             }}
           >
             {[
-              { label: 'Morning', value: '3/3', color: '#E5F9FC' },
-              { label: 'Afternoon', value: '2/2', color: '#E5F9FC' },
-              { label: 'Evening', value: '2/2', color: '#E7BCAD' },
-              { label: 'Night', value: '0/1', color: '#E7BCAD' },
+              { label: 'Morning', value: '3/3', color: '#E4EBE0' },
+              { label: 'Afternoon', value: '2/2', color: '#E4EBE0' },
+              { label: 'Evening', value: '2/2', color: '#D5DFCE' },
+              { label: 'Night', value: '0/1', color: '#D5DFCE' },
             ].map((row) => (
               <div
                 key={row.label}
@@ -236,7 +236,7 @@ export default function OpenGraphImage() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  backgroundColor: '#54101B',
+                  backgroundColor: '#20372A',
                   borderRadius: '14px',
                   padding: '12px 16px',
                   marginTop: '10px',
@@ -246,7 +246,7 @@ export default function OpenGraphImage() {
                   style={{
                     fontSize: '18px',
                     fontWeight: 700,
-                    color: '#F8ECE1',
+                    color: '#F6F1E5',
                   }}
                 >
                   {row.label}

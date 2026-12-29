@@ -97,7 +97,7 @@ function FormLabel({
     <Label
       data-slot="form-label"
       data-error={!!error}
-      className={cn("data-[error=true]:text-[#A82117]", className)}
+      className={cn("data-[error=true]:text-[#7D2A1B]", className)}
       htmlFor={formItemId}
       {...props}
     />
@@ -147,7 +147,7 @@ function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="form-message"
       id={formMessageId}
-      className={cn("text-sm text-[#A82117]", className)}
+      className={cn("text-sm text-[#7D2A1B]", className)}
       {...props}
     >
       {body}

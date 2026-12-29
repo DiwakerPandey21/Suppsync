@@ -12,12 +12,12 @@ import { Zap, Star } from 'lucide-react'
 import { GlassCard } from './glass-card'
 
 function getLevelColor(level: number): string {
-    if (level <= 2) return 'from-[#8B313C] to-[#7B1928]'
-    if (level <= 5) return 'from-[#1B6B78] to-[#2B8A99]'
-    if (level <= 10) return 'from-[#A82117] to-[#C84B28]'
-    if (level <= 15) return 'from-[#A82117] to-[#CF2D20]'
-    if (level <= 20) return 'from-[#7B1928] to-[#A82117]'
-    return 'from-[#7B1928] to-[#3D0B13]'
+    if (level <= 2) return 'from-[#4A5D4D] to-[#2D4B3A]'
+    if (level <= 5) return 'from-[#445642] to-[#2B8A99]'
+    if (level <= 10) return 'from-[#7D2A1B] to-[#925C37]'
+    if (level <= 15) return 'from-[#7D2A1B] to-[#9A3422]'
+    if (level <= 20) return 'from-[#2D4B3A] to-[#7D2A1B]'
+    return 'from-[#2D4B3A] to-[#1A2E23]'
 }
 
 export function XpBar() {
@@ -80,23 +80,23 @@ export function XpBar() {
             <GlassCard padding={false} className="p-5">
                 <div className="flex items-center justify-between mb-4 gap-2">
                     <div className="flex items-center space-x-3 min-w-0">
-                        <div className={`w-10 h-10 rounded-2xl bg-gradient-to-br ${getLevelColor(levelSummary.level)} flex items-center justify-center border border-[#7B1928]/20 shrink-0`}>
-                            <Star className="w-5 h-5 text-[#F8ECE1]" />
+                        <div className={`w-10 h-10 rounded-2xl bg-gradient-to-br ${getLevelColor(levelSummary.level)} flex items-center justify-center border border-[#2D4B3A]/20 shrink-0`}>
+                            <Star className="w-5 h-5 text-[#F6F1E5]" />
                         </div>
                         <div className="min-w-0">
-                            <p className="text-sm font-bold text-[#7B1928] leading-none mb-1">Level {levelSummary.level}</p>
-                            <span className="text-[11px] uppercase font-semibold tracking-wider text-[#7B1928] bg-[#F3DDD4] border border-[#7B1928]/15 px-2 py-0.5 rounded-md inline-block">
+                            <p className="text-sm font-bold text-[#2D4B3A] leading-none mb-1">Level {levelSummary.level}</p>
+                            <span className="text-[11px] uppercase font-semibold tracking-wider text-[#2D4B3A] bg-[#EFE2D6] border border-[#2D4B3A]/15 px-2 py-0.5 rounded-md inline-block">
                                 {levelSummary.title}
                             </span>
                         </div>
                     </div>
-                    <div className="flex items-center space-x-1.5 relative bg-[#E7BCAD]/55 border border-[#7B1928]/20 px-3 py-1.5 rounded-2xl shrink-0">
-                        <Zap className="w-4 h-4 text-[#A82117] fill-[#A82117]" />
-                        <span className="text-xs font-bold text-[#3D0B13]">{levelSummary.xp} XP</span>
+                    <div className="flex items-center space-x-1.5 relative bg-[#D5DFCE]/55 border border-[#2D4B3A]/20 px-3 py-1.5 rounded-2xl shrink-0">
+                        <Zap className="w-4 h-4 text-[#7D2A1B] fill-[#7D2A1B]" />
+                        <span className="text-xs font-bold text-[#1A2E23]">{levelSummary.xp} XP</span>
 
                         {showGain && (
                             <motion.span
-                                className="absolute -top-7 right-2 text-xs font-bold text-[#1B6B78]"
+                                className="absolute -top-7 right-2 text-xs font-bold text-[#445642]"
                                 initial={{ opacity: 1, y: 5 }}
                                 animate={{ opacity: 0, y: -25 }}
                                 transition={{ duration: 0.8 }}
@@ -107,7 +107,7 @@ export function XpBar() {
                     </div>
                 </div>
 
-                <div className="relative h-2.5 bg-[#F3DDD4] border border-[#7B1928]/15 rounded-full overflow-hidden">
+                <div className="relative h-2.5 bg-[#EFE2D6] border border-[#2D4B3A]/15 rounded-full overflow-hidden">
                     <motion.div
                         className={`h-full rounded-full bg-gradient-to-r ${getLevelColor(levelSummary.level)}`}
                         initial={{ width: 0 }}
@@ -116,8 +116,8 @@ export function XpBar() {
                     />
                 </div>
                 <div className="flex justify-between items-center mt-2">
-                    <p className="text-[11px] font-medium text-[#8B313C]">Level Progress</p>
-                    <p className="text-[11px] font-medium text-[#8B313C]">{levelSummary.xpInLevel} / {XP_PER_LEVEL} XP</p>
+                    <p className="text-[11px] font-medium text-[#4A5D4D]">Level Progress</p>
+                    <p className="text-[11px] font-medium text-[#4A5D4D]">{levelSummary.xpInLevel} / {XP_PER_LEVEL} XP</p>
                 </div>
             </GlassCard>
         </div>

@@ -23,7 +23,7 @@ export default function GlobalError({
       <div role="alert" aria-labelledby="route-error-heading" className="w-full max-w-lg">
         <SectionCard padding="lg" className="text-center space-y-6">
           <div className="flex justify-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F3DDD4] border border-[#CF2D20]/30 px-3 py-1 text-xs font-bold text-[#A82117]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EFE2D6] border border-[#9A3422]/30 px-3 py-1 text-xs font-bold text-[#7D2A1B]">
               <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Unexpected Error</span>
             </span>
@@ -32,15 +32,15 @@ export default function GlobalError({
           <div className="space-y-2">
             <h1
               id="route-error-heading"
-              className="text-2xl sm:text-3xl font-black tracking-tight text-[#7B1928]"
+              className="text-2xl sm:text-3xl font-black tracking-tight text-[#2D4B3A]"
             >
               Something went wrong loading this view
             </h1>
-            <p className="text-sm text-[#8B313C] leading-relaxed">
+            <p className="text-sm text-[#4A5D4D] leading-relaxed">
               An unexpected error interrupted rendering. You can try loading this page again or return to the home page.
             </p>
             {error?.digest ? (
-              <p className="text-xs font-mono text-[#8B313C] pt-1">
+              <p className="text-xs font-mono text-[#4A5D4D] pt-1">
                 Reference: {error.digest}
               </p>
             ) : null}
@@ -50,7 +50,7 @@ export default function GlobalError({
             <Button
               type="button"
               onClick={() => reset()}
-              className="h-11 px-5 rounded-xl bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="h-11 px-5 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
               <span>Try again</span>
@@ -58,23 +58,23 @@ export default function GlobalError({
 
             <Link
               href="/"
-              className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl border border-[rgba(123,25,40,0.45)] bg-[#F8ECE1] hover:bg-[#E5F9FC] text-[#7B1928] text-sm font-semibold transition-colors"
+              className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl border border-[rgba(45, 75, 58,0.45)] bg-[#F6F1E5] hover:bg-[#E4EBE0] text-[#2D4B3A] text-sm font-semibold transition-colors"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               <span>Back to Home</span>
             </Link>
           </div>
 
-          <div className="pt-2 border-t border-[#7B1928]/12 flex items-center justify-center gap-4 text-xs text-[#8B313C]">
+          <div className="pt-2 border-t border-[#2D4B3A]/12 flex items-center justify-center gap-4 text-xs text-[#4A5D4D]">
             <Link
               href="/demo"
-              className="inline-flex items-center gap-1 hover:text-[#7B1928] transition-colors"
+              className="inline-flex items-center gap-1 hover:text-[#2D4B3A] transition-colors"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#1B6B78]" aria-hidden="true" />
+              <Sparkles className="w-3.5 h-3.5 text-[#445642]" aria-hidden="true" />
               <span>Interactive Demo</span>
             </Link>
             <span aria-hidden="true">·</span>
-            <Link href="/bugs" className="hover:text-[#7B1928] transition-colors">
+            <Link href="/bugs" className="hover:text-[#2D4B3A] transition-colors">
               Report an Issue
             </Link>
           </div>

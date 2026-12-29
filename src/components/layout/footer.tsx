@@ -47,15 +47,15 @@ export function Footer() {
     }
 
     return (
-        <footer className="w-full mt-16 border-t border-[#7B1928]/14 bg-[#F3DDD4]/65 pt-12 pb-12 text-[#8B313C]">
+        <footer className="w-full mt-16 border-t border-[#2D4B3A]/14 bg-[#EFE2D6]/65 pt-12 pb-12 text-[#4A5D4D]">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
                     <div className="md:col-span-2 space-y-3">
                         <Link href="/" className="inline-flex items-center text-lg font-bold tracking-tight">
-                            <span className="text-[#7B1928]">Supp</span>
-                            <span className="text-[#A82117]">Sync</span>
+                            <span className="text-[#2D4B3A]">Supp</span>
+                            <span className="text-[#7D2A1B]">Sync</span>
                         </Link>
-                        <p className="text-xs text-[#8B313C] leading-relaxed max-w-sm">
+                        <p className="text-xs text-[#4A5D4D] leading-relaxed max-w-sm">
                             Daily supplement, dosing schedule, and biomarker tracking built for consistent training and nutrition routines.
                         </p>
                         {supportEmail && (
@@ -63,23 +63,23 @@ export function Footer() {
                                 <button
                                     type="button"
                                     onClick={handleCopyEmail}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(123,25,40,0.55)] bg-[#FBF5EE] px-3 py-1.5 text-xs font-medium text-[#7B1928] hover:bg-[#E5F9FC] transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[rgba(45, 75, 58,0.55)] bg-[#FCF9F2] px-3 py-1.5 text-xs font-medium text-[#2D4B3A] hover:bg-[#E4EBE0] transition-colors cursor-pointer"
                                 >
                                     {copied ? (
                                         <>
-                                            <Check className="w-3.5 h-3.5 text-[#1B6B78]" />
+                                            <Check className="w-3.5 h-3.5 text-[#445642]" />
                                             <span>Copied {supportEmail}</span>
                                         </>
                                     ) : (
                                         <>
-                                            <Copy className="w-3.5 h-3.5 text-[#8B313C]" />
+                                            <Copy className="w-3.5 h-3.5 text-[#4A5D4D]" />
                                             <span>{supportEmail}</span>
                                         </>
                                     )}
                                 </button>
                                 <a
                                     href={`mailto:${supportEmail}`}
-                                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7B1928] hover:text-[#A82117] transition-colors"
+                                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2D4B3A] hover:text-[#7D2A1B] transition-colors"
                                 >
                                     <Mail className="w-3.5 h-3.5" />
                                     <span>Email support</span>
@@ -89,11 +89,11 @@ export function Footer() {
                     </div>
 
                     <div className="space-y-2.5">
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7B1928]">Product</h3>
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2D4B3A]">Product</h3>
                         <ul className="space-y-2 text-xs">
                             {PRODUCT_LINKS.map((item) => (
                                 <li key={item.href}>
-                                    <Link href={item.href} className="text-[#8B313C] hover:text-[#7B1928] transition-colors">
+                                    <Link href={item.href} className="text-[#4A5D4D] hover:text-[#2D4B3A] transition-colors">
                                         {item.name}
                                     </Link>
                                 </li>
@@ -102,11 +102,11 @@ export function Footer() {
                     </div>
 
                     <div className="space-y-2.5">
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7B1928]">Resources</h3>
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2D4B3A]">Resources</h3>
                         <ul className="space-y-2 text-xs">
                             {RESOURCE_LINKS.map((item) => (
                                 <li key={item.href}>
-                                    <Link href={item.href} className="text-[#8B313C] hover:text-[#7B1928] transition-colors">
+                                    <Link href={item.href} className="text-[#4A5D4D] hover:text-[#2D4B3A] transition-colors">
                                         {item.name}
                                     </Link>
                                 </li>
@@ -115,11 +115,11 @@ export function Footer() {
                     </div>
 
                     <div className="space-y-2.5">
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#7B1928]">Support</h3>
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2D4B3A]">Support</h3>
                         <ul className="space-y-2 text-xs">
                             {SUPPORT_LINKS.map((item) => (
                                 <li key={item.href}>
-                                    <Link href={item.href} className="text-[#8B313C] hover:text-[#7B1928] transition-colors">
+                                    <Link href={item.href} className="text-[#4A5D4D] hover:text-[#2D4B3A] transition-colors">
                                         {item.name}
                                     </Link>
                                 </li>
@@ -128,10 +128,10 @@ export function Footer() {
                     </div>
                 </div>
 
-                <div className="pt-6 border-t border-[#7B1928]/14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#8B313C]">
+                <div className="pt-6 border-t border-[#2D4B3A]/14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#4A5D4D]">
                     <div className="flex flex-wrap items-center gap-4">
                         {LEGAL_LINKS.map((item) => (
-                            <Link key={item.href} href={item.href} className="hover:text-[#7B1928] transition-colors">
+                            <Link key={item.href} href={item.href} className="hover:text-[#2D4B3A] transition-colors">
                                 {item.name}
                             </Link>
                         ))}

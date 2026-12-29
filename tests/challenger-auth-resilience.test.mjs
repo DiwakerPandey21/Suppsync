@@ -123,7 +123,7 @@ test('2. normalizeSupplement & normalizeSupplements sanitize extreme pathologica
             name: '  Creatine  ',
             brand: 'Thorne',
             category: 'Recovery',
-            color_hex: '#1B6B78',
+            color_hex: '#445642',
             reorder_url: 'https://example.com/creatine',
         },
     ])
@@ -250,7 +250,7 @@ test('6. reorder_url, color_hex, and research href neutralize XSS and malformed 
 
     assert.equal(safeColorHex('not-a-color'), DEFAULT_SUPPLEMENT_COLOR)
     assert.equal(safeColorHex('#12345'), DEFAULT_SUPPLEMENT_COLOR)
-    assert.equal(safeColorHex('#E6623D'), '#E6623D')
+    assert.equal(safeColorHex('#C79672'), '#C79672')
 
     assert.equal(safeResearchHref(null), '/research/supplement')
     assert.equal(safeResearchHref('Vitamin D3 & K2'), '/research/Vitamin%20D3%20%26%20K2')
@@ -289,7 +289,7 @@ test('7. Regression probe: filterSupplements and buildTimelineSlots tolerate non
                     name: 'Creatine',
                     brand: '',
                     category: 'General',
-                    color_hex: '#7B1928',
+                    color_hex: '#2D4B3A',
                     form: 'Powder',
                 },
             },

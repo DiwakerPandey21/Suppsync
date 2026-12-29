@@ -22,7 +22,7 @@ type Protocol = {
     supplements?: ProtocolSupplement[] | null
 }
 
-const FALLBACK_COLORS = ['#7B1928', '#CF2D20', '#1B6B78', '#E6623D', '#9E5847', '#A82117']
+const FALLBACK_COLORS = ['#2D4B3A', '#9A3422', '#445642', '#C79672', '#825130', '#7D2A1B']
 
 export function ProtocolCard({ protocol }: { protocol: Protocol }) {
     const [isAdopting, setIsAdopting] = useState(false)
@@ -55,33 +55,33 @@ export function ProtocolCard({ protocol }: { protocol: Protocol }) {
     }
 
     return (
-        <div className="bg-[#FBF5EE] border border-[#7B1928]/15 rounded-2xl p-6 shadow-[0_6px_24px_rgba(123,25,40,0.06)] relative overflow-hidden group">
+        <div className="bg-[#FCF9F2] border border-[#2D4B3A]/15 rounded-2xl p-6 shadow-[0_6px_24px_rgba(45, 75, 58,0.06)] relative overflow-hidden group">
             <div className="flex justify-between items-start mb-3 relative z-10 gap-3">
-                <h3 className="font-bold text-xl text-[#7B1928] leading-tight">
+                <h3 className="font-bold text-xl text-[#2D4B3A] leading-tight">
                     {protocol.title || 'Untitled Protocol'}
                 </h3>
-                <div className="w-8 h-8 rounded-full bg-[#E5F9FC] flex items-center justify-center border border-[#7B1928]/15 shrink-0">
-                    <User2 className="w-4 h-4 text-[#1B6B78]" />
+                <div className="w-8 h-8 rounded-full bg-[#E4EBE0] flex items-center justify-center border border-[#2D4B3A]/15 shrink-0">
+                    <User2 className="w-4 h-4 text-[#445642]" />
                 </div>
             </div>
 
-            <p className="text-[#1B6B78] text-xs font-semibold uppercase tracking-wider mb-3">
+            <p className="text-[#445642] text-xs font-semibold uppercase tracking-wider mb-3">
                 {protocol.author || 'Community'}
             </p>
 
             {protocol.description && (
-                <p className="text-[#8B313C] text-sm mb-5 leading-relaxed">{protocol.description}</p>
+                <p className="text-[#4A5D4D] text-sm mb-5 leading-relaxed">{protocol.description}</p>
             )}
 
             <div className="space-y-2 mb-6">
-                <p className="text-xs font-semibold text-[#8B313C] uppercase tracking-wider">
+                <p className="text-xs font-semibold text-[#4A5D4D] uppercase tracking-wider">
                     Includes {supplements.length} {supplements.length === 1 ? 'Supplement' : 'Supplements'}
                 </p>
                 <div className="flex flex-wrap gap-2">
                     {supplements.map((s, idx) => (
                         <span
                             key={idx}
-                            className="bg-[#F8ECE1] border border-[#7B1928]/15 text-[#7B1928] text-xs px-2.5 py-1 rounded-md font-medium flex items-center"
+                            className="bg-[#F6F1E5] border border-[#2D4B3A]/15 text-[#2D4B3A] text-xs px-2.5 py-1 rounded-md font-medium flex items-center"
                         >
                             <span
                                 className="w-2 h-2 rounded-full mr-1.5 shrink-0"
@@ -92,7 +92,7 @@ export function ProtocolCard({ protocol }: { protocol: Protocol }) {
                             />
                             {s?.name || 'Supplement'}{' '}
                             {s?.dosage_amount !== undefined && s?.dosage_amount !== null && (
-                                <span className="text-[#8B313C] ml-1">
+                                <span className="text-[#4A5D4D] ml-1">
                                     {s.dosage_amount}
                                     {s.dosage_unit || ''}
                                 </span>
@@ -103,7 +103,7 @@ export function ProtocolCard({ protocol }: { protocol: Protocol }) {
             </div>
 
             {errorMsg && (
-                <div className="mb-3 p-2.5 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-[#A82117] text-xs font-medium flex items-center space-x-2">
+                <div className="mb-3 p-2.5 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-[#7D2A1B] text-xs font-medium flex items-center space-x-2">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{errorMsg}</span>
                 </div>
@@ -114,8 +114,8 @@ export function ProtocolCard({ protocol }: { protocol: Protocol }) {
                 disabled={isAdopting || adopted}
                 className={`w-full h-11 rounded-xl font-semibold transition-colors cursor-pointer ${
                     adopted
-                        ? 'bg-[#E5F9FC] text-[#1B6B78] border border-[#1B6B78]/30 hover:bg-[#E5F9FC]'
-                        : 'bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1]'
+                        ? 'bg-[#E4EBE0] text-[#445642] border border-[#445642]/30 hover:bg-[#E4EBE0]'
+                        : 'bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5]'
                 }`}
             >
                 {isAdopting ? (

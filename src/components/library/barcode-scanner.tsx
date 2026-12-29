@@ -99,10 +99,10 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
     }, [])
 
     return (
-        <div className="w-full bg-[#FBF5EE] border border-[rgba(123,25,40,0.25)] rounded-xl overflow-hidden relative">
-            <div className="bg-[#F3DDD4] px-4 py-2.5 border-b border-[rgba(123,25,40,0.18)] flex justify-between items-center">
-                <div className="flex items-center text-sm font-semibold text-[#7B1928]">
-                    <Camera className="w-4 h-4 mr-2 text-[#7B1928]" />
+        <div className="w-full bg-[#FCF9F2] border border-[rgba(45, 75, 58,0.25)] rounded-xl overflow-hidden relative">
+            <div className="bg-[#EFE2D6] px-4 py-2.5 border-b border-[rgba(45, 75, 58,0.18)] flex justify-between items-center">
+                <div className="flex items-center text-sm font-semibold text-[#2D4B3A]">
+                    <Camera className="w-4 h-4 mr-2 text-[#2D4B3A]" />
                     Scan Barcode
                 </div>
                 <Button
@@ -110,7 +110,7 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
                     variant="ghost"
                     size="icon"
                     aria-label="Close scanner"
-                    className="h-7 w-7 text-[#7B1928] hover:bg-[#E5F9FC] rounded-full"
+                    className="h-7 w-7 text-[#2D4B3A] hover:bg-[#E4EBE0] rounded-full"
                     onClick={async () => {
                         if (scannerRef.current) await scannerRef.current.clear()
                         onClose()
@@ -120,10 +120,10 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
                 </Button>
             </div>
 
-            <div className="relative bg-[#FBF5EE] min-h-[250px] flex items-center justify-center p-2">
+            <div className="relative bg-[#FCF9F2] min-h-[250px] flex items-center justify-center p-2">
                 {isProcessing && (
-                    <div className="absolute inset-0 z-10 bg-[#3D0B13]/85 backdrop-blur-sm flex flex-col items-center justify-center text-[#F8ECE1]">
-                        <Loader2 className="w-8 h-8 animate-spin text-[#E5F9FC] mb-3" />
+                    <div className="absolute inset-0 z-10 bg-[#1A2E23]/85 backdrop-blur-sm flex flex-col items-center justify-center text-[#F6F1E5]">
+                        <Loader2 className="w-8 h-8 animate-spin text-[#E4EBE0] mb-3" />
                         <p className="font-medium text-sm">Looking up product...</p>
                     </div>
                 )}
@@ -132,22 +132,22 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
             </div>
 
             {errorMsg && (
-                <div className="bg-[#CF2D20]/10 border-t border-[#CF2D20]/30 px-4 py-3">
-                    <p className="text-xs text-[#A82117] text-center font-semibold">{errorMsg}</p>
+                <div className="bg-[#9A3422]/10 border-t border-[#9A3422]/30 px-4 py-3">
+                    <p className="text-xs text-[#7D2A1B] text-center font-semibold">{errorMsg}</p>
                 </div>
             )}
 
             <style
                 dangerouslySetInnerHTML={{
                     __html: `
-                #reader { border: none !important; color: #7B1928 !important; }
+                #reader { border: none !important; color: #2D4B3A !important; }
                 #reader img { display: none !important; }
                 #reader button {
                     max-width: 90%;
                     margin: 8px auto;
                     display: block;
-                    background: #7B1928;
-                    color: #FBF5EE;
+                    background: #2D4B3A;
+                    color: #FCF9F2;
                     border: none;
                     padding: 8px 16px;
                     border-radius: 8px;
@@ -156,21 +156,21 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
                     cursor: pointer;
                 }
                 #reader button:hover {
-                    background: #54101B;
+                    background: #20372A;
                 }
                 #reader select {
                     max-width: 90%;
                     margin: 8px auto;
                     display: block;
-                    background: #FBF5EE;
-                    color: #7B1928;
-                    border: 1px solid rgba(123,25,40,0.55);
+                    background: #FCF9F2;
+                    color: #2D4B3A;
+                    border: 1px solid rgba(45, 75, 58,0.55);
                     padding: 6px 10px;
                     border-radius: 8px;
                     font-size: 13px;
                 }
                 #reader a { display: none !important; }
-                #reader span { color: #8B313C !important; }
+                #reader span { color: #4A5D4D !important; }
                 #reader__scan_region { min-height: 200px; }
             `,
                 }}

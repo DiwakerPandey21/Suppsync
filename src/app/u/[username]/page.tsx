@@ -39,10 +39,10 @@ type PublicStats = {
 }
 
 const COVER_THEMES = [
-    { id: 'wine-editorial', name: 'Wine', bg: 'from-[#7B1928] via-[#54101B] to-[#3D0B13]' },
-    { id: 'ember-wine', name: 'Ember Wine', bg: 'from-[#A82117] via-[#7B1928] to-[#54101B]' },
-    { id: 'deep-wine', name: 'Deep Wine', bg: 'from-[#54101B] via-[#7B1928] to-[#3D0B13]' },
-    { id: 'coral-wine', name: 'Coral Wine', bg: 'from-[#A82117] via-[#54101B] to-[#3D0B13]' },
+    { id: 'wine-editorial', name: 'Wine', bg: 'from-[#2D4B3A] via-[#20372A] to-[#1A2E23]' },
+    { id: 'ember-wine', name: 'Ember Wine', bg: 'from-[#7D2A1B] via-[#2D4B3A] to-[#20372A]' },
+    { id: 'deep-wine', name: 'Deep Wine', bg: 'from-[#20372A] via-[#2D4B3A] to-[#1A2E23]' },
+    { id: 'coral-wine', name: 'Coral Wine', bg: 'from-[#7D2A1B] via-[#20372A] to-[#1A2E23]' },
 ]
 
 function safeDecodeParam(value: string | string[] | undefined): string {
@@ -212,7 +212,7 @@ export default function PublicProfilePage() {
     if (isLoading) {
         return (
             <div className="w-full h-96 flex items-center justify-center">
-                <div className="w-8 h-8 border-t-2 border-b-2 border-[#7B1928] rounded-full animate-spin" />
+                <div className="w-8 h-8 border-t-2 border-b-2 border-[#2D4B3A] rounded-full animate-spin" />
             </div>
         )
     }
@@ -220,14 +220,14 @@ export default function PublicProfilePage() {
     if (!profile) {
         return (
             <div className="max-w-md mx-auto px-6 py-24 text-center space-y-4">
-                <Activity className="w-12 h-12 text-[#8B313C] mx-auto" />
-                <h1 className="text-xl font-bold text-[#7B1928]">Profile Not Found</h1>
-                <p className="text-xs text-[#8B313C]">
+                <Activity className="w-12 h-12 text-[#4A5D4D] mx-auto" />
+                <h1 className="text-xl font-bold text-[#2D4B3A]">Profile Not Found</h1>
+                <p className="text-xs text-[#4A5D4D]">
                     No public profile was found for &ldquo;@{decodedUsername || 'unknown'}&rdquo;.
                 </p>
                 <Link
                     href="/dashboard"
-                    className="inline-block px-4 py-2 rounded-xl bg-[#7B1928] text-[#F8ECE1] text-xs font-semibold mt-4 hover:bg-[#54101B]"
+                    className="inline-block px-4 py-2 rounded-xl bg-[#2D4B3A] text-[#F6F1E5] text-xs font-semibold mt-4 hover:bg-[#20372A]"
                 >
                     Return to dashboard
                 </Link>
@@ -240,55 +240,55 @@ export default function PublicProfilePage() {
     const avatarInitial = (safeUsername || identity.displayName || '?').charAt(0).toUpperCase()
 
     return (
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-10 text-[#7B1928]">
-            <div className="relative rounded-3xl overflow-hidden border border-[#7B1928]/15 bg-[#FBF5EE] shadow-[0_12px_36px_rgba(123,25,40,0.08)]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-10 text-[#2D4B3A]">
+            <div className="relative rounded-3xl overflow-hidden border border-[#2D4B3A]/15 bg-[#FCF9F2] shadow-[0_12px_36px_rgba(45, 75, 58,0.08)]">
                 <div className={cn('w-full h-44 bg-gradient-to-r relative overflow-hidden', activeTheme.bg)}>
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#3D0B13]/40 via-transparent to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1A2E23]/40 via-transparent to-transparent pointer-events-none" />
                 </div>
 
                 <div className="px-6 sm:px-8 pb-8 pt-3 relative flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
                     <div className="flex flex-col md:flex-row items-center md:items-end space-y-4 md:space-y-0 md:space-x-6">
-                        <div className="relative -mt-12 w-24 h-24 rounded-full bg-[#FBF5EE] flex items-center justify-center p-1.5 border border-[#7B1928]/20 shadow-xl shrink-0 z-20">
-                            <div className="w-full h-full rounded-full bg-[#7B1928] flex items-center justify-center text-3xl font-bold text-[#F8ECE1]">
+                        <div className="relative -mt-12 w-24 h-24 rounded-full bg-[#FCF9F2] flex items-center justify-center p-1.5 border border-[#2D4B3A]/20 shadow-xl shrink-0 z-20">
+                            <div className="w-full h-full rounded-full bg-[#2D4B3A] flex items-center justify-center text-3xl font-bold text-[#F6F1E5]">
                                 {avatarInitial}
                             </div>
                         </div>
 
                         <div className="text-center md:text-left space-y-1">
                             <div className="flex flex-col md:flex-row items-center md:items-baseline md:space-x-3">
-                                <h1 className="text-2xl font-bold text-[#7B1928]">
+                                <h1 className="text-2xl font-bold text-[#2D4B3A]">
                                     {identity.displayName}
                                 </h1>
-                                <span className="text-xs text-[#8B313C] font-medium">@{safeUsername}</span>
+                                <span className="text-xs text-[#4A5D4D] font-medium">@{safeUsername}</span>
                             </div>
-                            <p className="text-xs text-[#8B313C] max-w-sm">
+                            <p className="text-xs text-[#4A5D4D] max-w-sm">
                                 {identity.bio}
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4 bg-[#F8ECE1] border border-[#7B1928]/15 px-4 py-3 rounded-2xl">
+                    <div className="flex items-center gap-4 bg-[#F6F1E5] border border-[#2D4B3A]/15 px-4 py-3 rounded-2xl">
                         <div className="text-center px-2">
-                            <span className="text-[11px] text-[#8B313C] block">Streak</span>
-                            <span className="text-lg font-bold text-[#A82117]">
+                            <span className="text-[11px] text-[#4A5D4D] block">Streak</span>
+                            <span className="text-lg font-bold text-[#7D2A1B]">
                                 {stats.computedStreak}d
                             </span>
                         </div>
-                        <div className="w-[1px] h-6 bg-[#7B1928]/15" />
+                        <div className="w-[1px] h-6 bg-[#2D4B3A]/15" />
                         <div className="text-center px-2">
-                            <span className="text-[11px] text-[#8B313C] block">Level</span>
-                            <span className="text-lg font-bold text-[#1B6B78]">{stats.computedLevel}</span>
+                            <span className="text-[11px] text-[#4A5D4D] block">Level</span>
+                            <span className="text-lg font-bold text-[#445642]">{stats.computedLevel}</span>
                         </div>
-                        <div className="w-[1px] h-6 bg-[#7B1928]/15" />
+                        <div className="w-[1px] h-6 bg-[#2D4B3A]/15" />
                         <div className="text-center px-2">
-                            <span className="text-[11px] text-[#8B313C] block">Doses</span>
-                            <span className="text-lg font-bold text-[#7B1928]">{stats.totalLogsTaken}</span>
+                            <span className="text-[11px] text-[#4A5D4D] block">Doses</span>
+                            <span className="text-lg font-bold text-[#2D4B3A]">{stats.totalLogsTaken}</span>
                         </div>
-                        <div className="w-[1px] h-6 bg-[#7B1928]/15" />
+                        <div className="w-[1px] h-6 bg-[#2D4B3A]/15" />
                         <div className="text-center px-2">
-                            <span className="text-[11px] text-[#8B313C] block">Lab Entries</span>
-                            <span className="text-lg font-bold text-[#7B1928]">{stats.biomarkerCount}</span>
-                            <span className="text-[10px] text-[#8B313C] block">
+                            <span className="text-[11px] text-[#4A5D4D] block">Lab Entries</span>
+                            <span className="text-lg font-bold text-[#2D4B3A]">{stats.biomarkerCount}</span>
+                            <span className="text-[10px] text-[#4A5D4D] block">
                                 {stats.trackedMarkersCount} tracked markers
                             </span>
                         </div>
@@ -297,7 +297,7 @@ export default function PublicProfilePage() {
             </div>
 
             <div className="space-y-4">
-                <h2 className="text-sm font-semibold text-[#7B1928]">Milestones</h2>
+                <h2 className="text-sm font-semibold text-[#2D4B3A]">Milestones</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {badges.map((badge) => (
                         <div
@@ -305,22 +305,22 @@ export default function PublicProfilePage() {
                             className={cn(
                                 'p-4 rounded-2xl border transition-colors flex flex-col justify-between min-h-[110px]',
                                 badge.unlocked
-                                    ? 'bg-[#FBF5EE] border-[#7B1928]/15 shadow-xs'
-                                    : 'bg-[#F3DDD4]/60 border-[#7B1928]/10'
+                                    ? 'bg-[#FCF9F2] border-[#2D4B3A]/15 shadow-xs'
+                                    : 'bg-[#EFE2D6]/60 border-[#2D4B3A]/10'
                             )}
                         >
                             <div className="space-y-1.5">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-[11px] font-semibold text-[#8B313C]">{badge.rarity}</span>
+                                    <span className="text-[11px] font-semibold text-[#4A5D4D]">{badge.rarity}</span>
                                     <Trophy
                                         className={cn(
                                             'w-3.5 h-3.5',
-                                            badge.unlocked ? 'text-[#A82117]' : 'text-[#9E5847]'
+                                            badge.unlocked ? 'text-[#7D2A1B]' : 'text-[#825130]'
                                         )}
                                     />
                                 </div>
-                                <p className="text-xs font-bold text-[#7B1928]">{badge.name}</p>
-                                <p className="text-[11px] text-[#8B313C]">{badge.description}</p>
+                                <p className="text-xs font-bold text-[#2D4B3A]">{badge.name}</p>
+                                <p className="text-[11px] text-[#4A5D4D]">{badge.description}</p>
                             </div>
                         </div>
                     ))}

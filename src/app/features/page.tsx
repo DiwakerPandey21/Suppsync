@@ -81,7 +81,7 @@ export default function FeaturesPage() {
                             Draft your idea below and send it directly to{' '}
                             <a
                                 href={`mailto:${supportEmail}`}
-                                className="font-medium text-[#A82117] hover:text-foreground underline underline-offset-2"
+                                className="font-medium text-[#7D2A1B] hover:text-foreground underline underline-offset-2"
                             >
                                 {supportEmail}
                             </a>
@@ -128,7 +128,7 @@ export default function FeaturesPage() {
                     </div>
 
                     {error && (
-                        <p className="text-xs font-medium text-[#A82117]" role="alert">
+                        <p className="text-xs font-medium text-[#7D2A1B]" role="alert">
                             {error}
                         </p>
                     )}
@@ -147,7 +147,7 @@ export default function FeaturesPage() {
                             className={supportEmail ? 'h-10 px-4 text-xs' : 'flex-1 h-10 text-xs font-semibold'}
                         >
                             {copied ? (
-                                <Check className={supportEmail ? 'w-4 h-4 text-[#1B6B78]' : 'w-4 h-4'} />
+                                <Check className={supportEmail ? 'w-4 h-4 text-[#445642]' : 'w-4 h-4'} />
                             ) : (
                                 <Copy className="w-4 h-4" />
                             )}

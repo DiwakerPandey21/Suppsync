@@ -120,10 +120,10 @@ function ProgressMiniRing({
     const circ = 2 * Math.PI * r
     const clamped = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0))
     return (
-        <div className="bg-[#F8ECE1] border border-[rgba(123,25,40,0.14)] p-3.5 rounded-2xl flex flex-col items-center justify-center">
+        <div className="bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.14)] p-3.5 rounded-2xl flex flex-col items-center justify-center">
             <div className="relative w-12 h-12 flex items-center justify-center mb-2">
                 <svg className="w-full h-full transform -rotate-90" aria-hidden="true">
-                    <circle cx="24" cy="24" r={r} className="stroke-[#E7BCAD]" strokeWidth="3.5" fill="transparent" />
+                    <circle cx="24" cy="24" r={r} className="stroke-[#D5DFCE]" strokeWidth="3.5" fill="transparent" />
                     <circle
                         cx="24"
                         cy="24"
@@ -136,9 +136,9 @@ function ProgressMiniRing({
                         strokeLinecap="round"
                     />
                 </svg>
-                <span className="absolute text-[10px] font-bold text-[#7B1928]">{displayValue}</span>
+                <span className="absolute text-[10px] font-bold text-[#2D4B3A]">{displayValue}</span>
             </div>
-            <span className="text-[11px] font-semibold text-[#8B313C]">{label}</span>
+            <span className="text-[11px] font-semibold text-[#4A5D4D]">{label}</span>
         </div>
     )
 }
@@ -643,8 +643,8 @@ export default function LibraryPage() {
         return (
             <div className="flex min-h-screen items-center justify-center">
                 <div className="flex flex-col items-center space-y-4">
-                    <Loader2 className="w-8 h-8 text-[#7B1928] animate-spin" />
-                    <p className="text-xs text-[#8B313C] font-semibold">Loading library...</p>
+                    <Loader2 className="w-8 h-8 text-[#2D4B3A] animate-spin" />
+                    <p className="text-xs text-[#4A5D4D] font-semibold">Loading library...</p>
                 </div>
             </div>
         )
@@ -661,19 +661,19 @@ export default function LibraryPage() {
                 subtitle="Manage your supplement stack, daily schedule, inventory, and protocol versions."
                 badges={
                     <>
-                        <span className="bg-[#F3DDD4] border border-[rgba(123,25,40,0.18)] px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#7B1928]">
+                        <span className="bg-[#EFE2D6] border border-[rgba(45, 75, 58,0.18)] px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#2D4B3A]">
                             {supplements.length} supplements
                         </span>
-                        <span className="bg-[#E5F9FC] border border-[#1B6B78]/25 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#1B6B78]">
+                        <span className="bg-[#E4EBE0] border border-[#445642]/25 px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#445642]">
                             {statsSummary.adherencePct !== null
                                 ? `${statsSummary.adherencePct}% 7d adherence`
                                 : 'No recent logs'}
                         </span>
-                        <span className="bg-[#FBF5EE] border border-[rgba(123,25,40,0.20)] px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#7B1928]">
+                        <span className="bg-[#FCF9F2] border border-[rgba(45, 75, 58,0.20)] px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#2D4B3A]">
                             {activeVersionName}
                         </span>
-                        <span className="bg-[#E7BCAD]/70 border border-[rgba(123,25,40,0.22)] px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#3D0B13] inline-flex items-center space-x-1">
-                            <Flame className="w-3 h-3 text-[#A82117]" />
+                        <span className="bg-[#D5DFCE]/70 border border-[rgba(45, 75, 58,0.22)] px-2.5 py-1 rounded-xl text-[11px] font-semibold text-[#1A2E23] inline-flex items-center space-x-1">
+                            <Flame className="w-3 h-3 text-[#7D2A1B]" />
                             <span>{currentStreak}d streak</span>
                         </span>
                     </>
@@ -681,14 +681,14 @@ export default function LibraryPage() {
                 actions={
                     <div className="flex items-center flex-wrap gap-2.5 w-full md:w-auto">
                         <div className="relative flex-1 min-w-[180px] md:flex-none">
-                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8B313C]" />
+                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4A5D4D]" />
                             <input
                                 type="text"
                                 aria-label="Search supplement stack"
                                 placeholder="Search stack..."
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl pl-10 pr-4 h-9 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:border-[#CF2D20] w-full md:w-52"
+                                className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl pl-10 pr-4 h-9 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:border-[#9A3422] w-full md:w-52"
                             />
                         </div>
                         <Button
@@ -696,9 +696,9 @@ export default function LibraryPage() {
                             size="sm"
                             variant="outline"
                             onClick={() => setIsCoachOpen(true)}
-                            className="bg-[#FBF5EE] hover:bg-[#E5F9FC] text-[#7B1928] border-[rgba(123,25,40,0.32)] rounded-xl h-9 px-3.5 font-semibold"
+                            className="bg-[#FCF9F2] hover:bg-[#E4EBE0] text-[#2D4B3A] border-[rgba(45, 75, 58,0.32)] rounded-xl h-9 px-3.5 font-semibold"
                         >
-                            <Brain className="w-4 h-4 mr-1.5 text-[#1B6B78]" />
+                            <Brain className="w-4 h-4 mr-1.5 text-[#445642]" />
                             <span>Stack Coach</span>
                         </Button>
                         <AiAnalysisDialog supplements={supplements} />
@@ -712,9 +712,9 @@ export default function LibraryPage() {
             {pageError && (
                 <div
                     role="alert"
-                    className="bg-[#CF2D20]/10 border border-[#CF2D20]/30 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                    className="bg-[#9A3422]/10 border border-[#9A3422]/30 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                 >
-                    <div className="flex items-center gap-2.5 text-xs font-semibold text-[#A82117]">
+                    <div className="flex items-center gap-2.5 text-xs font-semibold text-[#7D2A1B]">
                         <AlertTriangle className="w-4 h-4 shrink-0" />
                         <span>{pageError}</span>
                     </div>
@@ -722,7 +722,7 @@ export default function LibraryPage() {
                         <button
                             type="button"
                             onClick={() => void loadData()}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#7B1928] bg-[#FBF5EE] border border-[rgba(123,25,40,0.35)] px-2.5 py-1 rounded-lg hover:bg-[#E5F9FC] cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#2D4B3A] bg-[#FCF9F2] border border-[rgba(45, 75, 58,0.35)] px-2.5 py-1 rounded-lg hover:bg-[#E4EBE0] cursor-pointer"
                         >
                             <RefreshCw className="w-3 h-3" />
                             <span>Retry</span>
@@ -731,7 +731,7 @@ export default function LibraryPage() {
                             type="button"
                             aria-label="Dismiss error"
                             onClick={() => setPageError(null)}
-                            className="p-1 text-[#7B1928] hover:bg-[#F3DDD4] rounded-lg cursor-pointer"
+                            className="p-1 text-[#2D4B3A] hover:bg-[#EFE2D6] rounded-lg cursor-pointer"
                         >
                             <X className="w-3.5 h-3.5" />
                         </button>
@@ -745,9 +745,9 @@ export default function LibraryPage() {
                     {/* 7-Day Stack & Check-in Metrics */}
                     <SectionCard
                         title="7-Day Snapshot"
-                        icon={<Activity className="w-4 h-4 text-[#1B6B78]" />}
+                        icon={<Activity className="w-4 h-4 text-[#445642]" />}
                         action={
-                            <span className="text-xs font-medium text-[#8B313C]">
+                            <span className="text-xs font-medium text-[#4A5D4D]">
                                 {statsSummary.activeSchedulesCount} active doses / day
                             </span>
                         }
@@ -758,32 +758,32 @@ export default function LibraryPage() {
                                 label="Adherence"
                                 pct={statsSummary.adherencePct ?? 0}
                                 displayValue={statsSummary.adherencePct !== null ? `${statsSummary.adherencePct}%` : '—'}
-                                strokeClass="stroke-[#1B6B78]"
+                                strokeClass="stroke-[#445642]"
                             />
                             <ProgressMiniRing
                                 label="Sleep"
                                 pct={(statsSummary.avgSleep ?? 0) * 10}
                                 displayValue={statsSummary.avgSleep !== null ? statsSummary.avgSleep.toFixed(1) : '—'}
-                                strokeClass="stroke-[#7B1928]"
+                                strokeClass="stroke-[#2D4B3A]"
                             />
                             <ProgressMiniRing
                                 label="Focus"
                                 pct={(statsSummary.avgFocus ?? 0) * 10}
                                 displayValue={statsSummary.avgFocus !== null ? statsSummary.avgFocus.toFixed(1) : '—'}
-                                strokeClass="stroke-[#A82117]"
+                                strokeClass="stroke-[#7D2A1B]"
                             />
                             <ProgressMiniRing
                                 label="Energy"
                                 pct={(statsSummary.avgEnergy ?? 0) * 10}
                                 displayValue={statsSummary.avgEnergy !== null ? statsSummary.avgEnergy.toFixed(1) : '—'}
-                                strokeClass="stroke-[#9E5847]"
+                                strokeClass="stroke-[#825130]"
                             />
                         </div>
 
-                        <div className="mt-4 bg-[#F8ECE1] border border-[rgba(123,25,40,0.14)] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="mt-4 bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.14)] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
-                                <p className="text-xs font-bold text-[#7B1928]">Stack Overview</p>
-                                <p className="text-xs text-[#8B313C] mt-0.5">
+                                <p className="text-xs font-bold text-[#2D4B3A]">Stack Overview</p>
+                                <p className="text-xs text-[#4A5D4D] mt-0.5">
                                     {supplements.length === 0
                                         ? 'Add supplements to build your daily protocol and run interaction checks.'
                                         : `Tracking ${supplements.length} supplements across ${statsSummary.activeSchedulesCount} scheduled doses.`}
@@ -792,7 +792,7 @@ export default function LibraryPage() {
                             <button
                                 type="button"
                                 onClick={() => setIsCoachOpen(true)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E5F9FC] border border-[#1B6B78]/25 text-xs font-semibold text-[#1B6B78] hover:bg-[#7B1928] hover:text-[#F8ECE1] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E4EBE0] border border-[#445642]/25 text-xs font-semibold text-[#445642] hover:bg-[#2D4B3A] hover:text-[#F6F1E5] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
                             >
                                 <Brain className="w-3.5 h-3.5" />
                                 <span>Ask Stack Coach</span>
@@ -803,9 +803,9 @@ export default function LibraryPage() {
                     {/* Supplement Grid */}
                     <SectionCard
                         title="Your Supplements"
-                        icon={<Pill className="w-4 h-4 text-[#7B1928]" />}
+                        icon={<Pill className="w-4 h-4 text-[#2D4B3A]" />}
                         action={
-                            <span className="text-xs font-medium text-[#8B313C]">
+                            <span className="text-xs font-medium text-[#4A5D4D]">
                                 {filteredSupplements.length} shown
                             </span>
                         }
@@ -829,7 +829,7 @@ export default function LibraryPage() {
                                                     ?.querySelector<HTMLButtonElement>('button')
                                                     ?.click()
                                             }}
-                                            className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1]"
+                                            className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5]"
                                         >
                                             <Plus className="w-4 h-4 mr-1.5" />
                                             Add Supplement
@@ -879,10 +879,10 @@ export default function LibraryPage() {
                                                 }
                                             }}
                                             className={cn(
-                                                'p-4 rounded-2xl border cursor-pointer transition-colors relative overflow-hidden flex flex-col justify-between bg-[#F8ECE1]/70',
+                                                'p-4 rounded-2xl border cursor-pointer transition-colors relative overflow-hidden flex flex-col justify-between bg-[#F6F1E5]/70',
                                                 isExpanded
-                                                    ? 'border-[#7B1928] bg-[#FBF5EE]'
-                                                    : 'border-[rgba(123,25,40,0.16)] hover:border-[rgba(123,25,40,0.38)]'
+                                                    ? 'border-[#2D4B3A] bg-[#FCF9F2]'
+                                                    : 'border-[rgba(45, 75, 58,0.16)] hover:border-[rgba(45, 75, 58,0.38)]'
                                             )}
                                         >
                                             <div
@@ -893,10 +893,10 @@ export default function LibraryPage() {
                                             <div>
                                                 <div className="flex justify-between items-start gap-2 pl-2">
                                                     <div className="min-w-0">
-                                                        <span className="text-[11px] font-semibold text-[#1B6B78] block truncate">
+                                                        <span className="text-[11px] font-semibold text-[#445642] block truncate">
                                                             {compactSubtitle}
                                                         </span>
-                                                        <h3 className="text-sm font-bold text-[#7B1928] leading-snug mt-0.5 break-words">
+                                                        <h3 className="text-sm font-bold text-[#2D4B3A] leading-snug mt-0.5 break-words">
                                                             {sup.name}
                                                         </h3>
                                                     </div>
@@ -904,7 +904,7 @@ export default function LibraryPage() {
                                                         <button
                                                             type="button"
                                                             onClick={(e) => startEditSupplement(sup, e)}
-                                                            className="p-1.5 rounded-lg text-[#8B313C] hover:text-[#7B1928] hover:bg-[#F3DDD4] transition-colors cursor-pointer"
+                                                            className="p-1.5 rounded-lg text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#EFE2D6] transition-colors cursor-pointer"
                                                             title="Edit supplement & notes"
                                                             aria-label={`Edit ${sup.name}`}
                                                         >
@@ -913,7 +913,7 @@ export default function LibraryPage() {
                                                         <Link
                                                             href={safeResearchHref(sup.name)}
                                                             onClick={(e) => e.stopPropagation()}
-                                                            className="p-1.5 rounded-lg text-[#8B313C] hover:text-[#1B6B78] hover:bg-[#E5F9FC]"
+                                                            className="p-1.5 rounded-lg text-[#4A5D4D] hover:text-[#445642] hover:bg-[#E4EBE0]"
                                                             title="Research summary"
                                                             aria-label={`Research ${sup.name}`}
                                                         >
@@ -923,8 +923,8 @@ export default function LibraryPage() {
                                                             type="button"
                                                             onClick={(e) => toggleFavorite(supKey, e)}
                                                             className={cn(
-                                                                'p-1.5 rounded-lg transition-colors hover:bg-[#F3DDD4] cursor-pointer',
-                                                                isFav ? 'text-[#A82117]' : 'text-[#8B313C]'
+                                                                'p-1.5 rounded-lg transition-colors hover:bg-[#EFE2D6] cursor-pointer',
+                                                                isFav ? 'text-[#7D2A1B]' : 'text-[#4A5D4D]'
                                                             )}
                                                             aria-label="Favorite"
                                                         >
@@ -933,7 +933,7 @@ export default function LibraryPage() {
                                                         <button
                                                             type="button"
                                                             onClick={(e) => handleDeleteSupplement(sup.id, e)}
-                                                            className="p-1.5 rounded-lg text-[#8B313C] hover:text-[#A82117] hover:bg-[#CF2D20]/10 transition-colors cursor-pointer"
+                                                            className="p-1.5 rounded-lg text-[#4A5D4D] hover:text-[#7D2A1B] hover:bg-[#9A3422]/10 transition-colors cursor-pointer"
                                                             aria-label="Delete supplement"
                                                         >
                                                             <Trash className="w-3.5 h-3.5" />
@@ -942,16 +942,16 @@ export default function LibraryPage() {
                                                 </div>
 
                                                 <div className="flex items-center flex-wrap gap-1.5 mt-2.5 pl-2">
-                                                    <span className="text-[11px] font-semibold text-[#7B1928] bg-[#F3DDD4] px-2 py-0.5 rounded-md">
+                                                    <span className="text-[11px] font-semibold text-[#2D4B3A] bg-[#EFE2D6] px-2 py-0.5 rounded-md">
                                                         {sup.category}
                                                     </span>
                                                     {sup.form && sup.form.toLowerCase() !== 'supplement' && (
-                                                        <span className="text-[11px] font-medium text-[#8B313C] bg-[#FBF5EE] border border-[rgba(123,25,40,0.14)] px-2 py-0.5 rounded-md">
+                                                        <span className="text-[11px] font-medium text-[#4A5D4D] bg-[#FCF9F2] border border-[rgba(45, 75, 58,0.14)] px-2 py-0.5 rounded-md">
                                                             {sup.form}
                                                         </span>
                                                     )}
                                                     {sup.notes && (
-                                                        <span className="text-[11px] font-medium text-[#1B6B78] bg-[#E5F9FC] px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+                                                        <span className="text-[11px] font-medium text-[#445642] bg-[#E4EBE0] px-2 py-0.5 rounded-md inline-flex items-center gap-1">
                                                             <NotebookPen className="w-3 h-3" />
                                                             <span>Notes</span>
                                                         </span>
@@ -961,7 +961,7 @@ export default function LibraryPage() {
 
                                             {isExpanded && (
                                                 <div
-                                                    className="mt-3.5 pt-3.5 border-t border-[rgba(123,25,40,0.12)] pl-2 space-y-3 text-xs"
+                                                    className="mt-3.5 pt-3.5 border-t border-[rgba(45, 75, 58,0.12)] pl-2 space-y-3 text-xs"
                                                     onClick={(e) => e.stopPropagation()}
                                                 >
                                                     {isEditingThis ? (
@@ -976,7 +976,7 @@ export default function LibraryPage() {
                                                                     value={editName}
                                                                     onChange={(e) => setEditName(e.target.value)}
                                                                     placeholder="Name"
-                                                                    className="col-span-2 bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#7B1928] focus:outline-none focus:border-[#CF2D20]"
+                                                                    className="col-span-2 bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
                                                                     required
                                                                 />
                                                                 <input
@@ -985,7 +985,7 @@ export default function LibraryPage() {
                                                                     value={editBrand}
                                                                     onChange={(e) => setEditBrand(e.target.value)}
                                                                     placeholder="Brand (optional)"
-                                                                    className="bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#7B1928] focus:outline-none focus:border-[#CF2D20]"
+                                                                    className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
                                                                 />
                                                                 <input
                                                                     type="text"
@@ -993,13 +993,13 @@ export default function LibraryPage() {
                                                                     value={editCategory}
                                                                     onChange={(e) => setEditCategory(e.target.value)}
                                                                     placeholder="Category"
-                                                                    className="bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#7B1928] focus:outline-none focus:border-[#CF2D20]"
+                                                                    className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
                                                                 />
                                                                 <select
                                                                     aria-label="Form"
                                                                     value={editForm}
                                                                     onChange={(e) => setEditForm(e.target.value)}
-                                                                    className="bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#7B1928] [color-scheme:light] focus:outline-none"
+                                                                    className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] [color-scheme:light] focus:outline-none"
                                                                 >
                                                                     <option value="Powder">Powder</option>
                                                                     <option value="Pill">Pill</option>
@@ -1013,7 +1013,7 @@ export default function LibraryPage() {
                                                                     value={editReorderUrl}
                                                                     onChange={(e) => setEditReorderUrl(e.target.value)}
                                                                     placeholder="Reorder URL (https://...)"
-                                                                    className="bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#7B1928] focus:outline-none focus:border-[#CF2D20]"
+                                                                    className="bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
                                                                 />
                                                             </div>
                                                             <textarea
@@ -1022,10 +1022,10 @@ export default function LibraryPage() {
                                                                 onChange={(e) => setEditNotes(e.target.value)}
                                                                 placeholder="Journal / notes (e.g. take with fat-containing meal)..."
                                                                 rows={2}
-                                                                className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#7B1928] focus:outline-none focus:border-[#CF2D20]"
+                                                                className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-lg px-2.5 py-1.5 text-xs text-[#2D4B3A] focus:outline-none focus:border-[#9A3422]"
                                                             />
                                                             {editError && (
-                                                                <p className="text-[11px] font-semibold text-[#A82117]">
+                                                                <p className="text-[11px] font-semibold text-[#7D2A1B]">
                                                                     {editError}
                                                                 </p>
                                                             )}
@@ -1033,14 +1033,14 @@ export default function LibraryPage() {
                                                                 <button
                                                                     type="button"
                                                                     onClick={cancelEditSupplement}
-                                                                    className="px-2.5 py-1 rounded-lg border border-[rgba(123,25,40,0.30)] text-[#7B1928] text-[11px] font-semibold hover:bg-[#F3DDD4] cursor-pointer"
+                                                                    className="px-2.5 py-1 rounded-lg border border-[rgba(45, 75, 58,0.30)] text-[#2D4B3A] text-[11px] font-semibold hover:bg-[#EFE2D6] cursor-pointer"
                                                                 >
                                                                     Cancel
                                                                 </button>
                                                                 <button
                                                                     type="submit"
                                                                     disabled={isSavingEdit}
-                                                                    className="px-3 py-1 rounded-lg bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-[11px] font-semibold cursor-pointer"
+                                                                    className="px-3 py-1 rounded-lg bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-[11px] font-semibold cursor-pointer"
                                                                 >
                                                                     {isSavingEdit ? 'Saving...' : 'Save'}
                                                                 </button>
@@ -1048,10 +1048,10 @@ export default function LibraryPage() {
                                                         </form>
                                                     ) : (
                                                         <>
-                                                            <div className="flex flex-wrap justify-between items-center gap-2 text-[#8B313C]">
+                                                            <div className="flex flex-wrap justify-between items-center gap-2 text-[#4A5D4D]">
                                                                 <div>
                                                                     <span className="block">Schedule:</span>
-                                                                    <span className="font-bold text-[#7B1928]">
+                                                                    <span className="font-bold text-[#2D4B3A]">
                                                                         {supSchedules.length > 0
                                                                             ? supSchedules
                                                                                   .map(
@@ -1072,15 +1072,15 @@ export default function LibraryPage() {
                                                             </div>
 
                                                             {hasInventory ? (
-                                                                <div className="flex justify-between items-center text-[#8B313C]">
+                                                                <div className="flex justify-between items-center text-[#4A5D4D]">
                                                                     <span>Remaining:</span>
                                                                     <span
                                                                         className={cn(
                                                                             'font-bold',
                                                                             hasInventory.amount_remaining <=
                                                                                 (hasInventory.low_stock_threshold ?? 5)
-                                                                                ? 'text-[#A82117]'
-                                                                                : 'text-[#1B6B78]'
+                                                                                ? 'text-[#7D2A1B]'
+                                                                                : 'text-[#445642]'
                                                                         )}
                                                                     >
                                                                         {hasInventory.amount_remaining}{' '}
@@ -1088,17 +1088,17 @@ export default function LibraryPage() {
                                                                     </span>
                                                                 </div>
                                                             ) : (
-                                                                <div className="text-[#8B313C]">Inventory not tracked</div>
+                                                                <div className="text-[#4A5D4D]">Inventory not tracked</div>
                                                             )}
 
-                                                            <div className="flex items-start justify-between gap-2 border-l-2 border-[#7B1928]/30 pl-2.5">
-                                                                <p className="text-[#7B1928]">
+                                                            <div className="flex items-start justify-between gap-2 border-l-2 border-[#2D4B3A]/30 pl-2.5">
+                                                                <p className="text-[#2D4B3A]">
                                                                     {sup.notes || 'No journal notes yet.'}
                                                                 </p>
                                                                 <button
                                                                     type="button"
                                                                     onClick={(e) => startEditSupplement(sup, e)}
-                                                                    className="text-[11px] font-semibold text-[#1B6B78] hover:underline shrink-0 cursor-pointer"
+                                                                    className="text-[11px] font-semibold text-[#445642] hover:underline shrink-0 cursor-pointer"
                                                                 >
                                                                     Edit
                                                                 </button>
@@ -1108,13 +1108,13 @@ export default function LibraryPage() {
                                                 </div>
                                             )}
 
-                                            <div className="flex justify-between items-center mt-3 pt-2.5 border-t border-[rgba(123,25,40,0.10)] pl-2">
-                                                <span className="text-[11px] font-medium text-[#8B313C]">
+                                            <div className="flex justify-between items-center mt-3 pt-2.5 border-t border-[rgba(45, 75, 58,0.10)] pl-2">
+                                                <span className="text-[11px] font-medium text-[#4A5D4D]">
                                                     {isExpanded ? 'Collapse' : 'Schedule & notes'}
                                                 </span>
                                                 <ChevronRight
                                                     className={cn(
-                                                        'w-3.5 h-3.5 text-[#8B313C] transition-transform',
+                                                        'w-3.5 h-3.5 text-[#4A5D4D] transition-transform',
                                                         isExpanded && 'rotate-90'
                                                     )}
                                                 />
@@ -1130,7 +1130,7 @@ export default function LibraryPage() {
                     <SectionCard
                         title="Daily Schedule Timeline"
                         subtitle={`${activeSchedules.length} active scheduled ${activeSchedules.length === 1 ? 'dose' : 'doses'} per day`}
-                        icon={<Clock className="w-4 h-4 text-[#7B1928]" />}
+                        icon={<Clock className="w-4 h-4 text-[#2D4B3A]" />}
                     >
                         {activeSchedules.length === 0 ? (
                             <EmptyState
@@ -1139,7 +1139,7 @@ export default function LibraryPage() {
                                 description="Open any supplement card above and choose Schedule to organize your daily timing."
                             />
                         ) : (
-                            <div className="relative border-l-2 border-[rgba(123,25,40,0.20)] pl-6 ml-2 space-y-6">
+                            <div className="relative border-l-2 border-[rgba(45, 75, 58,0.20)] pl-6 ml-2 space-y-6">
                                 {(['Morning', 'Afternoon', 'Evening', 'Night'] as const).map((slot) => {
                                     const slotSchedules = timelineSlots[slot]
                                     const groupedEntries = groupSlotSchedules(slotSchedules)
@@ -1147,44 +1147,44 @@ export default function LibraryPage() {
 
                                     return (
                                         <div key={slot} className="relative">
-                                            <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-[#FBF5EE] border-2 border-[#7B1928] flex items-center justify-center">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-[#CF2D20]" />
+                                            <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-[#FCF9F2] border-2 border-[#2D4B3A] flex items-center justify-center">
+                                                <div className="w-1.5 h-1.5 rounded-full bg-[#9A3422]" />
                                             </div>
 
                                             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                                <h3 className="text-xs font-bold text-[#7B1928] flex items-center gap-1.5">
+                                                <h3 className="text-xs font-bold text-[#2D4B3A] flex items-center gap-1.5">
                                                     <span>{slot}</span>
-                                                    <span className="text-[11px] text-[#8B313C] font-medium">
+                                                    <span className="text-[11px] text-[#4A5D4D] font-medium">
                                                         ({slotSchedules.length}{' '}
                                                         {slotSchedules.length === 1 ? 'dose' : 'doses'})
                                                     </span>
                                                 </h3>
                                                 {slotTotals && (
-                                                    <span className="text-[11px] font-semibold text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/20 px-2 py-0.5 rounded-full">
+                                                    <span className="text-[11px] font-semibold text-[#445642] bg-[#E4EBE0] border border-[#445642]/20 px-2 py-0.5 rounded-full">
                                                         Daily total: {slotTotals}
                                                     </span>
                                                 )}
                                             </div>
 
                                             {groupedEntries.length === 0 ? (
-                                                <p className="text-xs text-[#8B313C]">No supplements scheduled.</p>
+                                                <p className="text-xs text-[#4A5D4D]">No supplements scheduled.</p>
                                             ) : (
                                                 <div className="flex flex-wrap gap-2">
                                                     {groupedEntries.map((entry) => (
                                                         <div
                                                             key={`${slot}-${entry.key}`}
-                                                            className="px-3 py-1.5 rounded-xl bg-[#F8ECE1] border border-[rgba(123,25,40,0.18)] flex items-center space-x-2 text-xs text-[#7B1928]"
+                                                            className="px-3 py-1.5 rounded-xl bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.18)] flex items-center space-x-2 text-xs text-[#2D4B3A]"
                                                         >
                                                             <div
                                                                 className="w-2 h-2 rounded-full shrink-0"
                                                                 style={{ backgroundColor: entry.colorHex }}
                                                             />
                                                             <span className="font-semibold">{entry.name}</span>
-                                                            <span className="text-[11px] text-[#8B313C]">
+                                                            <span className="text-[11px] text-[#4A5D4D]">
                                                                 {formatAmount(entry.totalAmount)} {entry.unit}
                                                             </span>
                                                             {entry.count > 1 && (
-                                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#F3DDD4] text-[#7B1928]">
+                                                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#EFE2D6] text-[#2D4B3A]">
                                                                     &times;{entry.count}
                                                                 </span>
                                                             )}
@@ -1202,7 +1202,7 @@ export default function LibraryPage() {
                     {/* Stack Versions */}
                     <SectionCard
                         title="Stack Versions"
-                        icon={<GitBranch className="w-4 h-4 text-[#7B1928]" />}
+                        icon={<GitBranch className="w-4 h-4 text-[#2D4B3A]" />}
                         action={
                             <button
                                 type="button"
@@ -1210,7 +1210,7 @@ export default function LibraryPage() {
                                     setVersionError(null)
                                     setShowCommitDialog(true)
                                 }}
-                                className="flex items-center space-x-1 text-xs font-bold text-[#7B1928] hover:text-[#A82117] cursor-pointer"
+                                className="flex items-center space-x-1 text-xs font-bold text-[#2D4B3A] hover:text-[#7D2A1B] cursor-pointer"
                             >
                                 <Plus className="w-3.5 h-3.5" />
                                 <span>Save Snapshot</span>
@@ -1218,14 +1218,14 @@ export default function LibraryPage() {
                         }
                     >
                         {showCommitDialog && (
-                            <div className="bg-[#F8ECE1] border border-[rgba(123,25,40,0.20)] rounded-xl p-4 mb-4 space-y-3">
+                            <div className="bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.20)] rounded-xl p-4 mb-4 space-y-3">
                                 <div className="flex justify-between items-center">
-                                    <h3 className="text-xs font-bold text-[#7B1928]">Save Stack Snapshot</h3>
+                                    <h3 className="text-xs font-bold text-[#2D4B3A]">Save Stack Snapshot</h3>
                                     <button
                                         type="button"
                                         aria-label="Close snapshot dialog"
                                         onClick={() => setShowCommitDialog(false)}
-                                        className="text-[#8B313C] hover:text-[#7B1928] cursor-pointer"
+                                        className="text-[#4A5D4D] hover:text-[#2D4B3A] cursor-pointer"
                                     >
                                         <X className="w-3.5 h-3.5" />
                                     </button>
@@ -1234,14 +1234,14 @@ export default function LibraryPage() {
                                     value={newVersionName}
                                     onChange={(e) => setNewVersionName(e.target.value)}
                                     placeholder="Version name (e.g. Hypertrophy Block v2)"
-                                    className="w-full bg-[#FFFFFF] border border-[rgba(123,25,40,0.55)] rounded-xl px-3 py-2 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:border-[#CF2D20]"
+                                    className="w-full bg-[#FFFFFF] border border-[rgba(45, 75, 58,0.55)] rounded-xl px-3 py-2 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:border-[#9A3422]"
                                 />
-                                {versionError && <p className="text-xs font-semibold text-[#A82117]">{versionError}</p>}
+                                {versionError && <p className="text-xs font-semibold text-[#7D2A1B]">{versionError}</p>}
                                 <button
                                     type="button"
                                     onClick={handleCommitStack}
                                     disabled={isSavingVersion || !newVersionName.trim()}
-                                    className="w-full bg-[#7B1928] hover:bg-[#54101B] disabled:opacity-50 text-[#F8ECE1] font-semibold text-xs h-9 rounded-xl transition-colors cursor-pointer"
+                                    className="w-full bg-[#2D4B3A] hover:bg-[#20372A] disabled:opacity-50 text-[#F6F1E5] font-semibold text-xs h-9 rounded-xl transition-colors cursor-pointer"
                                 >
                                     {isSavingVersion ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Save Snapshot'}
                                 </button>
@@ -1255,27 +1255,27 @@ export default function LibraryPage() {
                                 description="Save a snapshot of your current active schedule to compare or switch protocols later."
                             />
                         ) : (
-                            <div className="space-y-3.5 relative before:absolute before:inset-y-0 before:left-3.5 before:w-0.5 before:bg-[rgba(123,25,40,0.16)]">
+                            <div className="space-y-3.5 relative before:absolute before:inset-y-0 before:left-3.5 before:w-0.5 before:bg-[rgba(45, 75, 58,0.16)]">
                                 {versions.map((ver, idx) => (
                                     <div key={ver.id || `ver-${idx}`} className="relative pl-8 flex items-center justify-between gap-2">
                                         <div
                                             className={cn(
                                                 'absolute left-[9px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2',
                                                 ver.is_active
-                                                    ? 'border-[#1B6B78] bg-[#E5F9FC]'
-                                                    : 'border-[#9E5847] bg-[#FBF5EE]'
+                                                    ? 'border-[#445642] bg-[#E4EBE0]'
+                                                    : 'border-[#825130] bg-[#FCF9F2]'
                                             )}
                                         />
                                         <div className="min-w-0">
                                             <h3
                                                 className={cn(
                                                     'text-xs font-bold truncate',
-                                                    ver.is_active ? 'text-[#1B6B78]' : 'text-[#7B1928]'
+                                                    ver.is_active ? 'text-[#445642]' : 'text-[#2D4B3A]'
                                                 )}
                                             >
                                                 {ver.version_name}
                                             </h3>
-                                            <span className="text-[11px] text-[#8B313C]">
+                                            <span className="text-[11px] text-[#4A5D4D]">
                                                 {formatStackVersionDate(ver.created_at)}
                                             </span>
                                         </div>
@@ -1284,7 +1284,7 @@ export default function LibraryPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => handleRestoreVersion(ver.id, ver.version_name)}
-                                                className="bg-[#F8ECE1] border border-[rgba(123,25,40,0.28)] hover:bg-[#E5F9FC] px-2.5 py-1 rounded-lg text-[#7B1928] text-[11px] font-semibold flex items-center space-x-1 cursor-pointer shrink-0"
+                                                className="bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.28)] hover:bg-[#E4EBE0] px-2.5 py-1 rounded-lg text-[#2D4B3A] text-[11px] font-semibold flex items-center space-x-1 cursor-pointer shrink-0"
                                             >
                                                 <Undo2 className="w-3 h-3" />
                                                 <span>Activate</span>
@@ -1302,7 +1302,7 @@ export default function LibraryPage() {
                     {/* Goal Filter */}
                     <SectionCard
                         title="Filter by Goal"
-                        icon={<Trophy className="w-4 h-4 text-[#A82117]" />}
+                        icon={<Trophy className="w-4 h-4 text-[#7D2A1B]" />}
                     >
                         <div className="flex flex-wrap gap-1.5">
                             {LIBRARY_GOALS.map((goal) => (
@@ -1313,8 +1313,8 @@ export default function LibraryPage() {
                                     className={cn(
                                         'px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer',
                                         activeGoal === goal
-                                            ? 'bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]'
-                                            : 'bg-[#F8ECE1] border-[rgba(123,25,40,0.20)] text-[#7B1928] hover:bg-[#E5F9FC]'
+                                            ? 'bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]'
+                                            : 'bg-[#F6F1E5] border-[rgba(45, 75, 58,0.20)] text-[#2D4B3A] hover:bg-[#E4EBE0]'
                                     )}
                                 >
                                     {goal}
@@ -1326,7 +1326,7 @@ export default function LibraryPage() {
                     {/* Stack Metrics */}
                     <SectionCard
                         title="Stack Metrics"
-                        icon={<TrendingUp className="w-4 h-4 text-[#1B6B78]" />}
+                        icon={<TrendingUp className="w-4 h-4 text-[#445642]" />}
                     >
                         <div className="grid grid-cols-2 gap-3">
                             <StatTile
@@ -1342,17 +1342,17 @@ export default function LibraryPage() {
                         </div>
 
                         <div className="space-y-1.5 pt-4">
-                            <div className="flex justify-between text-xs font-medium text-[#8B313C]">
+                            <div className="flex justify-between text-xs font-medium text-[#4A5D4D]">
                                 <span>Inventory Capacity</span>
-                                <span className="text-[#7B1928] font-semibold">
+                                <span className="text-[#2D4B3A] font-semibold">
                                     {statsSummary.inventoryCapacityPct !== null
                                         ? `${statsSummary.inventoryCapacityPct}%`
                                         : 'No inventory'}
                                 </span>
                             </div>
-                            <div className="w-full h-2 bg-[#E7BCAD]/65 rounded-full overflow-hidden">
+                            <div className="w-full h-2 bg-[#D5DFCE]/65 rounded-full overflow-hidden">
                                 <div
-                                    className="h-full bg-gradient-to-r from-[#7B1928] to-[#CF2D20] transition-all"
+                                    className="h-full bg-gradient-to-r from-[#2D4B3A] to-[#9A3422] transition-all"
                                     style={{ width: `${statsSummary.inventoryCapacityPct ?? 0}%` }}
                                 />
                             </div>
@@ -1362,11 +1362,11 @@ export default function LibraryPage() {
                     {/* Inventory */}
                     <SectionCard
                         title="Inventory"
-                        icon={<ShoppingCart className="w-4 h-4 text-[#7B1928]" />}
+                        icon={<ShoppingCart className="w-4 h-4 text-[#2D4B3A]" />}
                     >
                         <div className="space-y-2.5">
                             {inventory.length === 0 ? (
-                                <p className="text-xs text-[#8B313C] text-center py-2">No inventory tracked yet.</p>
+                                <p className="text-xs text-[#4A5D4D] text-center py-2">No inventory tracked yet.</p>
                             ) : (
                                 inventory.map((item, idx) => {
                                     const remaining = item.amount_remaining ?? 0
@@ -1379,16 +1379,16 @@ export default function LibraryPage() {
                                     return (
                                         <div
                                             key={item.id || `inv-${idx}`}
-                                            className="p-3 bg-[#F8ECE1] border border-[rgba(123,25,40,0.14)] rounded-xl flex items-center justify-between gap-2"
+                                            className="p-3 bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.14)] rounded-xl flex items-center justify-between gap-2"
                                         >
                                             <div className="min-w-0">
-                                                <h3 className="text-xs font-bold text-[#7B1928] truncate">
+                                                <h3 className="text-xs font-bold text-[#2D4B3A] truncate">
                                                     {suppName}
                                                 </h3>
                                                 <span
                                                     className={cn(
                                                         'text-[11px] block mt-0.5',
-                                                        isLow ? 'text-[#A82117] font-bold' : 'text-[#8B313C] font-medium'
+                                                        isLow ? 'text-[#7D2A1B] font-bold' : 'text-[#4A5D4D] font-medium'
                                                     )}
                                                 >
                                                     {remaining} {item.unit || 'servings'} left
@@ -1400,7 +1400,7 @@ export default function LibraryPage() {
                                                     href={reorderUrl}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="bg-[#7B1928] hover:bg-[#54101B] p-2 rounded-lg text-[#F8ECE1] transition-colors shrink-0"
+                                                    className="bg-[#2D4B3A] hover:bg-[#20372A] p-2 rounded-lg text-[#F6F1E5] transition-colors shrink-0"
                                                     aria-label={`Reorder ${suppName}`}
                                                 >
                                                     <ShoppingCart className="w-3.5 h-3.5" />
@@ -1410,8 +1410,8 @@ export default function LibraryPage() {
                                                     className={cn(
                                                         'text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0',
                                                         isLow
-                                                            ? 'bg-[#CF2D20]/12 text-[#A82117]'
-                                                            : 'bg-[#E5F9FC] text-[#1B6B78]'
+                                                            ? 'bg-[#9A3422]/12 text-[#7D2A1B]'
+                                                            : 'bg-[#E4EBE0] text-[#445642]'
                                                     )}
                                                 >
                                                     {isLow ? 'Low' : 'Stocked'}
@@ -1427,10 +1427,10 @@ export default function LibraryPage() {
                     {/* Stack Alerts */}
                     <SectionCard
                         title="Stack Alerts"
-                        icon={<AlertTriangle className="w-4 h-4 text-[#A82117]" />}
+                        icon={<AlertTriangle className="w-4 h-4 text-[#7D2A1B]" />}
                     >
                         {realAlerts.length === 0 ? (
-                            <p className="text-xs text-[#8B313C]">No inventory or scheduling alerts right now.</p>
+                            <p className="text-xs text-[#4A5D4D]">No inventory or scheduling alerts right now.</p>
                         ) : (
                             <div className="space-y-2.5 text-xs">
                                 {realAlerts.map((alertItem, idx) => (
@@ -1439,8 +1439,8 @@ export default function LibraryPage() {
                                         className={cn(
                                             'p-3 rounded-xl border',
                                             alertItem.tone === 'amber'
-                                                ? 'bg-[#E7BCAD]/55 border-[#CF2D20]/35 text-[#3D0B13]'
-                                                : 'bg-[#E5F9FC] border-[#1B6B78]/30 text-[#7B1928]'
+                                                ? 'bg-[#D5DFCE]/55 border-[#9A3422]/35 text-[#1A2E23]'
+                                                : 'bg-[#E4EBE0] border-[#445642]/30 text-[#2D4B3A]'
                                         )}
                                     >
                                         <span className="font-bold block mb-0.5">{alertItem.title}</span>
@@ -1454,27 +1454,27 @@ export default function LibraryPage() {
                     {/* Compact Share Stack Card */}
                     <SectionCard
                         title="Share Stack"
-                        icon={<Share2 className="w-4 h-4 text-[#7B1928]" />}
+                        icon={<Share2 className="w-4 h-4 text-[#2D4B3A]" />}
                     >
                         <div className="space-y-3">
                             <div
                                 ref={shareCardRef}
-                                className="relative rounded-2xl overflow-hidden border border-[rgba(123,25,40,0.28)] p-4 space-y-3 shadow-lg bg-gradient-to-br from-[#7B1928] via-[#54101B] to-[#3D0B13]"
+                                className="relative rounded-2xl overflow-hidden border border-[rgba(45, 75, 58,0.28)] p-4 space-y-3 shadow-lg bg-gradient-to-br from-[#2D4B3A] via-[#20372A] to-[#1A2E23]"
                             >
                                 <div
                                     aria-hidden="true"
-                                    className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-[#E6623D]/25 blur-2xl"
+                                    className="pointer-events-none absolute -top-10 -right-10 w-32 h-32 rounded-full bg-[#C79672]/25 blur-2xl"
                                 />
                                 <div className="flex justify-between items-start relative z-10 gap-2">
                                     <div>
-                                        <span className="text-[10px] font-bold tracking-wider text-[#E5F9FC] bg-[#E5F9FC]/15 border border-[#E5F9FC]/30 px-2 py-0.5 rounded-md uppercase">
+                                        <span className="text-[10px] font-bold tracking-wider text-[#E4EBE0] bg-[#E4EBE0]/15 border border-[#E4EBE0]/30 px-2 py-0.5 rounded-md uppercase">
                                             SuppSync Stack
                                         </span>
-                                        <h3 className="text-xs font-bold text-[#F8ECE1] leading-none mt-2">
+                                        <h3 className="text-xs font-bold text-[#F6F1E5] leading-none mt-2">
                                             @{resolvedUsername || profile?.username || 'member'}
                                         </h3>
                                     </div>
-                                    <div className="bg-[#F8ECE1]/15 border border-[#F8ECE1]/30 px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-[#F8ECE1] shrink-0">
+                                    <div className="bg-[#F6F1E5]/15 border border-[#F6F1E5]/30 px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-[#F6F1E5] shrink-0">
                                         {statsSummary.adherencePct !== null
                                             ? `${statsSummary.adherencePct}% Adherence`
                                             : `${supplements.length} Items`}
@@ -1483,7 +1483,7 @@ export default function LibraryPage() {
 
                                 <div className="space-y-1.5 relative z-10">
                                     {supplements.length === 0 ? (
-                                        <p className="text-[11px] text-[#E7BCAD] bg-[#3D0B13]/55 border border-[#F8ECE1]/15 px-3 py-2 rounded-xl text-center">
+                                        <p className="text-[11px] text-[#D5DFCE] bg-[#1A2E23]/55 border border-[#F6F1E5]/15 px-3 py-2 rounded-xl text-center">
                                             Add supplements to generate your stack card.
                                         </p>
                                     ) : (
@@ -1491,26 +1491,26 @@ export default function LibraryPage() {
                                             {supplements.slice(0, 4).map((s, idx) => (
                                                 <div
                                                     key={s.id || `share-${idx}`}
-                                                    className="flex items-center justify-between gap-2 bg-[#3D0B13]/65 border border-[#F8ECE1]/18 px-3 py-1.5 rounded-xl"
+                                                    className="flex items-center justify-between gap-2 bg-[#1A2E23]/65 border border-[#F6F1E5]/18 px-3 py-1.5 rounded-xl"
                                                 >
                                                     <div className="flex items-center space-x-2 min-w-0">
                                                         <div
-                                                            className="w-2 h-2 rounded-full shrink-0 border border-[#F8ECE1]/40"
+                                                            className="w-2 h-2 rounded-full shrink-0 border border-[#F6F1E5]/40"
                                                             style={{
-                                                                backgroundColor: safeColorHex(s.color_hex, '#E6623D'),
+                                                                backgroundColor: safeColorHex(s.color_hex, '#C79672'),
                                                             }}
                                                         />
-                                                        <span className="text-[11px] font-semibold text-[#F8ECE1] truncate">
+                                                        <span className="text-[11px] font-semibold text-[#F6F1E5] truncate">
                                                             {s.name}
                                                         </span>
                                                     </div>
-                                                    <span className="text-[10px] font-medium text-[#E7BCAD] shrink-0">
+                                                    <span className="text-[10px] font-medium text-[#D5DFCE] shrink-0">
                                                         {s.category || 'Supplement'}
                                                     </span>
                                                 </div>
                                             ))}
                                             {supplements.length > 4 && (
-                                                <p className="text-[10px] font-medium text-[#E7BCAD] text-center">
+                                                <p className="text-[10px] font-medium text-[#D5DFCE] text-center">
                                                     + {supplements.length - 4} more supplements
                                                 </p>
                                             )}
@@ -1518,12 +1518,12 @@ export default function LibraryPage() {
                                     )}
                                 </div>
 
-                                <div className="flex justify-between items-center pt-2.5 border-t border-[#F8ECE1]/20 relative z-10">
-                                    <span className="text-[10px] font-semibold text-[#F8ECE1] inline-flex items-center space-x-1">
-                                        <Flame className="w-3 h-3 text-[#E7BCAD]" />
+                                <div className="flex justify-between items-center pt-2.5 border-t border-[#F6F1E5]/20 relative z-10">
+                                    <span className="text-[10px] font-semibold text-[#F6F1E5] inline-flex items-center space-x-1">
+                                        <Flame className="w-3 h-3 text-[#D5DFCE]" />
                                         <span>{currentStreak} Day Streak</span>
                                     </span>
-                                    <span className="text-[10px] text-[#E7BCAD]">SuppSync</span>
+                                    <span className="text-[10px] text-[#D5DFCE]">SuppSync</span>
                                 </div>
                             </div>
 
@@ -1533,7 +1533,7 @@ export default function LibraryPage() {
                                         type="button"
                                         onClick={handleDownloadPng}
                                         disabled={isExporting}
-                                        className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs h-9 rounded-xl transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
+                                        className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold text-xs h-9 rounded-xl transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
                                     >
                                         {isExporting ? (
                                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1548,15 +1548,15 @@ export default function LibraryPage() {
                                     <button
                                         type="button"
                                         onClick={() => setShowShareModal(!showShareModal)}
-                                        className="bg-[#F8ECE1] border border-[rgba(123,25,40,0.32)] hover:bg-[#E5F9FC] text-[#7B1928] font-semibold text-xs h-9 rounded-xl transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
+                                        className="bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.32)] hover:bg-[#E4EBE0] text-[#2D4B3A] font-semibold text-xs h-9 rounded-xl transition-colors flex items-center justify-center space-x-1.5 cursor-pointer"
                                     >
-                                        <Share2 className="w-3.5 h-3.5 text-[#7B1928]" />
+                                        <Share2 className="w-3.5 h-3.5 text-[#2D4B3A]" />
                                         <span>Share</span>
                                     </button>
                                 </div>
 
                                 {showShareModal && (
-                                    <div className="bg-[#F8ECE1] border border-[rgba(123,25,40,0.18)] p-3 rounded-xl space-y-2 text-xs">
+                                    <div className="bg-[#F6F1E5] border border-[rgba(45, 75, 58,0.18)] p-3 rounded-xl space-y-2 text-xs">
                                         <div className="grid grid-cols-4 gap-1.5 text-center">
                                             <a
                                                 href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
@@ -1564,9 +1564,9 @@ export default function LibraryPage() {
                                                 )}`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="p-2 rounded-lg hover:bg-[#E5F9FC] flex flex-col items-center justify-center text-[#7B1928] text-[10px] font-medium"
+                                                className="p-2 rounded-lg hover:bg-[#E4EBE0] flex flex-col items-center justify-center text-[#2D4B3A] text-[10px] font-medium"
                                             >
-                                                <MessageSquare className="w-3.5 h-3.5 mb-1 text-[#1B6B78]" />
+                                                <MessageSquare className="w-3.5 h-3.5 mb-1 text-[#445642]" />
                                                 WhatsApp
                                             </a>
                                             <a
@@ -1575,20 +1575,20 @@ export default function LibraryPage() {
                                                 )}`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="p-2 rounded-lg hover:bg-[#E5F9FC] flex flex-col items-center justify-center text-[#7B1928] text-[10px] font-medium"
+                                                className="p-2 rounded-lg hover:bg-[#E4EBE0] flex flex-col items-center justify-center text-[#2D4B3A] text-[10px] font-medium"
                                             >
-                                                <Share2 className="w-3.5 h-3.5 mb-1 text-[#7B1928]" />
+                                                <Share2 className="w-3.5 h-3.5 mb-1 text-[#2D4B3A]" />
                                                 X
                                             </a>
                                             <button
                                                 type="button"
                                                 onClick={() => void handleCopyLink()}
-                                                className="p-2 rounded-lg hover:bg-[#E5F9FC] flex flex-col items-center justify-center text-[#7B1928] text-[10px] font-medium cursor-pointer"
+                                                className="p-2 rounded-lg hover:bg-[#E4EBE0] flex flex-col items-center justify-center text-[#2D4B3A] text-[10px] font-medium cursor-pointer"
                                             >
                                                 {copiedLink ? (
-                                                    <Check className="w-3.5 h-3.5 mb-1 text-[#1B6B78]" />
+                                                    <Check className="w-3.5 h-3.5 mb-1 text-[#445642]" />
                                                 ) : (
-                                                    <Copy className="w-3.5 h-3.5 mb-1 text-[#7B1928]" />
+                                                    <Copy className="w-3.5 h-3.5 mb-1 text-[#2D4B3A]" />
                                                 )}
                                                 {copiedLink ? 'Copied' : 'Copy'}
                                             </button>
@@ -1600,14 +1600,14 @@ export default function LibraryPage() {
                                                     )
                                                     setTimeout(() => setShareNotice(null), 4000)
                                                 }}
-                                                className="p-2 rounded-lg hover:bg-[#E5F9FC] flex flex-col items-center justify-center text-[#7B1928] text-[10px] font-medium cursor-pointer"
+                                                className="p-2 rounded-lg hover:bg-[#E4EBE0] flex flex-col items-center justify-center text-[#2D4B3A] text-[10px] font-medium cursor-pointer"
                                             >
-                                                <Smartphone className="w-3.5 h-3.5 mb-1 text-[#A82117]" />
+                                                <Smartphone className="w-3.5 h-3.5 mb-1 text-[#7D2A1B]" />
                                                 Instagram
                                             </button>
                                         </div>
                                         {shareNotice && (
-                                            <p className="text-[11px] font-medium text-[#8B313C] text-center pt-1">
+                                            <p className="text-[11px] font-medium text-[#4A5D4D] text-center pt-1">
                                                 {shareNotice}
                                             </p>
                                         )}

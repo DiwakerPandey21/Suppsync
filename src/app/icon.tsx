@@ -16,7 +16,7 @@ export default function Icon() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#7B1928',
+          backgroundColor: '#2D4B3A',
           borderRadius: '8px',
         }}
       >
@@ -28,7 +28,7 @@ export default function Icon() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: '#F8ECE1',
+            backgroundColor: '#F6F1E5',
           }}
         >
           <div
@@ -36,7 +36,7 @@ export default function Icon() {
               width: '8px',
               height: '8px',
               borderRadius: '9999px',
-              backgroundColor: '#CF2D20',
+              backgroundColor: '#9A3422',
             }}
           />
         </div>

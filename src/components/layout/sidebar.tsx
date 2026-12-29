@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
     Activity,
+    Dumbbell,
     Home,
     LogOut,
     Pill,
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
     { name: 'Home', href: '/dashboard', icon: Home },
     { name: 'Library', href: '/library', icon: Pill },
     { name: 'Goals', href: '/goals', icon: Target },
+    { name: 'Gym Split', href: '/workouts', icon: Dumbbell },
     { name: 'Labs', href: '/labs', icon: Activity },
     { name: 'Social', href: '/social', icon: Users },
     { name: 'Profile', href: '/profile', icon: User },
@@ -98,13 +100,13 @@ export function Sidebar() {
                 <button
                     type="button"
                     onClick={openCommandPalette}
-                    className="w-full flex items-center justify-between gap-2 rounded-xl border border-input bg-[#F8ECE1]/70 hover:bg-[#E5F9FC] px-3 py-2 text-xs font-medium text-[#7B1928] transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between gap-2 rounded-xl border border-input bg-[#F6F1E5]/70 hover:bg-[#E4EBE0] px-3 py-2 text-xs font-medium text-[#2D4B3A] transition-colors cursor-pointer"
                 >
                     <span className="flex items-center gap-2 min-w-0 truncate">
-                        <Search className="w-3.5 h-3.5 text-[#8B313C] shrink-0" />
+                        <Search className="w-3.5 h-3.5 text-[#4A5D4D] shrink-0" />
                         <span className="truncate">Quick Actions</span>
                     </span>
-                    <kbd className="shrink-0 rounded-md border border-[#7B1928]/25 bg-[#FBF5EE] px-1.5 py-0.5 text-[10px] font-semibold text-[#8B313C]">
+                    <kbd className="shrink-0 rounded-md border border-[#2D4B3A]/25 bg-[#FCF9F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#4A5D4D]">
                         Ctrl+K
                     </kbd>
                 </button>
@@ -124,8 +126,8 @@ export function Sidebar() {
                             className={cn(
                                 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
                                 isActive
-                                    ? 'bg-[#7B1928] text-[#F8ECE1] shadow-xs'
-                                    : 'text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC]'
+                                    ? 'bg-[#2D4B3A] text-[#F6F1E5] shadow-xs'
+                                    : 'text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#E4EBE0]'
                             )}
                         >
                             <Icon className="w-4 h-4 shrink-0" />
@@ -138,16 +140,16 @@ export function Sidebar() {
             <div className="p-3 border-t border-border space-y-2.5">
                 <Link
                     href="/profile"
-                    className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-[#E5F9FC] transition-colors"
+                    className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-[#E4EBE0] transition-colors"
                 >
-                    <span className="w-8 h-8 rounded-full bg-[#7B1928] text-[#F8ECE1] flex items-center justify-center text-xs font-bold shrink-0">
+                    <span className="w-8 h-8 rounded-full bg-[#2D4B3A] text-[#F6F1E5] flex items-center justify-center text-xs font-bold shrink-0">
                         {initial}
                     </span>
                     <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-[#7B1928] truncate">
+                        <p className="text-xs font-semibold text-[#2D4B3A] truncate">
                             {displayName}
                         </p>
-                        <p className="text-[11px] text-[#8B313C] truncate">
+                        <p className="text-[11px] text-[#4A5D4D] truncate">
                             @{username}
                         </p>
                     </div>
@@ -156,7 +158,7 @@ export function Sidebar() {
                 <form action="/auth/signout" method="post">
                     <button
                         type="submit"
-                        className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#A82117] hover:bg-[#F3DDD4] transition-colors cursor-pointer"
+                        className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#7D2A1B] hover:bg-[#EFE2D6] transition-colors cursor-pointer"
                     >
                         <LogOut className="w-3.5 h-3.5 shrink-0" />
                         <span>Sign out</span>

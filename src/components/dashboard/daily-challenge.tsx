@@ -70,33 +70,33 @@ export function DailyChallenge() {
             <div
                 className={`border rounded-2xl p-4 transition-colors ${
                     completed
-                        ? 'bg-[#E5F9FC] border-[#1B6B78]/25'
-                        : 'bg-[#FBF5EE] border-[#E6623D]/45 shadow-[0_6px_20px_rgba(123,25,40,0.06)]'
+                        ? 'bg-[#E4EBE0] border-[#445642]/25'
+                        : 'bg-[#FCF9F2] border-[#C79672]/45 shadow-[0_6px_20px_rgba(45, 75, 58,0.06)]'
                 }`}
             >
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center space-x-3 min-w-0">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${completed ? 'bg-[#1B6B78]/15 text-[#1B6B78]' : 'bg-[#E7BCAD]/55 text-[#7B1928]'}`}>
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${completed ? 'bg-[#445642]/15 text-[#445642]' : 'bg-[#D5DFCE]/55 text-[#2D4B3A]'}`}>
                             <Icon className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
                             <div className="flex items-center space-x-1.5">
-                                <Target className={`w-3.5 h-3.5 shrink-0 ${completed ? 'text-[#1B6B78]' : 'text-[#A82117]'}`} />
-                                <p className={`text-[11px] uppercase font-bold tracking-wider ${completed ? 'text-[#1B6B78]' : 'text-[#A82117]'}`}>Daily Challenge</p>
+                                <Target className={`w-3.5 h-3.5 shrink-0 ${completed ? 'text-[#445642]' : 'text-[#7D2A1B]'}`} />
+                                <p className={`text-[11px] uppercase font-bold tracking-wider ${completed ? 'text-[#445642]' : 'text-[#7D2A1B]'}`}>Daily Challenge</p>
                             </div>
-                            <p className="text-xs text-[#7B1928] font-medium mt-0.5 truncate">{challenge.text}</p>
+                            <p className="text-xs text-[#2D4B3A] font-medium mt-0.5 truncate">{challenge.text}</p>
                         </div>
                     </div>
 
                     {completed ? (
-                        <div className="flex items-center space-x-1 bg-[#1B6B78] px-2.5 py-1 rounded-full shrink-0">
+                        <div className="flex items-center space-x-1 bg-[#445642] px-2.5 py-1 rounded-full shrink-0">
                             <Check className="w-3 h-3 text-white" />
                             <span className="text-[11px] font-bold text-white">Done</span>
                         </div>
                     ) : (
                         <button
                             onClick={complete}
-                            className="flex items-center space-x-1 bg-[#CF2D20] hover:bg-[#A82117] px-2.5 py-1.5 rounded-full transition-colors shrink-0 cursor-pointer"
+                            className="flex items-center space-x-1 bg-[#9A3422] hover:bg-[#7D2A1B] px-2.5 py-1.5 rounded-full transition-colors shrink-0 cursor-pointer"
                         >
                             <Gift className="w-3 h-3 text-white" />
                             <span className="text-[11px] font-bold text-white">+{challenge.xp} XP</span>

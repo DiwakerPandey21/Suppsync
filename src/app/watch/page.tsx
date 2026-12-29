@@ -74,7 +74,7 @@ export default function WatchDashboard() {
                             name: supplement?.name || 'Supplement',
                             dosage: dosageLabel,
                             taken: logForSchedule?.status === 'taken',
-                            color: supplement?.color_hex || '#7B1928',
+                            color: supplement?.color_hex || '#2D4B3A',
                             log_id: logForSchedule?.id
                         }
                     })
@@ -162,7 +162,7 @@ export default function WatchDashboard() {
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center flex-1 min-h-[260px]">
-                <Loader2 className="w-8 h-8 text-[#7B1928] animate-spin" />
+                <Loader2 className="w-8 h-8 text-[#2D4B3A] animate-spin" />
             </div>
         )
     }
@@ -170,8 +170,8 @@ export default function WatchDashboard() {
     if (error) {
         return (
             <div className="flex flex-col items-center justify-center flex-1 min-h-[260px] text-center p-4">
-                <Dumbbell className="w-8 h-8 text-[#8B313C] mb-2" />
-                <p className="text-sm font-medium text-[#7B1928]">{error}</p>
+                <Dumbbell className="w-8 h-8 text-[#4A5D4D] mb-2" />
+                <p className="text-sm font-medium text-[#2D4B3A]">{error}</p>
             </div>
         )
     }
@@ -182,16 +182,16 @@ export default function WatchDashboard() {
     return (
         <div className="flex flex-col w-full pb-8">
             <div className="mb-4 mt-2 px-1">
-                <h1 className="text-2xl font-black text-[#7B1928] tracking-tight leading-none">Today</h1>
-                <p className="text-xs font-bold text-[#1B6B78] mt-1 uppercase tracking-wider">
+                <h1 className="text-2xl font-black text-[#2D4B3A] tracking-tight leading-none">Today</h1>
+                <p className="text-xs font-bold text-[#445642] mt-1 uppercase tracking-wider">
                     {completedCount} / {logs.length} Done
                 </p>
             </div>
 
             <div className="space-y-2">
                 {logs.length === 0 ? (
-                    <div className="bg-[#F8ECE1] rounded-xl p-4 text-center border border-[#7B1928]/16">
-                        <p className="text-sm text-[#8B313C]">No supplements scheduled today.</p>
+                    <div className="bg-[#F6F1E5] rounded-xl p-4 text-center border border-[#2D4B3A]/16">
+                        <p className="text-sm text-[#4A5D4D]">No supplements scheduled today.</p>
                     </div>
                 ) : (
                     logs.map((log) => (
@@ -202,8 +202,8 @@ export default function WatchDashboard() {
                             className={cn(
                                 'flex items-center justify-between p-3.5 rounded-2xl transition-colors w-full cursor-pointer text-left border',
                                 log.taken
-                                    ? 'bg-[#F3DDD4]/75 border-[#7B1928]/15'
-                                    : 'bg-[#F8ECE1] border-[#7B1928]/18 border-l-4 hover:bg-[#E5F9FC]/60'
+                                    ? 'bg-[#EFE2D6]/75 border-[#2D4B3A]/15'
+                                    : 'bg-[#F6F1E5] border-[#2D4B3A]/18 border-l-4 hover:bg-[#E4EBE0]/60'
                             )}
                             style={{
                                 borderLeftColor: !log.taken ? log.color : undefined,
@@ -212,11 +212,11 @@ export default function WatchDashboard() {
                             <div className="flex-1 pr-3 min-w-0">
                                 <h3 className={cn(
                                     'font-bold text-base leading-tight w-full truncate',
-                                    log.taken ? 'text-[#8B313C] line-through' : 'text-[#7B1928]'
+                                    log.taken ? 'text-[#4A5D4D] line-through' : 'text-[#2D4B3A]'
                                 )}>
                                     {log.name}
                                 </h3>
-                                <p className="text-xs font-medium mt-0.5 text-[#8B313C]">
+                                <p className="text-xs font-medium mt-0.5 text-[#4A5D4D]">
                                     {log.dosage}
                                 </p>
                             </div>
@@ -224,8 +224,8 @@ export default function WatchDashboard() {
                             <div className={cn(
                                 'flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors border',
                                 log.taken
-                                    ? 'bg-[#1B6B78] border-[#1B6B78] text-[#FFFFFF]'
-                                    : 'bg-[#FBF5EE] border-[#7B1928]/25'
+                                    ? 'bg-[#445642] border-[#445642] text-[#FFFFFF]'
+                                    : 'bg-[#FCF9F2] border-[#2D4B3A]/25'
                             )}>
                                 {log.taken && <Check className="w-5 h-5 text-[#FFFFFF]" />}
                             </div>
@@ -236,10 +236,10 @@ export default function WatchDashboard() {
 
             {isAllDone && (
                 <div className="mt-6 text-center">
-                    <div className="w-12 h-12 bg-[#E5F9FC] border border-[#1B6B78]/25 rounded-full flex items-center justify-center mx-auto mb-2">
-                        <Check className="w-6 h-6 text-[#1B6B78]" />
+                    <div className="w-12 h-12 bg-[#E4EBE0] border border-[#445642]/25 rounded-full flex items-center justify-center mx-auto mb-2">
+                        <Check className="w-6 h-6 text-[#445642]" />
                     </div>
-                    <p className="text-sm font-bold text-[#1B6B78]">All Done</p>
+                    <p className="text-sm font-bold text-[#445642]">All Done</p>
                 </div>
             )}
         </div>

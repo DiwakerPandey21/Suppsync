@@ -76,30 +76,30 @@ Keep it under 100 words.`
         <div className="w-full">
             <button
                 onClick={generate}
-                className="w-full flex items-center justify-between p-4 bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl hover:bg-[#E5F9FC]/70 transition-colors cursor-pointer shadow-[0_6px_20px_rgba(123,25,40,0.05)]"
+                className="w-full flex items-center justify-between p-4 bg-[#FCF9F2] border border-[#2D4B3A]/14 rounded-2xl hover:bg-[#E4EBE0]/70 transition-colors cursor-pointer shadow-[0_6px_20px_rgba(45, 75, 58,0.05)]"
             >
                 <div className="flex items-center space-x-2">
-                    <Brain className="w-4 h-4 text-[#7B1928]" />
-                    <span className="text-sm font-semibold text-[#7B1928]">Weekly Summary</span>
+                    <Brain className="w-4 h-4 text-[#2D4B3A]" />
+                    <span className="text-sm font-semibold text-[#2D4B3A]">Weekly Summary</span>
                 </div>
                 {isLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-[#7B1928]" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[#2D4B3A]" />
                 ) : isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-[#8B313C]" />
+                    <ChevronUp className="w-4 h-4 text-[#4A5D4D]" />
                 ) : (
-                    <ChevronDown className="w-4 h-4 text-[#8B313C]" />
+                    <ChevronDown className="w-4 h-4 text-[#4A5D4D]" />
                 )}
             </button>
 
             <AnimatePresence>
                 {isOpen && report && (
                     <motion.div
-                        className="mt-2 bg-[#FBF5EE] border border-[#7B1928]/14 shadow-[0_6px_20px_rgba(123,25,40,0.06)] rounded-2xl p-4"
+                        className="mt-2 bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-[0_6px_20px_rgba(45, 75, 58,0.06)] rounded-2xl p-4"
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
                     >
-                        <p className="text-xs text-[#7B1928] leading-relaxed whitespace-pre-wrap">{report}</p>
+                        <p className="text-xs text-[#2D4B3A] leading-relaxed whitespace-pre-wrap">{report}</p>
                     </motion.div>
                 )}
             </AnimatePresence>

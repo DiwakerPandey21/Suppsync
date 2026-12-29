@@ -48,30 +48,30 @@ export function DailyCheckIn({ userId, currentDate }: { userId: string, currentD
 
     if (submitted) {
         return (
-            <div className="w-full bg-[#FBF5EE] border border-[#7B1928]/14 shadow-[0_6px_24px_rgba(123,25,40,0.06)] rounded-3xl p-6 text-center">
-                <div className="w-12 h-12 bg-[#E5F9FC] border border-[#1B6B78]/25 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <Check className="w-6 h-6 text-[#1B6B78]" />
+            <div className="w-full bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-[0_6px_24px_rgba(45, 75, 58,0.06)] rounded-3xl p-6 text-center">
+                <div className="w-12 h-12 bg-[#E4EBE0] border border-[#445642]/25 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <Check className="w-6 h-6 text-[#445642]" />
                 </div>
-                <h3 className="text-[#7B1928] font-bold text-lg">Check-in Complete</h3>
-                <p className="text-[#8B313C] text-sm mt-1">Scores saved to track trends over time.</p>
+                <h3 className="text-[#2D4B3A] font-bold text-lg">Check-in Complete</h3>
+                <p className="text-[#4A5D4D] text-sm mt-1">Scores saved to track trends over time.</p>
             </div>
         )
     }
 
     return (
-        <div className="w-full bg-[#FBF5EE] border border-[#7B1928]/14 shadow-[0_6px_24px_rgba(123,25,40,0.06)] rounded-3xl p-6">
+        <div className="w-full bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-[0_6px_24px_rgba(45, 75, 58,0.06)] rounded-3xl p-6">
             <div className="flex items-center space-x-2.5 mb-5">
-                <div className="w-8 h-8 rounded-xl bg-[#E5F9FC] border border-[#1B6B78]/25 flex items-center justify-center">
-                    <ClipboardCheck className="w-4 h-4 text-[#1B6B78]" />
+                <div className="w-8 h-8 rounded-xl bg-[#E4EBE0] border border-[#445642]/25 flex items-center justify-center">
+                    <ClipboardCheck className="w-4 h-4 text-[#445642]" />
                 </div>
-                <h2 className="text-lg font-bold text-[#7B1928]">Daily Check-in</h2>
+                <h2 className="text-lg font-bold text-[#2D4B3A]">Daily Check-in</h2>
             </div>
 
             <div className="space-y-5">
                 <div className="space-y-2.5">
                     <div className="flex justify-between items-center text-sm font-semibold">
-                        <label htmlFor="checkin-energy" className="text-[#7B1928] flex items-center"><Battery className="w-4 h-4 mr-1.5 text-[#C84B28]" /> Energy</label>
-                        <span className="text-[#A82117]">{energy} / 10</span>
+                        <label htmlFor="checkin-energy" className="text-[#2D4B3A] flex items-center"><Battery className="w-4 h-4 mr-1.5 text-[#925C37]" /> Energy</label>
+                        <span className="text-[#7D2A1B]">{energy} / 10</span>
                     </div>
                     <input
                         id="checkin-energy"
@@ -79,14 +79,14 @@ export function DailyCheckIn({ userId, currentDate }: { userId: string, currentD
                         min="1" max="10"
                         value={energy}
                         onChange={(e) => setEnergy(parseInt(e.target.value, 10))}
-                        className="w-full h-2 bg-[#E7BCAD]/60 rounded-lg appearance-none cursor-pointer accent-[#CF2D20]"
+                        className="w-full h-2 bg-[#D5DFCE]/60 rounded-lg appearance-none cursor-pointer accent-[#9A3422]"
                     />
                 </div>
 
                 <div className="space-y-2.5">
                     <div className="flex justify-between items-center text-sm font-semibold">
-                        <label htmlFor="checkin-focus" className="text-[#7B1928] flex items-center"><Brain className="w-4 h-4 mr-1.5 text-[#1B6B78]" /> Focus</label>
-                        <span className="text-[#1B6B78]">{focus} / 10</span>
+                        <label htmlFor="checkin-focus" className="text-[#2D4B3A] flex items-center"><Brain className="w-4 h-4 mr-1.5 text-[#445642]" /> Focus</label>
+                        <span className="text-[#445642]">{focus} / 10</span>
                     </div>
                     <input
                         id="checkin-focus"
@@ -94,14 +94,14 @@ export function DailyCheckIn({ userId, currentDate }: { userId: string, currentD
                         min="1" max="10"
                         value={focus}
                         onChange={(e) => setFocus(parseInt(e.target.value, 10))}
-                        className="w-full h-2 bg-[#E7BCAD]/60 rounded-lg appearance-none cursor-pointer accent-[#1B6B78]"
+                        className="w-full h-2 bg-[#D5DFCE]/60 rounded-lg appearance-none cursor-pointer accent-[#445642]"
                     />
                 </div>
 
                 <div className="space-y-2.5">
                     <div className="flex justify-between items-center text-sm font-semibold">
-                        <label htmlFor="checkin-sleep" className="text-[#7B1928] flex items-center"><Moon className="w-4 h-4 mr-1.5 text-[#7B1928]" /> Sleep Quality</label>
-                        <span className="text-[#7B1928]">{sleep} / 10</span>
+                        <label htmlFor="checkin-sleep" className="text-[#2D4B3A] flex items-center"><Moon className="w-4 h-4 mr-1.5 text-[#2D4B3A]" /> Sleep Quality</label>
+                        <span className="text-[#2D4B3A]">{sleep} / 10</span>
                     </div>
                     <input
                         id="checkin-sleep"
@@ -109,7 +109,7 @@ export function DailyCheckIn({ userId, currentDate }: { userId: string, currentD
                         min="1" max="10"
                         value={sleep}
                         onChange={(e) => setSleep(parseInt(e.target.value, 10))}
-                        className="w-full h-2 bg-[#E7BCAD]/60 rounded-lg appearance-none cursor-pointer accent-[#7B1928]"
+                        className="w-full h-2 bg-[#D5DFCE]/60 rounded-lg appearance-none cursor-pointer accent-[#2D4B3A]"
                     />
                 </div>
 
@@ -122,14 +122,14 @@ export function DailyCheckIn({ userId, currentDate }: { userId: string, currentD
                         placeholder="Add a note (e.g. Great sleep, sore legs)"
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
-                        className="w-full bg-white border border-[rgba(123,25,40,0.55)] focus:outline-none focus:border-[#CF2D20] text-sm text-[#7B1928] rounded-xl h-11 px-4 placeholder:text-[#8B313C]"
+                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] focus:outline-none focus:border-[#9A3422] text-sm text-[#2D4B3A] rounded-xl h-11 px-4 placeholder:text-[#4A5D4D]"
                     />
                 </div>
 
                 <Button
                     onClick={handleSubmit}
                     disabled={isSubmitting}
-                    className="w-full h-11 rounded-xl bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold"
+                    className="w-full h-11 rounded-xl bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold"
                 >
                     {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Log Today's Scores"}
                 </Button>

@@ -59,9 +59,9 @@ function formatHourLabel(hour: number): string {
 }
 
 function normalizeHexColor(hex: string | null | undefined): string {
-    if (!hex || typeof hex !== 'string') return '#7B1928'
+    if (!hex || typeof hex !== 'string') return '#2D4B3A'
     const trimmed = hex.trim()
-    return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(trimmed) ? trimmed : '#7B1928'
+    return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(trimmed) ? trimmed : '#2D4B3A'
 }
 
 function getContrastTextColor(hex: string): string {
@@ -75,10 +75,10 @@ function getContrastTextColor(hex: string): string {
     const b = parseInt(full.slice(4, 6), 16) / 255
     const toLin = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4))
     const lum = 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b)
-    // Exact WCAG contrast comparison against DarkWine (#3D0B13, L=0.0128) vs White (#FFFFFF, L=1.0)
+    // Exact WCAG contrast comparison against DarkWine (#1A2E23, L=0.0128) vs White (#FFFFFF, L=1.0)
     const contrastDark = (lum + 0.05) / (0.0128 + 0.05)
     const contrastLight = (1.0 + 0.05) / (lum + 0.05)
-    return contrastDark >= contrastLight ? '#3D0B13' : '#FFFFFF'
+    return contrastDark >= contrastLight ? '#1A2E23' : '#FFFFFF'
 }
 
 export function SupplementTimeline() {
@@ -150,13 +150,13 @@ export function SupplementTimeline() {
     const currentHour = new Date().getHours()
 
     return (
-        <div className="w-full bg-[#FBF5EE] border border-[#7B1928]/14 shadow-[0_6px_24px_rgba(123,25,40,0.06)] rounded-2xl p-4">
+        <div className="w-full bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-[0_6px_24px_rgba(45, 75, 58,0.06)] rounded-2xl p-4">
             <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center space-x-1.5">
-                    <Clock className="w-3.5 h-3.5 text-[#1B6B78]" />
-                    <p className="text-[11px] text-[#8B313C] font-semibold uppercase tracking-wider">Today&apos;s Log Timeline</p>
+                    <Clock className="w-3.5 h-3.5 text-[#445642]" />
+                    <p className="text-[11px] text-[#4A5D4D] font-semibold uppercase tracking-wider">Today&apos;s Log Timeline</p>
                 </div>
-                <span className="text-[11px] font-semibold text-[#7B1928] bg-[#F3DDD4] border border-[#7B1928]/15 px-2 py-0.5 rounded-full">
+                <span className="text-[11px] font-semibold text-[#2D4B3A] bg-[#EFE2D6] border border-[#2D4B3A]/15 px-2 py-0.5 rounded-full">
                     {entries.length} logged (24h)
                 </span>
             </div>
@@ -172,17 +172,17 @@ export function SupplementTimeline() {
                             key={period.id}
                             className={`rounded-xl border p-3 transition-colors ${
                                 hasCurrentHour
-                                    ? 'bg-[#F8ECE1] border-[#7B1928]/25'
-                                    : 'bg-[#F8ECE1]/70 border-[#7B1928]/12'
+                                    ? 'bg-[#F6F1E5] border-[#2D4B3A]/25'
+                                    : 'bg-[#F6F1E5]/70 border-[#2D4B3A]/12'
                             }`}
                         >
                             <div className="flex items-center justify-between gap-2 mb-2">
                                 <div className="flex items-center gap-1.5">
-                                    <span className="text-xs font-bold text-[#7B1928]">{period.label}</span>
-                                    <span className="text-[10px] font-medium text-[#8B313C]">{period.range}</span>
+                                    <span className="text-xs font-bold text-[#2D4B3A]">{period.label}</span>
+                                    <span className="text-[10px] font-medium text-[#4A5D4D]">{period.range}</span>
                                 </div>
                                 {periodEntries.length > 0 && (
-                                    <span className="text-[10px] font-bold text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/25 px-1.5 py-0.5 rounded-full">
+                                    <span className="text-[10px] font-bold text-[#445642] bg-[#E4EBE0] border border-[#445642]/25 px-1.5 py-0.5 rounded-full">
                                         {periodEntries.length}
                                     </span>
                                 )}
@@ -201,19 +201,19 @@ export function SupplementTimeline() {
                                             <div
                                                 className={`w-2 h-2 rounded-full mb-1 ${
                                                     isCurrent
-                                                        ? 'bg-[#CF2D20] ring-2 ring-[#CF2D20]/25'
+                                                        ? 'bg-[#9A3422] ring-2 ring-[#9A3422]/25'
                                                         : countAtHour > 0
-                                                            ? 'bg-[#7B1928]'
-                                                            : 'bg-[#E7BCAD]'
+                                                            ? 'bg-[#2D4B3A]'
+                                                            : 'bg-[#D5DFCE]'
                                                 }`}
                                             />
                                             <span
                                                 className={`text-[10px] leading-none ${
                                                     isCurrent
-                                                        ? 'text-[#A82117] font-bold'
+                                                        ? 'text-[#7D2A1B] font-bold'
                                                         : countAtHour > 0
-                                                            ? 'text-[#7B1928] font-semibold'
-                                                            : 'text-[#8B313C]'
+                                                            ? 'text-[#2D4B3A] font-semibold'
+                                                            : 'text-[#4A5D4D]'
                                                 }`}
                                             >
                                                 {formatHourLabel(hour)}
@@ -224,7 +224,7 @@ export function SupplementTimeline() {
                             </div>
 
                             {periodEntries.length > 0 ? (
-                                <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#7B1928]/10">
+                                <div className="flex flex-wrap gap-1.5 pt-1 border-t border-[#2D4B3A]/10">
                                     {periodEntries.map((entry, idx) => (
                                         <span
                                             key={`${entry.name}-${entry.timestamp}-${idx}`}
@@ -240,7 +240,7 @@ export function SupplementTimeline() {
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-[10px] text-[#8B313C] pt-1 border-t border-[#7B1928]/10">
+                                <p className="text-[10px] text-[#4A5D4D] pt-1 border-t border-[#2D4B3A]/10">
                                     No doses logged
                                 </p>
                             )}

@@ -27,7 +27,7 @@ function RegisterErrorBanner() {
     return (
         <div
             role="alert"
-            className="mb-5 rounded-xl border border-[#CF2D20] bg-[#F3DDD4] px-3.5 py-2.5 text-xs font-medium text-[#A82117]"
+            className="mb-5 rounded-xl border border-[#9A3422] bg-[#EFE2D6] px-3.5 py-2.5 text-xs font-medium text-[#7D2A1B]"
         >
             {errorMessage}
         </div>
@@ -42,12 +42,12 @@ export default function RegisterPage() {
                     <GlassCard
                         gradient="blue"
                         padding={false}
-                        className="border-[#7B1928]/16 p-6 sm:p-8 shadow-xl shadow-[#7B1928]/10"
+                        className="border-[#2D4B3A]/16 p-6 sm:p-8 shadow-xl shadow-[#2D4B3A]/10"
                     >
                         <div className="flex flex-col items-center text-center mb-6">
                             <LogoFull textClassName="text-3xl font-bold mt-1 tracking-tight" />
-                            <h1 className="text-xl font-bold text-[#7B1928] mt-3">Create your account</h1>
-                            <p className="text-sm text-[#8B313C] mt-2 leading-relaxed max-w-xs">
+                            <h1 className="text-xl font-bold text-[#2D4B3A] mt-3">Create your account</h1>
+                            <p className="text-sm text-[#4A5D4D] mt-2 leading-relaxed max-w-xs">
                                 Sign up with Google or email to save your supplement stack, daily routines, and goals.
                             </p>
                         </div>
@@ -60,7 +60,7 @@ export default function RegisterPage() {
                             <Button
                                 type="submit"
                                 variant="outline"
-                                className="w-full h-12 rounded-xl border-[rgba(123,25,40,0.55)] bg-[#FFFFFF] hover:bg-[#E5F9FC] text-[#7B1928] hover:text-[#7B1928] text-sm font-semibold flex items-center justify-center gap-3 cursor-pointer transition-colors"
+                                className="w-full h-12 rounded-xl border-[rgba(45, 75, 58,0.55)] bg-[#FFFFFF] hover:bg-[#E4EBE0] text-[#2D4B3A] hover:text-[#2D4B3A] text-sm font-semibold flex items-center justify-center gap-3 cursor-pointer transition-colors"
                             >
                                 <svg
                                     xmlns="http://www.w3.org/2000/svg"
@@ -90,29 +90,29 @@ export default function RegisterPage() {
                         </form>
 
                         <div className="my-5 flex items-center gap-3">
-                            <div className="h-px flex-1 bg-[#7B1928]/20" />
-                            <span className="text-xs font-medium text-[#8B313C]">
+                            <div className="h-px flex-1 bg-[#2D4B3A]/20" />
+                            <span className="text-xs font-medium text-[#4A5D4D]">
                                 or continue with email
                             </span>
-                            <div className="h-px flex-1 bg-[#7B1928]/20" />
+                            <div className="h-px flex-1 bg-[#2D4B3A]/20" />
                         </div>
 
                         <EmailOtpForm mode="register" />
 
-                        <div className="mt-6 text-center text-xs text-[#8B313C]">
+                        <div className="mt-6 text-center text-xs text-[#4A5D4D]">
                             Already have an account?{' '}
-                            <Link href="/login" className="font-semibold text-[#A82117] hover:text-[#7B1928] underline underline-offset-4">
+                            <Link href="/login" className="font-semibold text-[#7D2A1B] hover:text-[#2D4B3A] underline underline-offset-4">
                                 Sign in
                             </Link>
                         </div>
                     </GlassCard>
 
-                    <div className="flex items-center justify-center gap-4 text-xs text-[#8B313C]">
-                        <Link href="/privacy" className="hover:text-[#7B1928] transition-colors">Privacy</Link>
+                    <div className="flex items-center justify-center gap-4 text-xs text-[#4A5D4D]">
+                        <Link href="/privacy" className="hover:text-[#2D4B3A] transition-colors">Privacy</Link>
                         <span>·</span>
-                        <Link href="/terms" className="hover:text-[#7B1928] transition-colors">Terms</Link>
+                        <Link href="/terms" className="hover:text-[#2D4B3A] transition-colors">Terms</Link>
                         <span>·</span>
-                        <Link href="/disclaimer" className="hover:text-[#7B1928] transition-colors">Disclaimer</Link>
+                        <Link href="/disclaimer" className="hover:text-[#2D4B3A] transition-colors">Disclaimer</Link>
                     </div>
                 </div>
 

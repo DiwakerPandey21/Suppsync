@@ -280,38 +280,38 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
             return (
                 <div
                     key={log.id}
-                    className="flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden bg-[#E7BCAD]/35 border-[#9E5847]/40 cursor-default"
+                    className="flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden bg-[#D5DFCE]/35 border-[#825130]/40 cursor-default"
                 >
                     <div
                         className="absolute left-0 top-0 bottom-0 w-1.5"
                         style={{
-                            backgroundColor: log.color || '#7B1928',
+                            backgroundColor: log.color || '#2D4B3A',
                             opacity: 0.45,
                         }}
                     />
 
                     <div className="flex items-center space-x-3 pl-2.5 min-w-0">
                         <div className="min-w-0">
-                            <p className="font-semibold text-sm tracking-tight truncate text-[#3D0B13]">
+                            <p className="font-semibold text-sm tracking-tight truncate text-[#1A2E23]">
                                 {log.name || 'Supplement'}
                             </p>
                             <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                <p className="text-[11px] text-[#8B313C] font-medium">
+                                <p className="text-[11px] text-[#4A5D4D] font-medium">
                                     {log.amount} • {log.timingDisplay || 'Morning'}
                                 </p>
                                 {log.isSolar && (
-                                    <span className="text-[10px] font-semibold text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/20 px-1.5 py-0.5 rounded uppercase">
+                                    <span className="text-[10px] font-semibold text-[#445642] bg-[#E4EBE0] border border-[#445642]/20 px-1.5 py-0.5 rounded uppercase">
                                         Solar
                                     </span>
                                 )}
-                                <span className="text-[10px] font-semibold text-[#3D0B13] bg-[#E7BCAD] border border-[#9E5847]/35 px-1.5 py-0.5 rounded uppercase">
+                                <span className="text-[10px] font-semibold text-[#1A2E23] bg-[#D5DFCE] border border-[#825130]/35 px-1.5 py-0.5 rounded uppercase">
                                     Washout
                                 </span>
                             </div>
                         </div>
                     </div>
 
-                    <PauseCircle className="w-5 h-5 text-[#8B313C] shrink-0" />
+                    <PauseCircle className="w-5 h-5 text-[#4A5D4D] shrink-0" />
                 </div>
             )
         }
@@ -323,17 +323,17 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                 onClick={() => toggleLog(log.id, log.taken, log.log_id)}
                 aria-pressed={log.taken}
                 className={cn(
-                    "w-full text-left flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CF2D20]",
+                    "w-full text-left flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A3422]",
                     log.taken
-                        ? "bg-[#F3DDD4]/65 border-[#7B1928]/12"
-                        : "bg-[#FBF5EE] border-[#7B1928]/14 hover:border-[#7B1928]/30"
+                        ? "bg-[#EFE2D6]/65 border-[#2D4B3A]/12"
+                        : "bg-[#FCF9F2] border-[#2D4B3A]/14 hover:border-[#2D4B3A]/30"
                 )}
             >
                 <span
                     aria-hidden="true"
                     className="absolute left-0 top-0 bottom-0 w-1.5"
                     style={{
-                        backgroundColor: log.color || '#7B1928',
+                        backgroundColor: log.color || '#2D4B3A',
                         opacity: log.taken ? 0.45 : 1,
                     }}
                 />
@@ -342,16 +342,16 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                     <span className="min-w-0 block">
                         <span className={cn(
                             "block font-semibold text-sm tracking-tight truncate",
-                            log.taken ? "text-[#8B313C] line-through" : "text-[#7B1928]"
+                            log.taken ? "text-[#4A5D4D] line-through" : "text-[#2D4B3A]"
                         )}>
                             {log.name || 'Supplement'}
                         </span>
                         <span className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                            <span className="text-[11px] text-[#8B313C] font-medium">
+                            <span className="text-[11px] text-[#4A5D4D] font-medium">
                                 {log.amount} • {log.timingDisplay || 'Morning'}
                             </span>
                             {log.isSolar && (
-                                <span className="text-[10px] font-semibold text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/20 px-1.5 py-0.5 rounded uppercase">
+                                <span className="text-[10px] font-semibold text-[#445642] bg-[#E4EBE0] border border-[#445642]/20 px-1.5 py-0.5 rounded uppercase">
                                     Solar
                                 </span>
                             )}
@@ -364,11 +364,11 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                     className={cn(
                         "w-5 h-5 rounded-full border flex items-center justify-center transition-colors shrink-0",
                         log.taken
-                            ? "bg-[#7B1928] border-[#7B1928]"
-                            : "border-[rgba(123,25,40,0.55)] bg-white"
+                            ? "bg-[#2D4B3A] border-[#2D4B3A]"
+                            : "border-[rgba(45, 75, 58,0.55)] bg-white"
                     )}
                 >
-                    {log.taken && <Check className="w-3 h-3 text-[#F8ECE1] stroke-[3px]" />}
+                    {log.taken && <Check className="w-3 h-3 text-[#F6F1E5] stroke-[3px]" />}
                 </span>
             </button>
         )
@@ -378,47 +378,47 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
         <div className="space-y-4 w-full">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-lg font-bold tracking-tight text-[#7B1928]">Today&apos;s Stack</h2>
-                    <p className="text-xs text-[#8B313C]">Active Schedule</p>
+                    <h2 className="text-lg font-bold tracking-tight text-[#2D4B3A]">Today&apos;s Stack</h2>
+                    <p className="text-xs text-[#4A5D4D]">Active Schedule</p>
                 </div>
 
-                <div className="flex items-center space-x-2.5 bg-[#FBF5EE] border border-[#7B1928]/14 py-1.5 px-3 rounded-2xl shadow-xs">
+                <div className="flex items-center space-x-2.5 bg-[#FCF9F2] border border-[#2D4B3A]/14 py-1.5 px-3 rounded-2xl shadow-xs">
                     <div className="relative w-8 h-8 flex items-center justify-center">
                         <svg className="w-full h-full transform -rotate-90">
-                            <circle cx="16" cy="16" r="13" className="stroke-[#E7BCAD]/70" strokeWidth="2.5" fill="transparent" />
+                            <circle cx="16" cy="16" r="13" className="stroke-[#D5DFCE]/70" strokeWidth="2.5" fill="transparent" />
                             <circle
                                 cx="16"
                                 cy="16"
                                 r="13"
-                                className="stroke-[#7B1928] transition-all duration-500"
+                                className="stroke-[#2D4B3A] transition-all duration-500"
                                 strokeWidth="2.5"
                                 fill="transparent"
                                 strokeDasharray={`${2 * Math.PI * 13}`}
                                 strokeDashoffset={`${2 * Math.PI * 13 * (1 - (takenCount / (totalCount || 1)))}`}
                             />
                         </svg>
-                        <span className="absolute text-[9px] font-bold text-[#7B1928]">
+                        <span className="absolute text-[9px] font-bold text-[#2D4B3A]">
                             {totalCount > 0 ? Math.round((takenCount / totalCount) * 100) : 0}%
                         </span>
                     </div>
-                    <span className="text-xs font-semibold text-[#7B1928]">{takenCount}/{totalCount} Done</span>
+                    <span className="text-xs font-semibold text-[#2D4B3A]">{takenCount}/{totalCount} Done</span>
                 </div>
             </div>
 
             {toggleError && (
                 <div
                     role="alert"
-                    className="p-3 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-medium text-[#A82117] flex items-center justify-between gap-2"
+                    className="p-3 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-xs font-medium text-[#7D2A1B] flex items-center justify-between gap-2"
                 >
                     <div className="flex items-center gap-2 min-w-0">
-                        <AlertCircle className="w-4 h-4 shrink-0 text-[#A82117]" aria-hidden="true" />
+                        <AlertCircle className="w-4 h-4 shrink-0 text-[#7D2A1B]" aria-hidden="true" />
                         <span>{toggleError}</span>
                     </div>
                     <button
                         type="button"
                         onClick={() => setToggleError(null)}
                         aria-label="Dismiss error"
-                        className="text-[#7B1928] hover:text-[#3D0B13] shrink-0 cursor-pointer"
+                        className="text-[#2D4B3A] hover:text-[#1A2E23] shrink-0 cursor-pointer"
                     >
                         <X className="w-3.5 h-3.5" />
                     </button>
@@ -426,33 +426,33 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
             )}
 
             {totalCount === 0 ? (
-                <div className="bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl p-5 text-center space-y-2">
-                    <p className="text-sm font-semibold text-[#7B1928]">No supplements scheduled for today</p>
-                    <p className="text-xs text-[#8B313C]">Add supplements and schedules from your Library to start tracking.</p>
+                <div className="bg-[#FCF9F2] border border-[#2D4B3A]/14 rounded-2xl p-5 text-center space-y-2">
+                    <p className="text-sm font-semibold text-[#2D4B3A]">No supplements scheduled for today</p>
+                    <p className="text-xs text-[#4A5D4D]">Add supplements and schedules from your Library to start tracking.</p>
                 </div>
             ) : nextItem ? (
-                <div className="bg-[#E5F9FC] border border-[#1B6B78]/25 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div className="bg-[#E4EBE0] border border-[#445642]/25 rounded-2xl p-4 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                        <p className="text-[11px] font-semibold text-[#1B6B78] uppercase tracking-wider flex items-center">
+                        <p className="text-[11px] font-semibold text-[#445642] uppercase tracking-wider flex items-center">
                             <Clock className="w-3 h-3 mr-1 shrink-0" /> Up Next
                         </p>
-                        <h3 className="font-bold text-[#7B1928] text-base tracking-tight mt-0.5 truncate">{nextItem.name || 'Supplement'}</h3>
-                        <p className="text-xs text-[#8B313C] mt-0.5">
+                        <h3 className="font-bold text-[#2D4B3A] text-base tracking-tight mt-0.5 truncate">{nextItem.name || 'Supplement'}</h3>
+                        <p className="text-xs text-[#4A5D4D] mt-0.5">
                             {nextItem.amount} • {nextItem.timingDisplay || 'Morning'}
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={() => toggleLog(nextItem.id, nextItem.taken, nextItem.log_id)}
-                        className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs px-4 py-2.5 rounded-xl transition-colors shrink-0 cursor-pointer"
+                        className="bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] font-semibold text-xs px-4 py-2.5 rounded-xl transition-colors shrink-0 cursor-pointer"
                     >
                         Log Taken
                     </button>
                 </div>
             ) : (
-                <div className="bg-[#E5F9FC] border border-[#1B6B78]/25 rounded-2xl p-4 text-center flex items-center justify-center space-x-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#1B6B78]" />
-                    <span className="text-xs font-semibold text-[#1B6B78]">All scheduled supplements logged for today</span>
+                <div className="bg-[#E4EBE0] border border-[#445642]/25 rounded-2xl p-4 text-center flex items-center justify-center space-x-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#445642]" />
+                    <span className="text-xs font-semibold text-[#445642]">All scheduled supplements logged for today</span>
                 </div>
             )}
 
@@ -467,8 +467,8 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                                 className={cn(
                                     "px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors whitespace-nowrap cursor-pointer",
                                     dashboardFilter === tab
-                                        ? "bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]"
-                                        : "bg-[#FBF5EE] border-[#7B1928]/15 text-[#7B1928] hover:bg-[#E5F9FC]"
+                                        ? "bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]"
+                                        : "bg-[#FCF9F2] border-[#2D4B3A]/15 text-[#2D4B3A] hover:bg-[#E4EBE0]"
                                 )}
                             >
                                 {tab} ({counts[tab]})
@@ -478,17 +478,17 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
 
                     <div className="space-y-3">
                         {displayLogs.length === 0 ? (
-                            <div className="text-center py-6 text-xs text-[#8B313C] border border-[#7B1928]/14 bg-[#FBF5EE] rounded-2xl">
+                            <div className="text-center py-6 text-xs text-[#4A5D4D] border border-[#2D4B3A]/14 bg-[#FCF9F2] rounded-2xl">
                                 No supplements scheduled for this time slot.
                             </div>
                         ) : (
                             groupedDisplayLogs.map(({ slot, items }) => (
                                 <div key={slot} className="space-y-2">
                                     <div className="flex items-center justify-between px-1">
-                                        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#8B313C]">
+                                        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#4A5D4D]">
                                             {slot}
                                         </h3>
-                                        <span className="text-[11px] font-semibold text-[#8B313C]">
+                                        <span className="text-[11px] font-semibold text-[#4A5D4D]">
                                             {items.length}
                                         </span>
                                     </div>
@@ -502,11 +502,11 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
 
                     <div className="flex items-center justify-between pt-1">
                         {extraCount > 0 ? (
-                            <span className="text-xs font-medium text-[#8B313C]">
+                            <span className="text-xs font-medium text-[#4A5D4D]">
                                 +{extraCount} more in stack
                             </span>
                         ) : (
-                            <span className="text-xs font-medium text-[#8B313C]">
+                            <span className="text-xs font-medium text-[#4A5D4D]">
                                 Full stack shown
                             </span>
                         )}
@@ -514,7 +514,7 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                         <button
                             type="button"
                             onClick={() => setIsDrawerOpen(true)}
-                            className="flex items-center space-x-1 text-xs font-semibold text-[#7B1928] hover:text-[#A82117] transition-colors cursor-pointer"
+                            className="flex items-center space-x-1 text-xs font-semibold text-[#2D4B3A] hover:text-[#7D2A1B] transition-colors cursor-pointer"
                         >
                             <span>View Full Stack</span>
                             <ChevronRight className="w-4 h-4" />
@@ -531,48 +531,48 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setIsDrawerOpen(false)}
-                            className="fixed inset-0 bg-[#3D0B13]/45 backdrop-blur-sm z-50"
+                            className="fixed inset-0 bg-[#1A2E23]/45 backdrop-blur-sm z-50"
                         />
                         <motion.div
                             initial={{ y: '100%' }}
                             animate={{ y: 0 }}
                             exit={{ y: '100%' }}
                             transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-                            className="fixed bottom-0 left-0 right-0 max-h-[85vh] bg-[#F8ECE1] border-t border-[#7B1928]/20 rounded-t-3xl z-50 flex flex-col shadow-2xl max-w-lg mx-auto overflow-hidden"
+                            className="fixed bottom-0 left-0 right-0 max-h-[85vh] bg-[#F6F1E5] border-t border-[#2D4B3A]/20 rounded-t-3xl z-50 flex flex-col shadow-2xl max-w-lg mx-auto overflow-hidden"
                         >
-                            <div className="w-12 h-1 bg-[#7B1928]/25 rounded-full mx-auto my-3 flex-shrink-0" />
+                            <div className="w-12 h-1 bg-[#2D4B3A]/25 rounded-full mx-auto my-3 flex-shrink-0" />
 
-                            <div className="px-6 pb-4 border-b border-[#7B1928]/14 flex-shrink-0 space-y-4">
+                            <div className="px-6 pb-4 border-b border-[#2D4B3A]/14 flex-shrink-0 space-y-4">
                                 <div className="flex justify-between items-center">
                                     <div>
-                                        <h3 className="text-lg font-bold text-[#7B1928]">Supplement Stack</h3>
-                                        <p className="text-xs text-[#8B313C] mt-0.5">Tap any item to log or undo</p>
+                                        <h3 className="text-lg font-bold text-[#2D4B3A]">Supplement Stack</h3>
+                                        <p className="text-xs text-[#4A5D4D] mt-0.5">Tap any item to log or undo</p>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => setIsDrawerOpen(false)}
                                         aria-label="Close stack drawer"
-                                        className="w-8 h-8 rounded-full bg-[#FBF5EE] border border-[#7B1928]/25 flex items-center justify-center hover:bg-[#E5F9FC] transition-colors cursor-pointer"
+                                        className="w-8 h-8 rounded-full bg-[#FCF9F2] border border-[#2D4B3A]/25 flex items-center justify-center hover:bg-[#E4EBE0] transition-colors cursor-pointer"
                                     >
-                                        <X className="w-4 h-4 text-[#7B1928]" />
+                                        <X className="w-4 h-4 text-[#2D4B3A]" />
                                     </button>
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <div className="flex justify-between text-xs font-medium text-[#8B313C]">
+                                    <div className="flex justify-between text-xs font-medium text-[#4A5D4D]">
                                         <span>Daily Progress</span>
                                         <span>{totalCount > 0 ? Math.round((takenCount / totalCount) * 100) : 0}% ({takenCount}/{totalCount})</span>
                                     </div>
-                                    <div className="w-full h-1.5 bg-[#E7BCAD]/55 rounded-full overflow-hidden">
+                                    <div className="w-full h-1.5 bg-[#D5DFCE]/55 rounded-full overflow-hidden">
                                         <div
-                                            className="h-full bg-[#7B1928] transition-all duration-500"
+                                            className="h-full bg-[#2D4B3A] transition-all duration-500"
                                             style={{ width: `${(takenCount / (totalCount || 1)) * 100}%` }}
                                         />
                                     </div>
                                 </div>
 
                                 <div className="relative">
-                                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8B313C]" />
+                                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4A5D4D]" />
                                     <label htmlFor="checklist-drawer-search" className="sr-only">
                                         Search supplement by name
                                     </label>
@@ -583,14 +583,14 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                                         placeholder="Search supplement by name..."
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
-                                        className="w-full bg-white border border-[rgba(123,25,40,0.55)] rounded-xl pl-10 pr-9 py-2.5 text-xs text-[#7B1928] placeholder:text-[#8B313C] focus:outline-none focus:border-[#CF2D20]"
+                                        className="w-full bg-white border border-[rgba(45, 75, 58,0.55)] rounded-xl pl-10 pr-9 py-2.5 text-xs text-[#2D4B3A] placeholder:text-[#4A5D4D] focus:outline-none focus:border-[#9A3422]"
                                     />
                                     {searchQuery && (
                                         <button
                                             type="button"
                                             onClick={() => setSearchQuery('')}
                                             aria-label="Clear search"
-                                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8B313C] hover:text-[#7B1928]"
+                                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#4A5D4D] hover:text-[#2D4B3A]"
                                         >
                                             <X className="w-3.5 h-3.5" />
                                         </button>
@@ -606,8 +606,8 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                                             className={cn(
                                                 "px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors whitespace-nowrap cursor-pointer",
                                                 drawerFilter === tab
-                                                    ? "bg-[#7B1928] text-[#F8ECE1] border-[#7B1928]"
-                                                    : "bg-[#FBF5EE] border-[#7B1928]/15 text-[#7B1928] hover:bg-[#E5F9FC]"
+                                                    ? "bg-[#2D4B3A] text-[#F6F1E5] border-[#2D4B3A]"
+                                                    : "bg-[#FCF9F2] border-[#2D4B3A]/15 text-[#2D4B3A] hover:bg-[#E4EBE0]"
                                             )}
                                         >
                                             {tab} ({counts[tab]})
@@ -620,17 +620,17 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                                 {toggleError && (
                                     <div
                                         role="alert"
-                                        className="p-3 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-medium text-[#A82117] flex items-center justify-between gap-2"
+                                        className="p-3 rounded-xl bg-[#9A3422]/10 border border-[#9A3422]/30 text-xs font-medium text-[#7D2A1B] flex items-center justify-between gap-2"
                                     >
                                         <div className="flex items-center gap-2 min-w-0">
-                                            <AlertCircle className="w-4 h-4 shrink-0 text-[#A82117]" aria-hidden="true" />
+                                            <AlertCircle className="w-4 h-4 shrink-0 text-[#7D2A1B]" aria-hidden="true" />
                                             <span>{toggleError}</span>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={() => setToggleError(null)}
                                             aria-label="Dismiss error"
-                                            className="text-[#7B1928] hover:text-[#3D0B13] shrink-0 cursor-pointer"
+                                            className="text-[#2D4B3A] hover:text-[#1A2E23] shrink-0 cursor-pointer"
                                         >
                                             <X className="w-3.5 h-3.5" />
                                         </button>
@@ -638,17 +638,17 @@ export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlo
                                 )}
 
                                 {drawerVisibleLogs.length === 0 ? (
-                                    <div className="text-center py-12 text-xs text-[#8B313C]">
+                                    <div className="text-center py-12 text-xs text-[#4A5D4D]">
                                         No supplements match your filter.
                                     </div>
                                 ) : (
                                     groupedDrawerLogs.map(({ slot, items }) => (
                                         <div key={slot} className="space-y-2">
                                             <div className="flex items-center justify-between px-1">
-                                                <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#8B313C]">
+                                                <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#4A5D4D]">
                                                     {slot}
                                                 </h4>
-                                                <span className="text-[11px] font-semibold text-[#8B313C]">
+                                                <span className="text-[11px] font-semibold text-[#4A5D4D]">
                                                     {items.length}
                                                 </span>
                                             </div>

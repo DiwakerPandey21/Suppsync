@@ -81,20 +81,20 @@ function ChartTooltip({
 }) {
     if (!active || !payload?.length) return null
     return (
-        <div className="bg-[#FBF5EE] border border-[#7B1928]/20 rounded-xl p-3 text-xs shadow-lg shadow-[#7B1928]/10 space-y-1">
-            <p className="text-[#8B313C] font-semibold border-b border-[#7B1928]/12 pb-1 mb-1">{label}</p>
+        <div className="bg-[#FCF9F2] border border-[#2D4B3A]/20 rounded-xl p-3 text-xs shadow-lg shadow-[#2D4B3A]/10 space-y-1">
+            <p className="text-[#4A5D4D] font-semibold border-b border-[#2D4B3A]/12 pb-1 mb-1">{label}</p>
             {payload.map((p, idx) => {
-                const valueColor = p.color === '#C84B28' ? '#A82117' : (p.color || '#7B1928')
+                const valueColor = p.color === '#925C37' ? '#7D2A1B' : (p.color || '#2D4B3A')
                 return (
                     <div key={p.name ?? idx} className="flex justify-between items-center space-x-3">
                         <span className="flex items-center space-x-1.5">
                             <span
                                 className="w-2 h-2 rounded-full"
-                                style={{ backgroundColor: p.color || '#7B1928' }}
+                                style={{ backgroundColor: p.color || '#2D4B3A' }}
                             />
-                            <span className="text-[#7B1928] font-medium">{p.name}:</span>
+                            <span className="text-[#2D4B3A] font-medium">{p.name}:</span>
                         </span>
-                        <span className="font-bold text-[#7B1928]" style={{ color: valueColor }}>
+                        <span className="font-bold text-[#2D4B3A]" style={{ color: valueColor }}>
                             {p.value ?? '—'}
                             {p.name === 'Adherence' ? '%' : '/10'}
                         </span>
@@ -298,31 +298,31 @@ export default function AnalyticsPage() {
     )
 
     return (
-        <div className="min-h-screen text-[#7B1928] pb-32 max-w-6xl mx-auto w-full">
+        <div className="min-h-screen text-[#2D4B3A] pb-32 max-w-6xl mx-auto w-full">
             <div className="space-y-8 pt-6">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#7B1928]/14 pb-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#2D4B3A]/14 pb-5">
                     <div className="flex items-center space-x-3">
                         <Link
                             href="/dashboard"
                             aria-label="Back to Dashboard"
-                            className="p-2.5 rounded-xl bg-[#FBF5EE] border border-[#7B1928]/16 text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC] transition-colors"
+                            className="p-2.5 rounded-xl bg-[#FCF9F2] border border-[#2D4B3A]/16 text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#E4EBE0] transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" />
                         </Link>
                         <div>
                             <div className="flex items-center space-x-2">
-                                <Activity className="w-5 h-5 text-[#1B6B78]" />
-                                <h1 className="text-2xl font-bold text-[#7B1928] tracking-tight">Analytics</h1>
+                                <Activity className="w-5 h-5 text-[#445642]" />
+                                <h1 className="text-2xl font-bold text-[#2D4B3A] tracking-tight">Analytics</h1>
                             </div>
-                            <p className="text-xs text-[#8B313C] mt-0.5">
+                            <p className="text-xs text-[#4A5D4D] mt-0.5">
                                 Adherence, subjective check-ins, and lab trends from your logged history.
                             </p>
                         </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex flex-wrap items-center bg-[#FBF5EE] p-1 rounded-xl border border-[#7B1928]/16">
+                        <div className="flex flex-wrap items-center bg-[#FCF9F2] p-1 rounded-xl border border-[#2D4B3A]/16">
                             {TIMELINE_OPTIONS.map((opt) => (
                                 <button
                                     key={opt.days}
@@ -330,8 +330,8 @@ export default function AnalyticsPage() {
                                     className={cn(
                                         'px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer',
                                         selectedDays === opt.days
-                                            ? 'bg-[#7B1928] text-[#F8ECE1]'
-                                            : 'text-[#8B313C] hover:text-[#7B1928] hover:bg-[#E5F9FC]/70'
+                                            ? 'bg-[#2D4B3A] text-[#F6F1E5]'
+                                            : 'text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#E4EBE0]/70'
                                     )}
                                 >
                                     {opt.label}
@@ -341,7 +341,7 @@ export default function AnalyticsPage() {
 
                         <button
                             onClick={handleExportCsv}
-                            className="px-4 py-2 rounded-xl bg-[#FBF5EE] hover:bg-[#E5F9FC] border border-[#7B1928]/20 text-[#7B1928] font-semibold text-xs transition-colors flex items-center space-x-2 cursor-pointer"
+                            className="px-4 py-2 rounded-xl bg-[#FCF9F2] hover:bg-[#E4EBE0] border border-[#2D4B3A]/20 text-[#2D4B3A] font-semibold text-xs transition-colors flex items-center space-x-2 cursor-pointer"
                         >
                             <Download className="w-4 h-4" />
                             <span>Export CSV</span>
@@ -350,85 +350,85 @@ export default function AnalyticsPage() {
                 </div>
 
                 {exportNotice && (
-                    <div className="p-3 rounded-xl bg-[#E5F9FC] border border-[#1B6B78]/25 text-xs font-medium text-[#1B6B78] flex items-center justify-between">
+                    <div className="p-3 rounded-xl bg-[#E4EBE0] border border-[#445642]/25 text-xs font-medium text-[#445642] flex items-center justify-between">
                         <span>{exportNotice}</span>
                     </div>
                 )}
 
                 {isLoading ? (
                     <div className="flex items-center justify-center py-24">
-                        <Loader2 className="w-6 h-6 animate-spin text-[#7B1928]" />
+                        <Loader2 className="w-6 h-6 animate-spin text-[#2D4B3A]" />
                     </div>
                 ) : (
                     <>
                         {/* KPI Strip */}
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                            <div className="p-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#8B313C] flex items-center space-x-1.5">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-[#1B6B78]" />
+                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
+                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-[#445642]" />
                                     <span>Adherence</span>
                                 </span>
-                                <span className="text-2xl font-bold text-[#7B1928] block">
+                                <span className="text-2xl font-bold text-[#2D4B3A] block">
                                     {stats.adherencePct !== null ? `${stats.adherencePct}%` : '—'}
                                 </span>
-                                <span className="text-[11px] text-[#8B313C] block">
+                                <span className="text-[11px] text-[#4A5D4D] block">
                                     {stats.totalDoses > 0 ? `${stats.totalTaken}/${stats.totalDoses} doses` : 'No logs yet'}
                                 </span>
                             </div>
 
-                            <div className="p-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#8B313C] flex items-center space-x-1.5">
-                                    <Flame className="w-3.5 h-3.5 text-[#C84B28]" />
+                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
+                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
+                                    <Flame className="w-3.5 h-3.5 text-[#925C37]" />
                                     <span>Streak</span>
                                 </span>
-                                <span className="text-2xl font-bold text-[#7B1928] block">
+                                <span className="text-2xl font-bold text-[#2D4B3A] block">
                                     {streak.current} {streak.current === 1 ? 'Day' : 'Days'}
                                 </span>
-                                <span className="text-[11px] text-[#8B313C] block">
+                                <span className="text-[11px] text-[#4A5D4D] block">
                                     Best: {streak.longest}d
                                 </span>
                             </div>
 
-                            <div className="p-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#8B313C] flex items-center space-x-1.5">
-                                    <Zap className="w-3.5 h-3.5 text-[#C84B28]" />
+                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
+                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
+                                    <Zap className="w-3.5 h-3.5 text-[#925C37]" />
                                     <span>Avg Energy</span>
                                 </span>
-                                <span className="text-2xl font-bold text-[#7B1928] block">
+                                <span className="text-2xl font-bold text-[#2D4B3A] block">
                                     {stats.avgEnergy ? `${stats.avgEnergy}/10` : '—'}
                                 </span>
-                                <span className="text-[11px] text-[#8B313C] block">Check-in average</span>
+                                <span className="text-[11px] text-[#4A5D4D] block">Check-in average</span>
                             </div>
 
-                            <div className="p-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#8B313C] flex items-center space-x-1.5">
-                                    <Brain className="w-3.5 h-3.5 text-[#7B1928]" />
+                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
+                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
+                                    <Brain className="w-3.5 h-3.5 text-[#2D4B3A]" />
                                     <span>Avg Focus</span>
                                 </span>
-                                <span className="text-2xl font-bold text-[#7B1928] block">
+                                <span className="text-2xl font-bold text-[#2D4B3A] block">
                                     {stats.avgFocus ? `${stats.avgFocus}/10` : '—'}
                                 </span>
-                                <span className="text-[11px] text-[#8B313C] block">Check-in average</span>
+                                <span className="text-[11px] text-[#4A5D4D] block">Check-in average</span>
                             </div>
 
-                            <div className="p-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#8B313C] flex items-center space-x-1.5">
-                                    <Moon className="w-3.5 h-3.5 text-[#1B6B78]" />
+                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
+                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
+                                    <Moon className="w-3.5 h-3.5 text-[#445642]" />
                                     <span>Avg Sleep</span>
                                 </span>
-                                <span className="text-2xl font-bold text-[#7B1928] block">
+                                <span className="text-2xl font-bold text-[#2D4B3A] block">
                                     {stats.avgSleep ? `${stats.avgSleep}/10` : '—'}
                                 </span>
-                                <span className="text-[11px] text-[#8B313C] block">Check-in average</span>
+                                <span className="text-[11px] text-[#4A5D4D] block">Check-in average</span>
                             </div>
 
-                            <div className="p-4 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-1">
-                                <span className="text-[11px] font-semibold text-[#8B313C] flex items-center space-x-1.5">
-                                    <Pill className="w-3.5 h-3.5 text-[#A82117]" />
+                            <div className="p-4 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-1">
+                                <span className="text-[11px] font-semibold text-[#4A5D4D] flex items-center space-x-1.5">
+                                    <Pill className="w-3.5 h-3.5 text-[#7D2A1B]" />
                                     <span>Active Stack</span>
                                 </span>
-                                <span className="text-2xl font-bold text-[#7B1928] block">{supplements.length}</span>
-                                <span className="text-[11px] text-[#8B313C] block">
+                                <span className="text-2xl font-bold text-[#2D4B3A] block">{supplements.length}</span>
+                                <span className="text-[11px] text-[#4A5D4D] block">
                                     {latestBiomarkers.length} biomarkers
                                 </span>
                             </div>
@@ -437,26 +437,26 @@ export default function AnalyticsPage() {
                         {/* Charts */}
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                             {/* Adherence Chart */}
-                            <div className="p-6 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-4 min-w-0">
+                            <div className="p-6 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-4 min-w-0">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center space-x-2">
-                                        <TrendingUp className="w-4 h-4 text-[#1B6B78]" />
-                                        <h2 className="text-sm font-semibold text-[#7B1928]">Daily Adherence</h2>
+                                        <TrendingUp className="w-4 h-4 text-[#445642]" />
+                                        <h2 className="text-sm font-semibold text-[#2D4B3A]">Daily Adherence</h2>
                                     </div>
-                                    <span className="text-xs font-semibold text-[#1B6B78]">
+                                    <span className="text-xs font-semibold text-[#445642]">
                                         {stats.adherencePct !== null ? `${stats.adherencePct}% mean` : 'No data'}
                                     </span>
                                 </div>
 
                                 {!stats.hasLogs ? (
-                                    <div className="h-[260px] flex flex-col items-center justify-center text-center space-y-2 border border-dashed border-[#7B1928]/20 rounded-xl p-6 bg-[#F8ECE1]/60">
-                                        <p className="text-sm text-[#7B1928] font-semibold">No supplement logs in this period</p>
-                                        <p className="text-xs text-[#8B313C]">
+                                    <div className="h-[260px] flex flex-col items-center justify-center text-center space-y-2 border border-dashed border-[#2D4B3A]/20 rounded-xl p-6 bg-[#F6F1E5]/60">
+                                        <p className="text-sm text-[#2D4B3A] font-semibold">No supplement logs in this period</p>
+                                        <p className="text-xs text-[#4A5D4D]">
                                             Mark doses as taken on your dashboard to build adherence history.
                                         </p>
                                         <Link
                                             href="/dashboard"
-                                            className="mt-2 px-3.5 py-1.5 rounded-lg bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs font-semibold transition-colors"
+                                            className="mt-2 px-3.5 py-1.5 rounded-lg bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold transition-colors"
                                         >
                                             Go to Dashboard
                                         </Link>
@@ -468,21 +468,21 @@ export default function AnalyticsPage() {
                                                 <AreaChart data={data}>
                                                     <defs>
                                                         <linearGradient id="adherenceGradReal" x1="0" y1="0" x2="0" y2="1">
-                                                            <stop offset="5%" stopColor="#1B6B78" stopOpacity={0.28} />
-                                                            <stop offset="95%" stopColor="#1B6B78" stopOpacity={0.02} />
+                                                            <stop offset="5%" stopColor="#445642" stopOpacity={0.28} />
+                                                            <stop offset="95%" stopColor="#445642" stopOpacity={0.02} />
                                                         </linearGradient>
                                                     </defs>
-                                                    <CartesianGrid stroke="rgba(123, 25, 40, 0.10)" strokeDasharray="3 3" vertical={false} />
+                                                    <CartesianGrid stroke="rgba(45, 75, 58, 0.10)" strokeDasharray="3 3" vertical={false} />
                                                     <XAxis
                                                         dataKey="date"
-                                                        tick={{ fontSize: 10, fill: '#8B313C' }}
+                                                        tick={{ fontSize: 10, fill: '#4A5D4D' }}
                                                         tickLine={false}
                                                         axisLine={false}
                                                         tickFormatter={(d: string) => d.slice(5)}
                                                     />
                                                     <YAxis
                                                         domain={[0, 100]}
-                                                        tick={{ fontSize: 10, fill: '#8B313C' }}
+                                                        tick={{ fontSize: 10, fill: '#4A5D4D' }}
                                                         tickLine={false}
                                                         axisLine={false}
                                                     />
@@ -490,7 +490,7 @@ export default function AnalyticsPage() {
                                                     <Area
                                                         type="monotone"
                                                         dataKey="adherence"
-                                                        stroke="#1B6B78"
+                                                        stroke="#445642"
                                                         fill="url(#adherenceGradReal)"
                                                         strokeWidth={2.25}
                                                         name="Adherence"
@@ -503,28 +503,28 @@ export default function AnalyticsPage() {
                             </div>
 
                             {/* Subjective Scores Chart */}
-                            <div className="p-6 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-4 min-w-0">
+                            <div className="p-6 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-4 min-w-0">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
                                     <div className="flex items-center space-x-2">
-                                        <Activity className="w-4 h-4 text-[#7B1928]" />
-                                        <h2 className="text-sm font-semibold text-[#7B1928]">Subjective Check-ins</h2>
+                                        <Activity className="w-4 h-4 text-[#2D4B3A]" />
+                                        <h2 className="text-sm font-semibold text-[#2D4B3A]">Subjective Check-ins</h2>
                                     </div>
                                     <div className="flex items-center space-x-3 text-xs font-semibold">
-                                        <span className="text-[#A82117]">Energy</span>
-                                        <span className="text-[#7B1928]">Focus</span>
-                                        <span className="text-[#1B6B78]">Sleep</span>
+                                        <span className="text-[#7D2A1B]">Energy</span>
+                                        <span className="text-[#2D4B3A]">Focus</span>
+                                        <span className="text-[#445642]">Sleep</span>
                                     </div>
                                 </div>
 
                                 {!stats.hasScores ? (
-                                    <div className="h-[260px] flex flex-col items-center justify-center text-center space-y-2 border border-dashed border-[#7B1928]/20 rounded-xl p-6 bg-[#F8ECE1]/60">
-                                        <p className="text-sm text-[#7B1928] font-semibold">No check-ins recorded yet</p>
-                                        <p className="text-xs text-[#8B313C]">
+                                    <div className="h-[260px] flex flex-col items-center justify-center text-center space-y-2 border border-dashed border-[#2D4B3A]/20 rounded-xl p-6 bg-[#F6F1E5]/60">
+                                        <p className="text-sm text-[#2D4B3A] font-semibold">No check-ins recorded yet</p>
+                                        <p className="text-xs text-[#4A5D4D]">
                                             Log daily energy, focus, and sleep scores on the dashboard to see trends.
                                         </p>
                                         <Link
                                             href="/dashboard"
-                                            className="mt-2 px-3.5 py-1.5 rounded-lg bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] text-xs font-semibold transition-colors"
+                                            className="mt-2 px-3.5 py-1.5 rounded-lg bg-[#2D4B3A] hover:bg-[#20372A] text-[#F6F1E5] text-xs font-semibold transition-colors"
                                         >
                                             Log Check-in
                                         </Link>
@@ -534,17 +534,17 @@ export default function AnalyticsPage() {
                                         {mounted && (
                                             <ResponsiveContainer width="100%" height={260} minWidth={0}>
                                                 <LineChart data={scoreChartData}>
-                                                    <CartesianGrid stroke="rgba(123, 25, 40, 0.10)" strokeDasharray="3 3" vertical={false} />
+                                                    <CartesianGrid stroke="rgba(45, 75, 58, 0.10)" strokeDasharray="3 3" vertical={false} />
                                                     <XAxis
                                                         dataKey="date"
-                                                        tick={{ fontSize: 10, fill: '#8B313C' }}
+                                                        tick={{ fontSize: 10, fill: '#4A5D4D' }}
                                                         tickLine={false}
                                                         axisLine={false}
                                                         tickFormatter={(d: string) => d.slice(5)}
                                                     />
                                                     <YAxis
                                                         domain={[0, 10]}
-                                                        tick={{ fontSize: 10, fill: '#8B313C' }}
+                                                        tick={{ fontSize: 10, fill: '#4A5D4D' }}
                                                         tickLine={false}
                                                         axisLine={false}
                                                     />
@@ -552,27 +552,27 @@ export default function AnalyticsPage() {
                                                     <Line
                                                         type="monotone"
                                                         dataKey="energy"
-                                                        stroke="#C84B28"
+                                                        stroke="#925C37"
                                                         strokeWidth={2.25}
-                                                        dot={{ r: 3, fill: '#C84B28' }}
+                                                        dot={{ r: 3, fill: '#925C37' }}
                                                         connectNulls
                                                         name="Energy"
                                                     />
                                                     <Line
                                                         type="monotone"
                                                         dataKey="focus"
-                                                        stroke="#7B1928"
+                                                        stroke="#2D4B3A"
                                                         strokeWidth={2.25}
-                                                        dot={{ r: 3, fill: '#7B1928' }}
+                                                        dot={{ r: 3, fill: '#2D4B3A' }}
                                                         connectNulls
                                                         name="Focus"
                                                     />
                                                     <Line
                                                         type="monotone"
                                                         dataKey="sleep"
-                                                        stroke="#1B6B78"
+                                                        stroke="#445642"
                                                         strokeWidth={2.25}
-                                                        dot={{ r: 3, fill: '#1B6B78' }}
+                                                        dot={{ r: 3, fill: '#445642' }}
                                                         connectNulls
                                                         name="Sleep"
                                                     />
@@ -586,34 +586,34 @@ export default function AnalyticsPage() {
 
                         {/* Stack & Biomarkers Summary */}
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            <div className="p-6 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-4">
+                            <div className="p-6 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-4">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center space-x-2">
-                                        <Pill className="w-4 h-4 text-[#7B1928]" />
-                                        <h2 className="text-sm font-semibold text-[#7B1928]">Current Stack</h2>
+                                        <Pill className="w-4 h-4 text-[#2D4B3A]" />
+                                        <h2 className="text-sm font-semibold text-[#2D4B3A]">Current Stack</h2>
                                     </div>
-                                    <Link href="/library" className="text-xs font-semibold text-[#1B6B78] hover:text-[#7B1928] transition-colors">
+                                    <Link href="/library" className="text-xs font-semibold text-[#445642] hover:text-[#2D4B3A] transition-colors">
                                         Manage
                                     </Link>
                                 </div>
 
                                 {supplements.length === 0 ? (
-                                    <p className="text-xs text-[#8B313C] py-6 text-center">
+                                    <p className="text-xs text-[#4A5D4D] py-6 text-center">
                                         No supplements added yet. Visit the Library to add your stack.
                                     </p>
                                 ) : (
-                                    <div className="divide-y divide-[#7B1928]/10">
+                                    <div className="divide-y divide-[#2D4B3A]/10">
                                         {supplements.slice(0, 8).map((s) => (
                                             <div key={s.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
                                                 <div className="min-w-0">
-                                                    <span className="font-semibold text-[#7B1928] block truncate">{s.name || 'Unnamed Supplement'}</span>
-                                                    <span className="text-[#8B313C]">
+                                                    <span className="font-semibold text-[#2D4B3A] block truncate">{s.name || 'Unnamed Supplement'}</span>
+                                                    <span className="text-[#4A5D4D]">
                                                         {s.brand || 'Unbranded'}
                                                         {s.form ? ` • ${s.form}` : ''}
                                                     </span>
                                                 </div>
                                                 {s.category && (
-                                                    <span className="px-2.5 py-0.5 rounded-md bg-[#F3DDD4] text-[#7B1928] border border-[#7B1928]/15 text-[11px] font-medium shrink-0">
+                                                    <span className="px-2.5 py-0.5 rounded-md bg-[#EFE2D6] text-[#2D4B3A] border border-[#2D4B3A]/15 text-[11px] font-medium shrink-0">
                                                         {s.category}
                                                     </span>
                                                 )}
@@ -623,19 +623,19 @@ export default function AnalyticsPage() {
                                 )}
                             </div>
 
-                            <div className="p-6 rounded-2xl bg-[#FBF5EE] border border-[#7B1928]/14 shadow-xs space-y-4">
+                            <div className="p-6 rounded-2xl bg-[#FCF9F2] border border-[#2D4B3A]/14 shadow-xs space-y-4">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center space-x-2">
-                                        <FlaskConical className="w-4 h-4 text-[#1B6B78]" />
-                                        <h2 className="text-sm font-semibold text-[#7B1928]">Latest Biomarkers</h2>
+                                        <FlaskConical className="w-4 h-4 text-[#445642]" />
+                                        <h2 className="text-sm font-semibold text-[#2D4B3A]">Latest Biomarkers</h2>
                                     </div>
-                                    <Link href="/labs" className="text-xs font-semibold text-[#1B6B78] hover:text-[#7B1928] transition-colors">
+                                    <Link href="/labs" className="text-xs font-semibold text-[#445642] hover:text-[#2D4B3A] transition-colors">
                                         View Labs
                                     </Link>
                                 </div>
 
                                 {latestBiomarkers.length === 0 ? (
-                                    <p className="text-xs text-[#8B313C] py-6 text-center">
+                                    <p className="text-xs text-[#4A5D4D] py-6 text-center">
                                         No biomarkers logged yet. Add bloodwork readings in Labs to track changes over time.
                                     </p>
                                 ) : (
@@ -643,15 +643,15 @@ export default function AnalyticsPage() {
                                         {latestBiomarkers.slice(0, 6).map((b) => (
                                             <div
                                                 key={b.id}
-                                                className="p-3 rounded-xl bg-[#F8ECE1] border border-[#7B1928]/12 space-y-1"
+                                                className="p-3 rounded-xl bg-[#F6F1E5] border border-[#2D4B3A]/12 space-y-1"
                                             >
-                                                <span className="text-xs font-semibold text-[#7B1928] block truncate">
+                                                <span className="text-xs font-semibold text-[#2D4B3A] block truncate">
                                                     {b.name}
                                                 </span>
-                                                <span className="text-lg font-bold text-[#7B1928] block">
-                                                    {b.value} <span className="text-xs font-medium text-[#8B313C]">{b.unit}</span>
+                                                <span className="text-lg font-bold text-[#2D4B3A] block">
+                                                    {b.value} <span className="text-xs font-medium text-[#4A5D4D]">{b.unit}</span>
                                                 </span>
-                                                <span className="text-[11px] text-[#8B313C] block">{b.record_date}</span>
+                                                <span className="text-[11px] text-[#4A5D4D] block">{b.record_date}</span>
                                             </div>
                                         ))}
                                     </div>
