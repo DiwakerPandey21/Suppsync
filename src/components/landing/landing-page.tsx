@@ -3,15 +3,11 @@
 import * as React from 'react'
 import Link from 'next/link'
 import {
-  AlertTriangle,
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
   Brain,
   CalendarClock,
   FlaskConical,
   Heart,
-  Minus,
   Moon,
   RotateCcw,
   ShieldAlert,
@@ -22,6 +18,7 @@ import {
 } from 'lucide-react'
 import { signInWithGoogle } from '@/app/login/actions'
 import { DayDial, type DayDialSlot } from '@/components/day-dial/day-dial'
+import { BiomarkerCard } from '@/components/labs/biomarker-card'
 import {
   Card,
   GradientTile,
@@ -69,6 +66,9 @@ export function LandingPage() {
   )
   const [activeSlot, setActiveSlot] = React.useState<DayDialSlot | 'All'>('All')
   const [energy, setEnergy] = React.useState(7)
+  const [timeRanges, setTimeRanges] = React.useState<
+    Record<string, 'W' | 'M' | 'Q' | 'Y' | 'ALL'>
+  >({})
   const [selectedPromptId, setSelectedPromptId] = React.useState<string>(
     DEMO_COACH_QA[0].id
   )
@@ -519,101 +519,20 @@ export function LandingPage() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {DEMO_BIOMARKERS.map((marker, idx) => {
-                const latest = marker.history[0]
-                const prev = marker.history[1]
-                const latestVal = latest?.value ?? 0
-                const prevVal = prev?.value
-                const pctChange =
-                  prevVal && prevVal !== 0
-                    ? Math.round(((latestVal - prevVal) / prevVal) * 100)
-                    : null
-                const min = marker.rangeInfo.min ?? 0
-                const max = marker.rangeInfo.max ?? 100
-                const span = Math.max(1, max - min)
-                const scaleMin = Math.max(0, min - span * 0.4)
-                const scaleMax = max + span * 0.4
-                const totalSpan = Math.max(1, scaleMax - scaleMin)
-                const zoneLeft = Math.max(0, Math.min(100, ((min - scaleMin) / totalSpan) * 100))
-                const zoneWidth = Math.max(8, Math.min(100 - zoneLeft, ((max - min) / totalSpan) * 100))
-                const dotPos = Math.max(4, Math.min(96, ((latestVal - scaleMin) / totalSpan) * 100))
-                const isWarning = marker.evaluation.tone === 'warning'
-
-                return (
-                  <Card key={marker.id} index={idx} className="flex flex-col justify-between gap-4">
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="text-base font-semibold text-white truncate">
-                            {marker.name}
-                          </h3>
-                          <p className="text-xs text-white/80 mt-0.5">
-                            Latest draw: {marker.formattedLatestDate}
-                          </p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div className="text-xl font-bold text-white tabular-nums">
-                            {latestVal}{' '}
-                            <span className="text-xs font-medium text-white/80">
-                              {marker.rangeInfo.unit}
-                            </span>
-                          </div>
-                          {pctChange !== null ? (
-                            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#7ee8d0]">
-                              {pctChange === 0 ? (
-                                <Minus className="w-3 h-3" aria-hidden="true" />
-                              ) : pctChange > 0 ? (
-                                <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-                              ) : (
-                                <ArrowDownRight className="w-3 h-3" aria-hidden="true" />
-                              )}
-                              {pctChange > 0 ? '+' : ''}
-                              {pctChange}% vs previous
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5 rounded-2xl border border-white/14 bg-white/[0.05] p-3">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-white/80">Reference range</span>
-                          <span className="font-mono font-semibold text-white">
-                            {marker.rangeInfo.range} {marker.rangeInfo.unit}
-                          </span>
-                        </div>
-                        <div className="relative h-2.5 w-full rounded-full bg-white/12">
-                          <div
-                            className="absolute top-0 bottom-0 rounded-full bg-[#3cc4b4]/45 border border-[#7ee8d0]/60"
-                            style={{ left: `${zoneLeft}%`, width: `${zoneWidth}%` }}
-                          />
-                          <div
-                            className={cn(
-                              'absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-3.5 rounded-full border-2 border-[#1b1d19]',
-                              isWarning ? 'bg-[#ffd0ca]' : 'bg-[#e3fbb0]'
-                            )}
-                            style={{ left: `${dotPos}%` }}
-                          />
-                        </div>
-                        <div className="flex justify-between text-[11px] text-white/75 font-mono">
-                          <span>Min {min}</span>
-                          <span>Max {max}</span>
-                        </div>
-                      </div>
-
-                      {isWarning ? (
-                        <div className="flex items-start gap-2 rounded-2xl border border-[#ffd0ca]/35 bg-[#e56b5e]/18 px-3 py-2 text-xs text-[#ffd0ca]">
-                          <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
-                          <span>Outside the reference range. Discuss it with a doctor.</span>
-                        </div>
-                      ) : (
-                        <p className="text-xs text-white/80 leading-relaxed">
-                          {marker.rangeInfo.desc}
-                        </p>
-                      )}
-                    </div>
-                  </Card>
-                )
-              })}
+              {DEMO_BIOMARKERS.map((marker) => (
+                <BiomarkerCard
+                  key={marker.id}
+                  name={marker.name}
+                  history={marker.history}
+                  rangeInfo={marker.rangeInfo}
+                  evaluation={marker.evaluation}
+                  formattedLatestDate={marker.formattedLatestDate}
+                  timeRange={timeRanges[marker.id] ?? 'Y'}
+                  onTimeRangeChange={(scale) =>
+                    setTimeRanges((prev) => ({ ...prev, [marker.id]: scale }))
+                  }
+                />
+              ))}
             </div>
           </section>
 

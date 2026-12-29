@@ -1,11 +1,7 @@
 /**
- * Wave 1 scoped palette & layout gate:
- * Currently checks Wave 1 frozen files (`globals.css`, `haven.css`, `layout.tsx`,
- * `src/components/haven/*`, `src/components/ui/*`, `src/components/day-dial/*`,
- * `src/components/onboarding/*`, `src/components/layout/*`).
- *
- * Wave 3 MUST restore full-repo scanning across all `src/app/` and `src/components/`
- * files once Wave 2 builder branches have merged.
+ * Full-repo Haven Glass palette & layout gate:
+ * Scans all files under `src/app/` and `src/components/` for legacy VeXA/Botanical
+ * hexes, off-palette Tailwind utilities, placeholder strings, and Haven layout invariants.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -51,18 +47,12 @@ function scanPattern(files, regex, { filterLine } = {}) {
   return hits;
 }
 
-const wave1FrozenFiles = [
-  path.join(SRC_APP, "globals.css"),
-  path.join(SRC_APP, "haven.css"),
-  path.join(SRC_APP, "layout.tsx"),
-  ...walkFiles(path.join(SRC_COMPONENTS, "haven")),
-  ...walkFiles(path.join(SRC_COMPONENTS, "ui")),
-  ...walkFiles(path.join(SRC_COMPONENTS, "day-dial")),
-  ...walkFiles(path.join(SRC_COMPONENTS, "onboarding")),
-  ...walkFiles(path.join(SRC_COMPONENTS, "layout")),
+const fullRepoUiFiles = [
+  ...walkFiles(SRC_APP),
+  ...walkFiles(SRC_COMPONENTS),
 ];
 
-test("1. No legacy VeXA/Botanical hexes or off-palette Tailwind regressions in Wave 1 frozen files", () => {
+test("1. No legacy VeXA/Botanical hexes or off-palette Tailwind regressions across src/app and src/components", () => {
   const forbiddenLiterals = [
     { name: "legacy ivory #F6F1E5 / #FCF9F2", regex: /#(?:F6F1E5|FCF9F2|EFE2D6|E4EBE0|D5DFCE)/i },
     { name: "legacy botanical forest #2D4B3A / #20372A / #1A2E23", regex: /#(?:2D4B3A|20372A|1A2E23|4A5D4D|445642)/i },
@@ -78,23 +68,23 @@ test("1. No legacy VeXA/Botanical hexes or off-palette Tailwind regressions in W
 
   const failures = [];
   for (const check of forbiddenLiterals) {
-    const hits = scanPattern(wave1FrozenFiles, check.regex);
+    const hits = scanPattern(fullRepoUiFiles, check.regex);
     if (hits.length > 0) {
       failures.push(`[${check.name}]\n  ${hits.join("\n  ")}`);
     }
   }
 
-  assert.equal(failures.length, 0, `Legacy palette regressions found in Wave 1 files:\n${failures.join("\n\n")}`);
+  assert.equal(failures.length, 0, `Legacy palette regressions found:\n${failures.join("\n\n")}`);
 });
 
-test("2. Haven Glass blur budget, input contrast, and no SuppSync Member / @member placeholders in Wave 1 files", () => {
+test("2. Haven Glass blur budget, input contrast, and no SuppSync Member / @member placeholders across src/app and src/components", () => {
   const globalsCss = fs.readFileSync(path.join(SRC_APP, "globals.css"), "utf8");
   const havenCss = fs.readFileSync(path.join(SRC_APP, "haven.css"), "utf8");
 
   assert.match(globalsCss, /--input:\s*rgba\(\s*255\s*,\s*255\s*,\s*255\s*,\s*0\.28\s*\)/);
   assert.match(havenCss, /\.hv-glass\.hv-strong/);
 
-  const placeholderHits = scanPattern(wave1FrozenFiles, /SuppSync Member|@member/);
+  const placeholderHits = scanPattern(fullRepoUiFiles, /SuppSync Member|@member/);
   assert.equal(placeholderHits.length, 0, `Placeholder strings found:\n${placeholderHits.join("\n")}`);
 
   // UI inner cards must not apply backdrop-blur
