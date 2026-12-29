@@ -4,12 +4,34 @@ import { createClient } from '@/utils/supabase/server'
 import { z } from 'zod'
 import { checkRateLimit } from '@/lib/api-guard'
 
+function hasOwnProtoKey(value: unknown, seen = new Set<unknown>()): boolean {
+    if (!value || typeof value !== 'object') return false
+    if (seen.has(value)) return false
+    seen.add(value)
+
+    if (Array.isArray(value)) {
+        return value.some((item) => hasOwnProtoKey(item, seen))
+    }
+
+    if (Object.prototype.hasOwnProperty.call(value, '__proto__')) {
+        return true
+    }
+
+    return Object.values(value).some((child) => hasOwnProtoKey(child, seen))
+}
+
 const chatMessageSchema = z
     .object({
-        role: z.string().optional(),
-        content: z.string().max(4000, 'Each message must be 4000 characters or fewer.'),
+        id: z.string().max(120).optional(),
+        role: z.enum(['user', 'assistant']),
+        content: z
+            .string()
+            .trim()
+            .min(1, 'Message content cannot be empty.')
+            .max(4000, 'Each message must be 4000 characters or fewer.'),
+        timestamp: z.string().max(64).optional(),
     })
-    .passthrough()
+    .strict()
 
 const chatContextSchema = z
     .object({
@@ -19,7 +41,7 @@ const chatContextSchema = z
                     .object({
                         name: z.string().max(120).optional().nullable(),
                     })
-                    .passthrough()
+                    .strict()
             )
             .max(50, 'Context cannot include more than 50 supplements.')
             .optional(),
@@ -31,20 +53,55 @@ const chatContextSchema = z
                         focus_score: z.number().nullable().optional(),
                         sleep_score: z.number().nullable().optional(),
                     })
-                    .passthrough()
+                    .strict()
             )
             .max(30)
             .optional(),
+        biomarkers: z
+            .array(
+                z
+                    .object({
+                        name: z.string().max(120).optional().nullable(),
+                        value: z.union([z.number(), z.string().max(64)]).optional().nullable(),
+                        unit: z.string().max(64).optional().nullable(),
+                    })
+                    .strict()
+            )
+            .max(50)
+            .optional(),
+        goals: z
+            .array(
+                z
+                    .object({
+                        title: z.string().max(200).optional().nullable(),
+                    })
+                    .strict()
+            )
+            .max(50)
+            .optional(),
+        genotypes: z
+            .array(
+                z
+                    .object({
+                        marker_name: z.string().max(120).optional().nullable(),
+                        status: z.string().max(120).optional().nullable(),
+                    })
+                    .strict()
+            )
+            .max(50)
+            .optional(),
     })
-    .passthrough()
+    .strict()
 
-const chatRequestSchema = z.object({
-    messages: z
-        .array(chatMessageSchema)
-        .min(1, 'Messages array is required and cannot be empty')
-        .max(30, 'Conversation window cannot exceed 30 messages per request.'),
-    context: chatContextSchema.optional().nullable(),
-})
+const chatRequestSchema = z
+    .object({
+        messages: z
+            .array(chatMessageSchema)
+            .min(1, 'Messages array is required and cannot be empty')
+            .max(30, 'Conversation window cannot exceed 30 messages per request.'),
+        context: chatContextSchema.optional().nullable(),
+    })
+    .strict()
 
 export async function POST(req: Request) {
     try {
@@ -76,6 +133,10 @@ export async function POST(req: Request) {
             rawBody = await req.json()
         } catch {
             return NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 })
+        }
+
+        if (hasOwnProtoKey(rawBody)) {
+            return NextResponse.json({ error: 'Invalid JSON payload keys' }, { status: 400 })
         }
 
         const parsed = chatRequestSchema.safeParse(rawBody)

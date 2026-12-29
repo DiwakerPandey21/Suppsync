@@ -70,10 +70,11 @@ export function DailyCheckIn({ userId, currentDate }: { userId: string, currentD
             <div className="space-y-5">
                 <div className="space-y-2.5">
                     <div className="flex justify-between items-center text-sm font-semibold">
-                        <span className="text-[#7B1928] flex items-center"><Battery className="w-4 h-4 mr-1.5 text-[#C84B28]" /> Energy</span>
+                        <label htmlFor="checkin-energy" className="text-[#7B1928] flex items-center"><Battery className="w-4 h-4 mr-1.5 text-[#C84B28]" /> Energy</label>
                         <span className="text-[#A82117]">{energy} / 10</span>
                     </div>
                     <input
+                        id="checkin-energy"
                         type="range"
                         min="1" max="10"
                         value={energy}
@@ -84,10 +85,11 @@ export function DailyCheckIn({ userId, currentDate }: { userId: string, currentD
 
                 <div className="space-y-2.5">
                     <div className="flex justify-between items-center text-sm font-semibold">
-                        <span className="text-[#7B1928] flex items-center"><Brain className="w-4 h-4 mr-1.5 text-[#1B6B78]" /> Focus</span>
+                        <label htmlFor="checkin-focus" className="text-[#7B1928] flex items-center"><Brain className="w-4 h-4 mr-1.5 text-[#1B6B78]" /> Focus</label>
                         <span className="text-[#1B6B78]">{focus} / 10</span>
                     </div>
                     <input
+                        id="checkin-focus"
                         type="range"
                         min="1" max="10"
                         value={focus}
@@ -98,10 +100,11 @@ export function DailyCheckIn({ userId, currentDate }: { userId: string, currentD
 
                 <div className="space-y-2.5">
                     <div className="flex justify-between items-center text-sm font-semibold">
-                        <span className="text-[#7B1928] flex items-center"><Moon className="w-4 h-4 mr-1.5 text-[#7B1928]" /> Sleep Quality</span>
+                        <label htmlFor="checkin-sleep" className="text-[#7B1928] flex items-center"><Moon className="w-4 h-4 mr-1.5 text-[#7B1928]" /> Sleep Quality</label>
                         <span className="text-[#7B1928]">{sleep} / 10</span>
                     </div>
                     <input
+                        id="checkin-sleep"
                         type="range"
                         min="1" max="10"
                         value={sleep}
@@ -111,8 +114,11 @@ export function DailyCheckIn({ userId, currentDate }: { userId: string, currentD
                 </div>
 
                 <div className="pt-1">
+                    <label htmlFor="checkin-notes" className="sr-only">Daily check-in notes</label>
                     <input
+                        id="checkin-notes"
                         type="text"
+                        aria-label="Daily check-in notes"
                         placeholder="Add a note (e.g. Great sleep, sore legs)"
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}

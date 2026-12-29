@@ -3,9 +3,10 @@
 import { useState, useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Check, PauseCircle, Search, X, Clock, ChevronRight, CheckCircle2 } from 'lucide-react'
+import { Check, PauseCircle, Search, X, Clock, ChevronRight, CheckCircle2, AlertCircle } from 'lucide-react'
 import { createClient } from '@/utils/supabase/client'
-import { classifyTimeSlot } from '@/lib/schedule-helpers'
+import { classifyTimeSlot, TIME_SLOT_ORDER, type TimeSlot } from '@/lib/schedule-helpers'
+import type { DayDialSlot } from '@/components/day-dial/day-dial'
 import {
     computeCurrentStreak,
     getLocalDateString,
@@ -34,22 +35,31 @@ interface DailyChecklistProps {
     logs: Log[]
     setLogs: React.Dispatch<React.SetStateAction<Log[]>>
     dateStr: string
+    activeSlot?: DayDialSlot | 'All'
+    onSelectSlot?: (slot: DayDialSlot | 'All') => void
 }
 
-const getTimingGroup = (log: Log) =>
+const getTimingGroup = (log: Log): TimeSlot =>
     classifyTimeSlot({
         time_of_day: log.timeOfDay ?? log.timingDisplay,
         trigger_type: log.triggerType ?? (log.isSolar ? log.timingDisplay?.split(' ')[0] : null),
         offset_mins: log.offsetMins ?? null,
     })
 
-export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) {
+export function DailyChecklist({ logs, setLogs, dateStr, activeSlot, onSelectSlot }: DailyChecklistProps) {
     const supabase = createClient()
     const [isDrawerOpen, setIsDrawerOpen] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')
-    const [drawerFilter, setDrawerFilter] = useState<'All' | 'Morning' | 'Afternoon' | 'Evening' | 'Night'>('All')
-    const [dashboardFilter, setDashboardFilter] = useState<'All' | 'Morning' | 'Afternoon' | 'Evening' | 'Night'>('All')
+    const [drawerFilter, setDrawerFilter] = useState<DayDialSlot | 'All'>('All')
+    const [internalFilter, setInternalFilter] = useState<DayDialSlot | 'All'>('All')
+    const [toggleError, setToggleError] = useState<string | null>(null)
     const safeLogs = useMemo(() => (Array.isArray(logs) ? logs : []), [logs])
+    const dashboardFilter = activeSlot !== undefined ? activeSlot : internalFilter
+
+    const handleSelectDashboardTab = (tab: DayDialSlot | 'All') => {
+        setInternalFilter(tab)
+        onSelectSlot?.(tab)
+    }
 
     const syncStreakAfterToggle = async (userId: string) => {
         try {
@@ -82,21 +92,49 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
     }
 
     const toggleLog = async (id: string, currentlyTaken: boolean, currentLogId?: string) => {
+        setToggleError(null)
+
+        const revertOptimistic = () => {
+            setLogs(currentLogs =>
+                (Array.isArray(currentLogs) ? currentLogs : []).map(log =>
+                    log.id === id ? { ...log, taken: currentlyTaken, log_id: currentLogId } : log
+                )
+            )
+        }
+
         setLogs(currentLogs =>
             (Array.isArray(currentLogs) ? currentLogs : []).map(log =>
-                log.id === id ? { ...log, taken: !log.taken } : log
+                log.id === id ? { ...log, taken: !currentlyTaken } : log
             )
         )
 
         try {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) return
+            const { data: { user }, error: authError } = await supabase.auth.getUser()
+            if (authError || !user) {
+                revertOptimistic()
+                setToggleError('Unable to verify your session. Please sign in and try again.')
+                return
+            }
 
-            if (currentlyTaken && currentLogId) {
-                await supabase.from('logs').delete().eq('id', currentLogId)
+            if (currentlyTaken) {
+                const { error: deleteError } = currentLogId
+                    ? await supabase.from('logs').delete().eq('id', currentLogId)
+                    : await supabase
+                        .from('logs')
+                        .delete()
+                        .eq('schedule_id', id)
+                        .eq('user_id', user.id)
+                        .eq('log_date', dateStr)
+
+                if (deleteError) {
+                    revertOptimistic()
+                    setToggleError(deleteError.message || 'Could not undo supplement log. Please try again.')
+                    return
+                }
+
                 setLogs(currentLogs =>
-                    currentLogs.map(log =>
-                        log.id === id ? { ...log, log_id: undefined } : log
+                    (Array.isArray(currentLogs) ? currentLogs : []).map(log =>
+                        log.id === id ? { ...log, taken: false, log_id: undefined } : log
                     )
                 )
 
@@ -117,8 +155,8 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
 
                 await syncStreakAfterToggle(user.id)
                 notifyLogsUpdated()
-            } else if (!currentlyTaken) {
-                const { data } = await supabase
+            } else {
+                const { data, error: insertError } = await supabase
                     .from('logs')
                     .insert([{
                         schedule_id: id,
@@ -129,35 +167,41 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                     .select('id')
                     .maybeSingle()
 
-                if (data?.id) {
-                    setLogs(currentLogs =>
-                        currentLogs.map(log =>
-                            log.id === id ? { ...log, log_id: data.id } : log
-                        )
-                    )
-
-                    const logItem = safeLogs.find(l => l.id === id)
-                    if (logItem?.supplement_id && logItem.dosage_amount) {
-                        const { data: inv } = await supabase
-                            .from('inventory')
-                            .select('id, amount_remaining')
-                            .eq('supplement_id', logItem.supplement_id)
-                            .maybeSingle()
-                        if (inv) {
-                            await supabase
-                                .from('inventory')
-                                .update({ amount_remaining: Math.max(0, Number(inv.amount_remaining || 0) - logItem.dosage_amount) })
-                                .eq('id', inv.id)
-                        }
-                    }
-
-                    await awardXp(10)
-                    await syncStreakAfterToggle(user.id)
-                    notifyLogsUpdated()
+                if (insertError || !data?.id) {
+                    revertOptimistic()
+                    setToggleError(insertError?.message || 'Could not log supplement. Please try again.')
+                    return
                 }
+
+                setLogs(currentLogs =>
+                    (Array.isArray(currentLogs) ? currentLogs : []).map(log =>
+                        log.id === id ? { ...log, taken: true, log_id: data.id } : log
+                    )
+                )
+
+                const logItem = safeLogs.find(l => l.id === id)
+                if (logItem?.supplement_id && logItem.dosage_amount) {
+                    const { data: inv } = await supabase
+                        .from('inventory')
+                        .select('id, amount_remaining')
+                        .eq('supplement_id', logItem.supplement_id)
+                        .maybeSingle()
+                    if (inv) {
+                        await supabase
+                            .from('inventory')
+                            .update({ amount_remaining: Math.max(0, Number(inv.amount_remaining || 0) - logItem.dosage_amount) })
+                            .eq('id', inv.id)
+                    }
+                }
+
+                await awardXp(10)
+                await syncStreakAfterToggle(user.id)
+                notifyLogsUpdated()
             }
         } catch (err) {
             console.error('Failed to toggle supplement log:', err)
+            revertOptimistic()
+            setToggleError(err instanceof Error ? err.message : 'Failed to update supplement log. Please try again.')
         }
     }
 
@@ -178,21 +222,157 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
     }, [safeLogs])
 
     const dashboardVisibleLogs = useMemo(() => {
-        if (dashboardFilter === 'All') return safeLogs
-        return safeLogs.filter(l => getTimingGroup(l) === dashboardFilter)
+        const filtered = dashboardFilter === 'All'
+            ? safeLogs
+            : safeLogs.filter(l => getTimingGroup(l) === dashboardFilter)
+        return [...filtered].sort(
+            (a, b) => TIME_SLOT_ORDER.indexOf(getTimingGroup(a)) - TIME_SLOT_ORDER.indexOf(getTimingGroup(b))
+        )
     }, [safeLogs, dashboardFilter])
 
     const displayLogs = dashboardVisibleLogs.slice(0, 5)
     const extraCount = Math.max(0, dashboardVisibleLogs.length - 5)
 
+    const groupedDisplayLogs = useMemo(() => {
+        const groups: Record<TimeSlot, Log[]> = {
+            Morning: [],
+            Afternoon: [],
+            Evening: [],
+            Night: [],
+        }
+        for (const log of displayLogs) {
+            groups[getTimingGroup(log)].push(log)
+        }
+        return TIME_SLOT_ORDER
+            .map((slot) => ({ slot, items: groups[slot] }))
+            .filter((group) => group.items.length > 0)
+    }, [displayLogs])
+
     const drawerVisibleLogs = useMemo(() => {
         const q = searchQuery.toLowerCase()
-        return safeLogs.filter(l => {
+        const filtered = safeLogs.filter(l => {
             const matchesSearch = (l.name || '').toLowerCase().includes(q)
             const matchesFilter = drawerFilter === 'All' || getTimingGroup(l) === drawerFilter
             return matchesSearch && matchesFilter
         })
+        return [...filtered].sort(
+            (a, b) => TIME_SLOT_ORDER.indexOf(getTimingGroup(a)) - TIME_SLOT_ORDER.indexOf(getTimingGroup(b))
+        )
     }, [safeLogs, searchQuery, drawerFilter])
+
+    const groupedDrawerLogs = useMemo(() => {
+        const groups: Record<TimeSlot, Log[]> = {
+            Morning: [],
+            Afternoon: [],
+            Evening: [],
+            Night: [],
+        }
+        for (const log of drawerVisibleLogs) {
+            groups[getTimingGroup(log)].push(log)
+        }
+        return TIME_SLOT_ORDER
+            .map((slot) => ({ slot, items: groups[slot] }))
+            .filter((group) => group.items.length > 0)
+    }, [drawerVisibleLogs])
+
+    const renderChecklistRow = (log: Log) => {
+        if (log.isWashout) {
+            return (
+                <div
+                    key={log.id}
+                    className="flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden bg-[#E7BCAD]/35 border-[#9E5847]/40 cursor-default"
+                >
+                    <div
+                        className="absolute left-0 top-0 bottom-0 w-1.5"
+                        style={{
+                            backgroundColor: log.color || '#7B1928',
+                            opacity: 0.45,
+                        }}
+                    />
+
+                    <div className="flex items-center space-x-3 pl-2.5 min-w-0">
+                        <div className="min-w-0">
+                            <p className="font-semibold text-sm tracking-tight truncate text-[#3D0B13]">
+                                {log.name || 'Supplement'}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <p className="text-[11px] text-[#8B313C] font-medium">
+                                    {log.amount} • {log.timingDisplay || 'Morning'}
+                                </p>
+                                {log.isSolar && (
+                                    <span className="text-[10px] font-semibold text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/20 px-1.5 py-0.5 rounded uppercase">
+                                        Solar
+                                    </span>
+                                )}
+                                <span className="text-[10px] font-semibold text-[#3D0B13] bg-[#E7BCAD] border border-[#9E5847]/35 px-1.5 py-0.5 rounded uppercase">
+                                    Washout
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <PauseCircle className="w-5 h-5 text-[#8B313C] shrink-0" />
+                </div>
+            )
+        }
+
+        return (
+            <button
+                key={log.id}
+                type="button"
+                onClick={() => toggleLog(log.id, log.taken, log.log_id)}
+                aria-pressed={log.taken}
+                className={cn(
+                    "w-full text-left flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CF2D20]",
+                    log.taken
+                        ? "bg-[#F3DDD4]/65 border-[#7B1928]/12"
+                        : "bg-[#FBF5EE] border-[#7B1928]/14 hover:border-[#7B1928]/30"
+                )}
+            >
+                <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-0 bottom-0 w-1.5"
+                    style={{
+                        backgroundColor: log.color || '#7B1928',
+                        opacity: log.taken ? 0.45 : 1,
+                    }}
+                />
+
+                <span className="flex items-center space-x-3 pl-2.5 min-w-0">
+                    <span className="min-w-0 block">
+                        <span className={cn(
+                            "block font-semibold text-sm tracking-tight truncate",
+                            log.taken ? "text-[#8B313C] line-through" : "text-[#7B1928]"
+                        )}>
+                            {log.name || 'Supplement'}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <span className="text-[11px] text-[#8B313C] font-medium">
+                                {log.amount} • {log.timingDisplay || 'Morning'}
+                            </span>
+                            {log.isSolar && (
+                                <span className="text-[10px] font-semibold text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/20 px-1.5 py-0.5 rounded uppercase">
+                                    Solar
+                                </span>
+                            )}
+                        </span>
+                    </span>
+                </span>
+
+                <span
+                    aria-hidden="true"
+                    className={cn(
+                        "w-5 h-5 rounded-full border flex items-center justify-center transition-colors shrink-0",
+                        log.taken
+                            ? "bg-[#7B1928] border-[#7B1928]"
+                            : "border-[rgba(123,25,40,0.55)] bg-white"
+                    )}
+                >
+                    {log.taken && <Check className="w-3 h-3 text-[#F8ECE1] stroke-[3px]" />}
+                </span>
+            </button>
+        )
+    }
 
     return (
         <div className="space-y-4 w-full">
@@ -225,6 +405,26 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                 </div>
             </div>
 
+            {toggleError && (
+                <div
+                    role="alert"
+                    className="p-3 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-medium text-[#A82117] flex items-center justify-between gap-2"
+                >
+                    <div className="flex items-center gap-2 min-w-0">
+                        <AlertCircle className="w-4 h-4 shrink-0 text-[#A82117]" aria-hidden="true" />
+                        <span>{toggleError}</span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setToggleError(null)}
+                        aria-label="Dismiss error"
+                        className="text-[#7B1928] hover:text-[#3D0B13] shrink-0 cursor-pointer"
+                    >
+                        <X className="w-3.5 h-3.5" />
+                    </button>
+                </div>
+            )}
+
             {totalCount === 0 ? (
                 <div className="bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl p-5 text-center space-y-2">
                     <p className="text-sm font-semibold text-[#7B1928]">No supplements scheduled for today</p>
@@ -242,6 +442,7 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                         </p>
                     </div>
                     <button
+                        type="button"
                         onClick={() => toggleLog(nextItem.id, nextItem.taken, nextItem.log_id)}
                         className="bg-[#7B1928] hover:bg-[#54101B] text-[#F8ECE1] font-semibold text-xs px-4 py-2.5 rounded-xl transition-colors shrink-0 cursor-pointer"
                     >
@@ -261,7 +462,8 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                         {(['All', 'Morning', 'Afternoon', 'Evening', 'Night'] as const).map(tab => (
                             <button
                                 key={tab}
-                                onClick={() => setDashboardFilter(tab)}
+                                type="button"
+                                onClick={() => handleSelectDashboardTab(tab)}
                                 className={cn(
                                     "px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors whitespace-nowrap cursor-pointer",
                                     dashboardFilter === tab
@@ -274,67 +476,25 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                         ))}
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                         {displayLogs.length === 0 ? (
                             <div className="text-center py-6 text-xs text-[#8B313C] border border-[#7B1928]/14 bg-[#FBF5EE] rounded-2xl">
                                 No supplements scheduled for this time slot.
                             </div>
                         ) : (
-                            displayLogs.map((log) => (
-                                <div
-                                    key={log.id}
-                                    onClick={() => !log.isWashout && toggleLog(log.id, log.taken, log.log_id)}
-                                    className={cn(
-                                        "flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden",
-                                        log.isWashout
-                                            ? "bg-[#E7BCAD]/35 border-[#9E5847]/40 cursor-default"
-                                            : log.taken
-                                                ? "bg-[#F3DDD4]/65 border-[#7B1928]/12 cursor-pointer"
-                                                : "bg-[#FBF5EE] border-[#7B1928]/14 hover:border-[#7B1928]/30 cursor-pointer"
-                                    )}
-                                >
-                                    <div
-                                        className="absolute left-0 top-0 bottom-0 w-1.5"
-                                        style={{
-                                            backgroundColor: log.color || '#7B1928',
-                                            opacity: log.isWashout ? 0.45 : log.taken ? 0.45 : 1
-                                        }}
-                                    />
-
-                                    <div className="flex items-center space-x-3 pl-2.5 min-w-0">
-                                        <div className="min-w-0">
-                                            <p className={cn(
-                                                "font-semibold text-sm tracking-tight truncate",
-                                                log.isWashout ? "text-[#3D0B13]" : log.taken ? "text-[#8B313C] line-through" : "text-[#7B1928]"
-                                            )}>
-                                                {log.name || 'Supplement'}
-                                            </p>
-                                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                                <p className="text-[11px] text-[#8B313C] font-medium">
-                                                    {log.amount} • {log.timingDisplay || 'Morning'}
-                                                </p>
-                                                {log.isSolar && (
-                                                    <span className="text-[10px] font-semibold text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/20 px-1.5 py-0.5 rounded uppercase">Solar</span>
-                                                )}
-                                                {log.isWashout && (
-                                                    <span className="text-[10px] font-semibold text-[#3D0B13] bg-[#E7BCAD] border border-[#9E5847]/35 px-1.5 py-0.5 rounded uppercase">Washout</span>
-                                                )}
-                                            </div>
-                                        </div>
+                            groupedDisplayLogs.map(({ slot, items }) => (
+                                <div key={slot} className="space-y-2">
+                                    <div className="flex items-center justify-between px-1">
+                                        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#8B313C]">
+                                            {slot}
+                                        </h3>
+                                        <span className="text-[11px] font-semibold text-[#8B313C]">
+                                            {items.length}
+                                        </span>
                                     </div>
-
-                                    {log.isWashout ? (
-                                        <PauseCircle className="w-5 h-5 text-[#8B313C] shrink-0" />
-                                    ) : (
-                                        <div className={cn(
-                                            "w-5 h-5 rounded-full border flex items-center justify-center transition-colors shrink-0",
-                                            log.taken
-                                                ? "bg-[#7B1928] border-[#7B1928]"
-                                                : "border-[rgba(123,25,40,0.55)] bg-white"
-                                        )}>
-                                            {log.taken && <Check className="w-3 h-3 text-[#F8ECE1] stroke-[3px]" />}
-                                        </div>
-                                    )}
+                                    <div className="space-y-2">
+                                        {items.map((log) => renderChecklistRow(log))}
+                                    </div>
                                 </div>
                             ))
                         )}
@@ -352,6 +512,7 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                         )}
 
                         <button
+                            type="button"
                             onClick={() => setIsDrawerOpen(true)}
                             className="flex items-center space-x-1 text-xs font-semibold text-[#7B1928] hover:text-[#A82117] transition-colors cursor-pointer"
                         >
@@ -388,6 +549,7 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                                         <p className="text-xs text-[#8B313C] mt-0.5">Tap any item to log or undo</p>
                                     </div>
                                     <button
+                                        type="button"
                                         onClick={() => setIsDrawerOpen(false)}
                                         aria-label="Close stack drawer"
                                         className="w-8 h-8 rounded-full bg-[#FBF5EE] border border-[#7B1928]/25 flex items-center justify-center hover:bg-[#E5F9FC] transition-colors cursor-pointer"
@@ -411,8 +573,13 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
 
                                 <div className="relative">
                                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8B313C]" />
+                                    <label htmlFor="checklist-drawer-search" className="sr-only">
+                                        Search supplement by name
+                                    </label>
                                     <input
+                                        id="checklist-drawer-search"
                                         type="text"
+                                        aria-label="Search supplement by name"
                                         placeholder="Search supplement by name..."
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
@@ -420,6 +587,7 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                                     />
                                     {searchQuery && (
                                         <button
+                                            type="button"
                                             onClick={() => setSearchQuery('')}
                                             aria-label="Clear search"
                                             className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#8B313C] hover:text-[#7B1928]"
@@ -433,6 +601,7 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                                     {(['All', 'Morning', 'Afternoon', 'Evening', 'Night'] as const).map(tab => (
                                         <button
                                             key={tab}
+                                            type="button"
                                             onClick={() => setDrawerFilter(tab)}
                                             className={cn(
                                                 "px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors whitespace-nowrap cursor-pointer",
@@ -447,67 +616,45 @@ export function DailyChecklist({ logs, setLogs, dateStr }: DailyChecklistProps) 
                                 </div>
                             </div>
 
-                            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-2.5 min-h-0 scrollbar-none pb-12">
+                            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3 min-h-0 scrollbar-none pb-12">
+                                {toggleError && (
+                                    <div
+                                        role="alert"
+                                        className="p-3 rounded-xl bg-[#CF2D20]/10 border border-[#CF2D20]/30 text-xs font-medium text-[#A82117] flex items-center justify-between gap-2"
+                                    >
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <AlertCircle className="w-4 h-4 shrink-0 text-[#A82117]" aria-hidden="true" />
+                                            <span>{toggleError}</span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setToggleError(null)}
+                                            aria-label="Dismiss error"
+                                            className="text-[#7B1928] hover:text-[#3D0B13] shrink-0 cursor-pointer"
+                                        >
+                                            <X className="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
+                                )}
+
                                 {drawerVisibleLogs.length === 0 ? (
                                     <div className="text-center py-12 text-xs text-[#8B313C]">
                                         No supplements match your filter.
                                     </div>
                                 ) : (
-                                    drawerVisibleLogs.map((log) => (
-                                        <div
-                                            key={log.id}
-                                            onClick={() => !log.isWashout && toggleLog(log.id, log.taken, log.log_id)}
-                                            className={cn(
-                                                "flex items-center justify-between p-4 rounded-2xl border transition-all relative overflow-hidden",
-                                                log.isWashout
-                                                    ? "bg-[#E7BCAD]/35 border-[#9E5847]/40 cursor-default"
-                                                    : log.taken
-                                                        ? "bg-[#F3DDD4]/65 border-[#7B1928]/12 cursor-pointer"
-                                                        : "bg-[#FBF5EE] border-[#7B1928]/14 hover:border-[#7B1928]/30 cursor-pointer"
-                                            )}
-                                        >
-                                            <div
-                                                className="absolute left-0 top-0 bottom-0 w-1.5"
-                                                style={{
-                                                    backgroundColor: log.color || '#7B1928',
-                                                    opacity: log.isWashout ? 0.45 : log.taken ? 0.45 : 1
-                                                }}
-                                            />
-
-                                            <div className="flex items-center space-x-3 pl-2.5 min-w-0">
-                                                <div className="min-w-0">
-                                                    <p className={cn(
-                                                        "font-semibold text-sm tracking-tight truncate",
-                                                        log.isWashout ? "text-[#3D0B13]" : log.taken ? "text-[#8B313C] line-through" : "text-[#7B1928]"
-                                                    )}>
-                                                        {log.name || 'Supplement'}
-                                                    </p>
-                                                    <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                                        <p className="text-[11px] text-[#8B313C] font-medium">
-                                                            {log.amount} • {log.timingDisplay || 'Morning'}
-                                                        </p>
-                                                        {log.isSolar && (
-                                                            <span className="text-[10px] font-semibold text-[#1B6B78] bg-[#E5F9FC] border border-[#1B6B78]/20 px-1.5 py-0.5 rounded uppercase">Solar</span>
-                                                        )}
-                                                        {log.isWashout && (
-                                                            <span className="text-[10px] font-semibold text-[#3D0B13] bg-[#E7BCAD] border border-[#9E5847]/35 px-1.5 py-0.5 rounded uppercase">Washout</span>
-                                                        )}
-                                                    </div>
-                                                </div>
+                                    groupedDrawerLogs.map(({ slot, items }) => (
+                                        <div key={slot} className="space-y-2">
+                                            <div className="flex items-center justify-between px-1">
+                                                <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#8B313C]">
+                                                    {slot}
+                                                </h4>
+                                                <span className="text-[11px] font-semibold text-[#8B313C]">
+                                                    {items.length}
+                                                </span>
                                             </div>
-
-                                            {log.isWashout ? (
-                                                <PauseCircle className="w-5 h-5 text-[#8B313C] shrink-0" />
-                                            ) : (
-                                                <div className={cn(
-                                                    "w-5 h-5 rounded-full border flex items-center justify-center transition-colors shrink-0",
-                                                    log.taken
-                                                        ? "bg-[#7B1928] border-[#7B1928]"
-                                                        : "border-[rgba(123,25,40,0.55)] bg-white"
-                                                )}>
-                                                    {log.taken && <Check className="w-3 h-3 text-[#F8ECE1] stroke-[3px]" />}
-                                                </div>
-                                            )}
+                                            <div className="space-y-2.5">
+                                                {items.map((log) => renderChecklistRow(log))}
+                                            </div>
                                         </div>
                                     ))
                                 )}

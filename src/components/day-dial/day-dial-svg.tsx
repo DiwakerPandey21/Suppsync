@@ -274,7 +274,6 @@ export function DayDialControls({
               key={item.slot}
               type="button"
               aria-pressed={isSelected}
-              aria-label={`${item.slot} (${meta.windowLabel}): ${item.taken} of ${item.total} doses taken`}
               onClick={() => onSelectSlot?.(item.slot)}
               className={cn(
                 'group flex flex-col items-start justify-between gap-1.5 rounded-[var(--radius-control)] border px-3 py-2.5 text-left transition-colors cursor-pointer min-w-0',
@@ -306,6 +305,7 @@ export function DayDialControls({
                   )}
                 >
                   {item.taken}/{item.total}
+                  <span className="sr-only"> doses taken</span>
                 </span>
               </div>
               <div className="flex w-full items-center justify-between gap-2">
@@ -451,9 +451,9 @@ export function DayDialSvg({
             <Sparkles className="size-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-sm sm:text-base font-bold tracking-tight text-[#7B1928]">
+            <h2 className="text-sm sm:text-base font-bold tracking-tight text-[#7B1928]">
               24-Hour Day Dial
-            </h3>
+            </h2>
             <p className="text-[11px] font-medium text-[#8B313C]">
               Select a time window to inspect or log doses
             </p>

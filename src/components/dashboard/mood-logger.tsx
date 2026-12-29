@@ -146,7 +146,11 @@ export function MoodLogger() {
                                 ))}
                             </div>
 
+                            <label htmlFor="mood-notes" className="sr-only">Mood notes (optional)</label>
                             <input
+                                id="mood-notes"
+                                type="text"
+                                aria-label="Mood notes (optional)"
                                 value={notes}
                                 onChange={e => setNotes(e.target.value)}
                                 placeholder="Notes (optional)"

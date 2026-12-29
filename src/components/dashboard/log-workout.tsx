@@ -96,19 +96,29 @@ export function LogWorkout() {
                             </div>
 
                             <div className="grid grid-cols-2 gap-2 mb-3">
-                                <Input
-                                    value={name}
-                                    onChange={e => setName(e.target.value)}
-                                    placeholder="Workout name"
-                                    className="text-xs h-9"
-                                />
-                                <Input
-                                    value={duration}
-                                    onChange={e => setDuration(e.target.value)}
-                                    placeholder="Duration (min)"
-                                    type="number"
-                                    className="text-xs h-9"
-                                />
+                                <div>
+                                    <label htmlFor="workout-name" className="sr-only">Workout name</label>
+                                    <Input
+                                        id="workout-name"
+                                        aria-label="Workout name"
+                                        value={name}
+                                        onChange={e => setName(e.target.value)}
+                                        placeholder="Workout name"
+                                        className="text-xs h-9"
+                                    />
+                                </div>
+                                <div>
+                                    <label htmlFor="workout-duration" className="sr-only">Duration in minutes</label>
+                                    <Input
+                                        id="workout-duration"
+                                        aria-label="Duration in minutes"
+                                        value={duration}
+                                        onChange={e => setDuration(e.target.value)}
+                                        placeholder="Duration (min)"
+                                        type="number"
+                                        className="text-xs h-9"
+                                    />
+                                </div>
                             </div>
 
                             <Button

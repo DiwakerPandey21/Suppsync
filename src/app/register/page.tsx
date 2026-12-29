@@ -1,6 +1,8 @@
 'use client'
 
+import { Suspense } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 import { signInWithGoogle } from './actions'
 import { Button } from '@/components/ui/button'
 import { GlassCard } from '@/components/dashboard/glass-card'
@@ -8,9 +10,33 @@ import { LogoFull } from '@/components/ui/logo'
 import { EmailOtpForm } from '@/components/auth/email-otp-form'
 import { AuthPreview } from '@/components/auth/auth-preview'
 
+function getAuthErrorMessage(errorParam: string | null): string | null {
+    if (!errorParam) return null
+    if (errorParam === 'auth-failure') {
+        return 'Sign-up could not be completed. Please try again with Google or an email verification code.'
+    }
+    return `Authentication error (${errorParam}). Please try signing up again.`
+}
+
+function RegisterErrorBanner() {
+    const searchParams = useSearchParams()
+    const errorMessage = getAuthErrorMessage(searchParams.get('error'))
+
+    if (!errorMessage) return null
+
+    return (
+        <div
+            role="alert"
+            className="mb-5 rounded-xl border border-[#CF2D20] bg-[#F3DDD4] px-3.5 py-2.5 text-xs font-medium text-[#A82117]"
+        >
+            {errorMessage}
+        </div>
+    )
+}
+
 export default function RegisterPage() {
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center px-4 sm:px-6 py-10 bg-background text-foreground">
+        <main className="flex min-h-screen flex-col items-center justify-center px-4 sm:px-6 py-10 bg-background text-foreground">
             <div className="grid grid-cols-1 lg:grid-cols-2 max-w-5xl mx-auto items-center gap-8 w-full">
                 <div className="w-full max-w-md mx-auto space-y-6">
                     <GlassCard
@@ -20,11 +46,15 @@ export default function RegisterPage() {
                     >
                         <div className="flex flex-col items-center text-center mb-6">
                             <LogoFull textClassName="text-3xl font-bold mt-1 tracking-tight" />
-                            <h2 className="text-lg font-semibold text-[#7B1928] mt-4">Create your account</h2>
+                            <h1 className="text-xl font-bold text-[#7B1928] mt-3">Create your account</h1>
                             <p className="text-sm text-[#8B313C] mt-2 leading-relaxed max-w-xs">
                                 Sign up with Google or email to save your supplement stack, daily routines, and goals.
                             </p>
                         </div>
+
+                        <Suspense fallback={null}>
+                            <RegisterErrorBanner />
+                        </Suspense>
 
                         <form action={signInWithGoogle} className="flex flex-col gap-4">
                             <Button
@@ -90,6 +120,6 @@ export default function RegisterPage() {
                     <AuthPreview />
                 </div>
             </div>
-        </div>
+        </main>
     )
 }

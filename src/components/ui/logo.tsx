@@ -41,10 +41,10 @@ export function LogoGraphic({ className }: { className?: string }) {
 
 export function LogoText({ className }: { className?: string }) {
     return (
-        <h1 className={cn("font-black tracking-tight", className)}>
+        <span className={cn("font-black tracking-tight", className)}>
             <span style={{ color: '#7B1928' }}>Supp</span>
             <span style={{ color: '#A82117' }}>Sync</span>
-        </h1>
+        </span>
     )
 }
 

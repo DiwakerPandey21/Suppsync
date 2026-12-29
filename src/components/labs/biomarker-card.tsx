@@ -213,14 +213,14 @@ export function BiomarkerCard({
             <div className="space-y-3 mt-4 pt-3 border-t border-[#7B1928]/12">
                 <div className="flex justify-between items-center text-xs text-[#8B313C]">
                     <span className="font-medium">History ({history.length})</span>
-                    <div className="flex bg-[#F8ECE1] border border-[#7B1928]/16 p-0.5 rounded-lg">
+                    <div className="flex items-center gap-0.5 bg-[#F8ECE1] border border-[#7B1928]/16 p-0.5 rounded-lg">
                         {(['W', 'M', 'Q', 'Y', 'ALL'] as const).map((scale) => (
                             <button
                                 key={scale}
                                 type="button"
                                 onClick={() => onTimeRangeChange(scale)}
                                 className={cn(
-                                    'px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer transition-colors',
+                                    'min-w-[28px] min-h-[28px] px-2 py-1 inline-flex items-center justify-center rounded text-[11px] font-semibold cursor-pointer transition-colors',
                                     timeRange === scale
                                         ? 'bg-[#7B1928] text-[#F8ECE1]'
                                         : 'text-[#8B313C] hover:text-[#7B1928]'

@@ -51,7 +51,7 @@ export function SectionCard({
       {hasHeader ? (
         <div
           className={cn(
-            "flex items-start justify-between gap-4",
+            "flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4",
             padding === false || padding === "none" ? "px-5 pt-5 pb-4 sm:px-6 sm:pt-6" : "mb-4"
           )}
         >
@@ -74,7 +74,7 @@ export function SectionCard({
               ) : null}
             </div>
           </div>
-          {action ? <div className="shrink-0">{action}</div> : null}
+          {action ? <div className="min-w-0 sm:shrink-0">{action}</div> : null}
         </div>
       ) : null}
       <div>{children}</div>

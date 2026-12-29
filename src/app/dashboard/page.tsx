@@ -452,23 +452,10 @@ export default function DashboardPage() {
         })
     }, [fireConfetti])
 
-    const checklistLogs = useMemo(() => {
-        if (selectedSlot === 'All') return todayLogs
-        return todayLogs.filter(log => getLogTimeSlot(log) === selectedSlot)
+    const selectedSlotCount = useMemo(() => {
+        if (selectedSlot === 'All') return todayLogs.length
+        return todayLogs.filter(log => getLogTimeSlot(log) === selectedSlot).length
     }, [todayLogs, selectedSlot])
-
-    const handleChecklistLogsChange: React.Dispatch<React.SetStateAction<Log[]>> = useCallback((updater) => {
-        if (selectedSlot === 'All') {
-            handleLogsChange(updater)
-            return
-        }
-        handleLogsChange((prev) => {
-            const subset = prev.filter(log => getLogTimeSlot(log) === selectedSlot)
-            const nextSubset = typeof updater === 'function' ? updater(subset) : updater
-            const byId = new Map(nextSubset.map(item => [item.id, item]))
-            return prev.map(item => byId.get(item.id) ?? item)
-        })
-    }, [selectedSlot, handleLogsChange])
 
     const dayDialSlots: DayDialSlotSummary[] = useMemo(() => {
         return DIAL_SLOTS.map((slot) => {
@@ -612,7 +599,7 @@ export default function DashboardPage() {
     }
 
     return (
-        <PageContainer className="space-y-8 pb-32 lg:pb-12">
+        <PageContainer className="px-0 sm:px-0 lg:px-0 space-y-8 pb-32 lg:pb-12">
             <ConfettiBurst trigger={confettiTrigger} />
 
             {/* Header */}
@@ -631,7 +618,6 @@ export default function DashboardPage() {
                 }
                 actions={
                     <>
-                        <VoiceLogger onLogUpdate={refreshLogs} inline />
                         <Link
                             href="/analytics"
                             aria-label="Analytics"
@@ -712,7 +698,7 @@ export default function DashboardPage() {
                         subtitle={
                             selectedSlot === 'All'
                                 ? 'Tap any item to log or undo, or select a slot in the Day Dial to filter.'
-                                : `Filtered to ${selectedSlot} window (${checklistLogs.length} scheduled).`
+                                : `Filtered to ${selectedSlot} window (${selectedSlotCount} scheduled).`
                         }
                         icon={<ListChecks className="size-4" />}
                         action={
@@ -746,9 +732,11 @@ export default function DashboardPage() {
                                 />
                             ) : (
                                 <DailyChecklist
-                                    logs={checklistLogs}
-                                    setLogs={handleChecklistLogsChange}
+                                    logs={todayLogs}
+                                    setLogs={handleLogsChange}
                                     dateStr={todayStr}
+                                    activeSlot={selectedSlot}
+                                    onSelectSlot={(slot) => setSelectedSlot(slot)}
                                 />
                             )}
 

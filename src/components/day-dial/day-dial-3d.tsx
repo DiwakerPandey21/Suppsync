@@ -418,7 +418,17 @@ export function DayDial3D(props: DayDialProps) {
       return
     }
 
-    const geometry = buildTorusGeometry(normalized, activeSlot)
+    let geometry: ReturnType<typeof buildTorusGeometry>
+    try {
+      geometry = buildTorusGeometry(normalized, activeSlot)
+    } catch {
+      gl.deleteProgram(program)
+      gl.deleteShader(vertShader)
+      gl.deleteShader(fragShader)
+      canvas.removeEventListener('webglcontextlost', handleContextLost)
+      triggerFallback()
+      return
+    }
 
     const posBuffer = gl.createBuffer()
     const normBuffer = gl.createBuffer()
@@ -440,20 +450,34 @@ export function DayDial3D(props: DayDialProps) {
       return
     }
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer)
-    gl.bufferData(gl.ARRAY_BUFFER, geometry.positions, gl.STATIC_DRAW)
+    try {
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer)
+      gl.bufferData(gl.ARRAY_BUFFER, geometry.positions, gl.STATIC_DRAW)
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, normBuffer)
-    gl.bufferData(gl.ARRAY_BUFFER, geometry.normals, gl.STATIC_DRAW)
+      gl.bindBuffer(gl.ARRAY_BUFFER, normBuffer)
+      gl.bufferData(gl.ARRAY_BUFFER, geometry.normals, gl.STATIC_DRAW)
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer)
-    gl.bufferData(gl.ARRAY_BUFFER, geometry.colors, gl.STATIC_DRAW)
+      gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer)
+      gl.bufferData(gl.ARRAY_BUFFER, geometry.colors, gl.STATIC_DRAW)
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, highlightBuffer)
-    gl.bufferData(gl.ARRAY_BUFFER, geometry.highlights, gl.STATIC_DRAW)
+      gl.bindBuffer(gl.ARRAY_BUFFER, highlightBuffer)
+      gl.bufferData(gl.ARRAY_BUFFER, geometry.highlights, gl.STATIC_DRAW)
 
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer)
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geometry.indices, gl.STATIC_DRAW)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer)
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geometry.indices, gl.STATIC_DRAW)
+    } catch {
+      gl.deleteBuffer(posBuffer)
+      gl.deleteBuffer(normBuffer)
+      gl.deleteBuffer(colorBuffer)
+      gl.deleteBuffer(highlightBuffer)
+      gl.deleteBuffer(indexBuffer)
+      gl.deleteProgram(program)
+      gl.deleteShader(vertShader)
+      gl.deleteShader(fragShader)
+      canvas.removeEventListener('webglcontextlost', handleContextLost)
+      triggerFallback()
+      return
+    }
 
     const aPosition = gl.getAttribLocation(program, 'aPosition')
     const aNormal = gl.getAttribLocation(program, 'aNormal')
@@ -475,66 +499,72 @@ export function DayDial3D(props: DayDialProps) {
     const renderFrame = (now: number) => {
       if (disposed || !gl) return
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const displayWidth = Math.max(1, Math.round(canvas.clientWidth * dpr))
-      const displayHeight = Math.max(1, Math.round(canvas.clientHeight * dpr))
-      if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
-        canvas.width = displayWidth
-        canvas.height = displayHeight
+      try {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        const displayWidth = Math.max(1, Math.round(canvas.clientWidth * dpr))
+        const displayHeight = Math.max(1, Math.round(canvas.clientHeight * dpr))
+        if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
+          canvas.width = displayWidth
+          canvas.height = displayHeight
+        }
+
+        gl.viewport(0, 0, canvas.width, canvas.height)
+        gl.clearColor(0, 0, 0, 0)
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+        gl.enable(gl.DEPTH_TEST)
+        gl.enable(gl.CULL_FACE)
+
+        const elapsed = (now - startTime) * 0.001
+        const targetRotX =
+          -0.34 + Math.sin(elapsed * 0.65) * 0.045 + pointerTargetRef.current.y * 0.28
+        const targetRotY =
+          0.14 + Math.cos(elapsed * 0.52) * 0.055 + pointerTargetRef.current.x * 0.32
+
+        currentRotX += (targetRotX - currentRotX) * 0.09
+        currentRotY += (targetRotY - currentRotY) * 0.09
+
+        const { modelView, normalMatrix } = createModelViewMatrix(
+          currentRotX,
+          currentRotY,
+          -4.25
+        )
+
+        gl.useProgram(program)
+
+        if (aPosition >= 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer)
+          gl.enableVertexAttribArray(aPosition)
+          gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, 0, 0)
+        }
+        if (aNormal >= 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, normBuffer)
+          gl.enableVertexAttribArray(aNormal)
+          gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, 0, 0)
+        }
+        if (aColor >= 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer)
+          gl.enableVertexAttribArray(aColor)
+          gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0)
+        }
+        if (aHighlight >= 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, highlightBuffer)
+          gl.enableVertexAttribArray(aHighlight)
+          gl.vertexAttribPointer(aHighlight, 1, gl.FLOAT, false, 0, 0)
+        }
+
+        if (uProjection) gl.uniformMatrix4fv(uProjection, false, projection)
+        if (uModelView) gl.uniformMatrix4fv(uModelView, false, modelView)
+        if (uNormalMatrix) gl.uniformMatrix3fv(uNormalMatrix, false, normalMatrix)
+
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer)
+        gl.drawElements(gl.TRIANGLES, geometry.indices.length, gl.UNSIGNED_SHORT, 0)
+
+        rafId = requestAnimationFrame(renderFrame)
+      } catch {
+        disposed = true
+        cancelAnimationFrame(rafId)
+        triggerFallback()
       }
-
-      gl.viewport(0, 0, canvas.width, canvas.height)
-      gl.clearColor(0, 0, 0, 0)
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-      gl.enable(gl.DEPTH_TEST)
-      gl.enable(gl.CULL_FACE)
-
-      const elapsed = (now - startTime) * 0.001
-      const targetRotX =
-        -0.34 + Math.sin(elapsed * 0.65) * 0.045 + pointerTargetRef.current.y * 0.28
-      const targetRotY =
-        0.14 + Math.cos(elapsed * 0.52) * 0.055 + pointerTargetRef.current.x * 0.32
-
-      currentRotX += (targetRotX - currentRotX) * 0.09
-      currentRotY += (targetRotY - currentRotY) * 0.09
-
-      const { modelView, normalMatrix } = createModelViewMatrix(
-        currentRotX,
-        currentRotY,
-        -4.25
-      )
-
-      gl.useProgram(program)
-
-      if (aPosition >= 0) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer)
-        gl.enableVertexAttribArray(aPosition)
-        gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, 0, 0)
-      }
-      if (aNormal >= 0) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, normBuffer)
-        gl.enableVertexAttribArray(aNormal)
-        gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, 0, 0)
-      }
-      if (aColor >= 0) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, colorBuffer)
-        gl.enableVertexAttribArray(aColor)
-        gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, 0, 0)
-      }
-      if (aHighlight >= 0) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, highlightBuffer)
-        gl.enableVertexAttribArray(aHighlight)
-        gl.vertexAttribPointer(aHighlight, 1, gl.FLOAT, false, 0, 0)
-      }
-
-      if (uProjection) gl.uniformMatrix4fv(uProjection, false, projection)
-      if (uModelView) gl.uniformMatrix4fv(uModelView, false, modelView)
-      if (uNormalMatrix) gl.uniformMatrix3fv(uNormalMatrix, false, normalMatrix)
-
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer)
-      gl.drawElements(gl.TRIANGLES, geometry.indices.length, gl.UNSIGNED_SHORT, 0)
-
-      rafId = requestAnimationFrame(renderFrame)
     }
 
     rafId = requestAnimationFrame(renderFrame)
@@ -592,9 +622,9 @@ export function DayDial3D(props: DayDialProps) {
             <Sparkles className="size-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-sm sm:text-base font-bold tracking-tight text-[#7B1928]">
+            <h2 className="text-sm sm:text-base font-bold tracking-tight text-[#7B1928]">
               24-Hour Day Dial
-            </h3>
+            </h2>
             <p className="text-[11px] font-medium text-[#8B313C]">
               Interactive 3D supplement rhythm
             </p>

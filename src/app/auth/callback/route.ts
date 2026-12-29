@@ -3,11 +3,39 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { ensureUserProfile } from '@/lib/profile-helpers'
 
+function sanitizeNextPath(rawNext: string | null, origin: string): string {
+    if (!rawNext || typeof rawNext !== 'string') {
+        return '/dashboard'
+    }
+
+    const trimmed = rawNext.trim()
+    if (
+        !trimmed.startsWith('/') ||
+        trimmed.startsWith('//') ||
+        trimmed.startsWith('/\\') ||
+        trimmed.startsWith('/@') ||
+        trimmed.startsWith('/.') ||
+        /[\r\n\0\\]/.test(trimmed)
+    ) {
+        return '/dashboard'
+    }
+
+    try {
+        const parsed = new URL(trimmed, origin)
+        if (parsed.origin !== origin || !parsed.pathname.startsWith('/') || parsed.pathname.startsWith('//')) {
+            return '/dashboard'
+        }
+        return `${parsed.pathname}${parsed.search}${parsed.hash}`
+    } catch {
+        return '/dashboard'
+    }
+}
+
 export async function GET(request: Request) {
     const { searchParams, origin } = new URL(request.url)
     const code = searchParams.get('code')
-    // if "next" is in param, use it as the redirect URL
-    const next = searchParams.get('next') ?? '/dashboard'
+    // if "next" is in param, sanitize it so only same-origin relative paths are allowed
+    const next = sanitizeNextPath(searchParams.get('next'), origin)
 
     if (code) {
         const supabase = await createClient()

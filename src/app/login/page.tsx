@@ -36,7 +36,7 @@ function LoginErrorBanner() {
 
 export default function LoginPage() {
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center px-4 sm:px-6 py-10 bg-background text-foreground">
+        <main className="flex min-h-screen flex-col items-center justify-center px-4 sm:px-6 py-10 bg-background text-foreground">
             <div className="grid grid-cols-1 lg:grid-cols-2 max-w-5xl mx-auto items-center gap-8 w-full">
                 <div className="w-full max-w-md mx-auto space-y-6">
                     <GlassCard
@@ -46,7 +46,8 @@ export default function LoginPage() {
                     >
                         <div className="flex flex-col items-center text-center mb-6">
                             <LogoFull textClassName="text-3xl font-bold mt-1 tracking-tight" />
-                            <p className="text-sm text-[#8B313C] mt-3 leading-relaxed max-w-xs">
+                            <h1 className="text-xl font-bold text-[#7B1928] mt-3">Sign in to SuppSync</h1>
+                            <p className="text-sm text-[#8B313C] mt-2 leading-relaxed max-w-xs">
                                 Sign in to track your daily supplements, dosing schedules, and lab markers.
                             </p>
                         </div>
@@ -119,6 +120,6 @@ export default function LoginPage() {
                     <AuthPreview />
                 </div>
             </div>
-        </div>
+        </main>
     )
 }

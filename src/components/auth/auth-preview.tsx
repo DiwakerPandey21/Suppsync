@@ -151,9 +151,9 @@ export function AuthPreview() {
             <div className="rounded-[var(--radius-card)] border border-[#7B1928]/15 bg-[#FBF5EE] p-4 sm:p-5 shadow-[var(--shadow-card)]">
                 <div className="mb-3 flex items-center justify-between gap-2">
                     <div>
-                        <h3 className="text-sm font-bold text-[#7B1928]">
+                        <h2 className="text-sm font-bold text-[#7B1928]">
                             Today&apos;s Stack Preview
-                        </h3>
+                        </h2>
                         <p className="text-[11px] font-medium text-[#8B313C]">
                             {activeSlot === 'All'
                                 ? 'Tap any item to toggle taken status'

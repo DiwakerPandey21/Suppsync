@@ -4,6 +4,8 @@ import React from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Lock, Server, ShieldCheck } from 'lucide-react'
 
+const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || ''
+
 export default function SecurityPage() {
     return (
         <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-8 text-[#7B1928]">
@@ -49,13 +51,23 @@ export default function SecurityPage() {
 
                 <div className="space-y-2 p-5 bg-[#FBF5EE] border border-[#7B1928]/14 rounded-2xl shadow-xs">
                     <h2 className="text-sm font-semibold text-[#7B1928]">Reporting Security Issues</h2>
-                    <p className="text-xs leading-relaxed">
-                        If you discover a potential security issue, please email{' '}
-                        <a href="mailto:support@suppsync.ai" className="font-medium text-[#A82117] hover:text-[#7B1928] underline underline-offset-2">
-                            support@suppsync.ai
-                        </a>{' '}
-                        with steps to reproduce so we can investigate promptly.
-                    </p>
+                    {supportEmail ? (
+                        <p className="text-xs leading-relaxed">
+                            If you discover a potential security issue, please email{' '}
+                            <a href={`mailto:${supportEmail}`} className="font-medium text-[#A82117] hover:text-[#7B1928] underline underline-offset-2">
+                                {supportEmail}
+                            </a>{' '}
+                            with steps to reproduce so we can investigate promptly.
+                        </p>
+                    ) : (
+                        <p className="text-xs leading-relaxed">
+                            If you discover a potential security issue, please prepare reproduction steps via the{' '}
+                            <Link href="/bugs" className="font-medium text-[#A82117] hover:text-[#7B1928] underline underline-offset-2">
+                                Bug Report
+                            </Link>{' '}
+                            page without including sensitive credentials or personal tokens.
+                        </p>
+                    )}
                 </div>
             </div>
         </div>

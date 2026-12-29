@@ -342,7 +342,7 @@ export default function LabsPage() {
     const processFile = async (file: File) => {
         setUploadError(null)
         setPreviewError(null)
-        if (!SUPPORTED_IMAGE_TYPES.includes(file.type)) {
+        if (!SUPPORTED_IMAGE_TYPES.includes(file.type.trim().toLowerCase())) {
             setUploadError(
                 'Unsupported file format. Please upload a PNG, JPEG, or WebP screenshot/photo of your lab report, or log results manually.'
             )

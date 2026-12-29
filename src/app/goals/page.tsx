@@ -669,10 +669,11 @@ export default function GoalsPage() {
                         >
                             <div className="space-y-4">
                                 <div>
-                                    <label className="text-xs font-semibold text-[#7B1928] block mb-1.5">
+                                    <label htmlFor="goal-title" className="text-xs font-semibold text-[#7B1928] block mb-1.5">
                                         Goal Title
                                     </label>
                                     <input
+                                        id="goal-title"
                                         value={formTitle}
                                         onChange={(e) => setFormTitle(e.target.value)}
                                         placeholder="e.g. Hit 8 hours of sleep for 14 nights"
@@ -704,10 +705,11 @@ export default function GoalsPage() {
 
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     <div>
-                                        <label className="text-xs font-semibold text-[#7B1928] block mb-1.5">
+                                        <label htmlFor="goal-target" className="text-xs font-semibold text-[#7B1928] block mb-1.5">
                                             Target Value
                                         </label>
                                         <input
+                                            id="goal-target"
                                             type="number"
                                             min={1}
                                             value={formTarget}
@@ -718,10 +720,11 @@ export default function GoalsPage() {
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs font-semibold text-[#7B1928] block mb-1.5">
+                                        <label htmlFor="goal-unit" className="text-xs font-semibold text-[#7B1928] block mb-1.5">
                                             Unit
                                         </label>
                                         <input
+                                            id="goal-unit"
                                             value={formUnit}
                                             onChange={(e) => setFormUnit(e.target.value)}
                                             placeholder="days, sessions, %"
@@ -729,10 +732,11 @@ export default function GoalsPage() {
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-xs font-semibold text-[#7B1928] block mb-1.5">
+                                        <label htmlFor="goal-deadline" className="text-xs font-semibold text-[#7B1928] block mb-1.5">
                                             Target Date (Optional)
                                         </label>
                                         <input
+                                            id="goal-deadline"
                                             type="date"
                                             value={formDeadline}
                                             onChange={(e) => setFormDeadline(e.target.value)}

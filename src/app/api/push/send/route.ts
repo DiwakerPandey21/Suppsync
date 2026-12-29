@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient as createAdminClient, type SupabaseClient } from '@supabase/supabase-js'
 import { createClient as createServerClient } from '@/utils/supabase/server'
 import webpush from 'web-push'
-import { extractCronSecret, safeSecretEqual } from '@/lib/api-guard'
+import { checkRateLimit, extractCronSecret, safeSecretEqual } from '@/lib/api-guard'
 
 type ScheduleWithSupplement = {
     id: string
@@ -24,6 +24,7 @@ type PushSub = {
 
 // Map time_of_day labels to approximate clock times (fallback if no reminder_time set)
 function getDefaultTime(timeOfDay: string): string {
+    const normalized = timeOfDay.toLowerCase().trim().replace(/-/g, '_')
     const map: Record<string, string> = {
         morning: '08:00',
         afternoon: '13:00',
@@ -32,9 +33,11 @@ function getDefaultTime(timeOfDay: string): string {
         before_bed: '22:00',
         with_meals: '12:00',
         pre_workout: '16:00',
+        intra_workout: '16:30',
         post_workout: '17:00',
+        anytime: '09:00',
     }
-    return map[timeOfDay] || '09:00'
+    return map[normalized] || '09:00'
 }
 
 // Get the current time in a specific timezone as HH:MM
@@ -58,19 +61,39 @@ function getCurrentTimeInTz(tz: string): string {
     }
 }
 
-function isWithinWindow(scheduleTime: string, currentTime: string, windowMinutes: number): boolean {
-    const [sh, sm] = scheduleTime.split(':').map(Number)
-    const [ch, cm] = currentTime.split(':').map(Number)
-    const scheduleMins = sh * 60 + sm
-    const currentMins = ch * 60 + cm
-    const diff = currentMins - scheduleMins
-    return diff >= 0 && diff < windowMinutes
+// Get the current local calendar date (YYYY-MM-DD) in a specific timezone
+function getLocalDateInTz(tz: string): string {
+    try {
+        return new Date().toLocaleDateString('en-CA', { timeZone: tz })
+    } catch {
+        try {
+            return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+        } catch {
+            return new Date().toISOString().slice(0, 10)
+        }
+    }
+}
+
+function parseMinutes(hhmm: string): number | null {
+    const [hStr, mStr] = hhmm.split(':')
+    const h = Number(hStr)
+    const m = Number(mStr)
+    if (!Number.isFinite(h) || !Number.isFinite(m) || h < 0 || h > 24 || m < 0 || m >= 60) {
+        return null
+    }
+    return (h % 24) * 60 + m
 }
 
 function minutesPast(scheduleTime: string, currentTime: string): number {
-    const [sh, sm] = scheduleTime.split(':').map(Number)
-    const [ch, cm] = currentTime.split(':').map(Number)
-    return ch * 60 + cm - (sh * 60 + sm)
+    const scheduleMins = parseMinutes(scheduleTime)
+    const currentMins = parseMinutes(currentTime)
+    if (scheduleMins === null || currentMins === null) return -1
+    return (currentMins - scheduleMins + 1440) % 1440
+}
+
+function isWithinWindow(scheduleTime: string, currentTime: string, windowMinutes: number): boolean {
+    const diff = minutesPast(scheduleTime, currentTime)
+    return diff >= 0 && diff < windowMinutes
 }
 
 async function sendPush(
@@ -145,13 +168,26 @@ export async function POST(request: Request) {
             if (authError || !user) {
                 return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
             }
+
+            const rate = checkRateLimit(`push-send:${user.id}`, {
+                maxRequests: 10,
+                windowMs: 60_000,
+            })
+            if (!rate.allowed) {
+                return NextResponse.json(
+                    { error: 'Too many push notification requests. Please wait a moment.' },
+                    {
+                        status: 429,
+                        headers: { 'Retry-After': String(rate.retryAfterSeconds) },
+                    }
+                )
+            }
+
             scopedUserId = user.id
         }
 
         webpush.setVapidDetails('mailto:suppsync@suppsync.app', vapidPublic, vapidPrivate)
         const supabaseAdmin = createAdminClient(supabaseUrl, serviceRoleKey)
-
-        const todayStr = new Date().toLocaleDateString('en-CA') // YYYY-MM-DD
 
         // 3. Fetch active schedules (scoped to user if user-triggered)
         let schedQuery = supabaseAdmin
@@ -183,25 +219,41 @@ export async function POST(request: Request) {
             return NextResponse.json({ message: 'No push subscriptions found', sent: 0 })
         }
 
-        // 5. Fetch today's logs
+        const subsByUser = new Map<string, PushSub[]>()
+        for (const sub of subscriptions) {
+            if (!subsByUser.has(sub.user_id)) subsByUser.set(sub.user_id, [])
+            subsByUser.get(sub.user_id)!.push(sub)
+        }
+
+        const userLocalDateMap = new Map<string, string>()
+        const distinctDates = new Set<string>()
+        for (const [uid, userSubs] of subsByUser.entries()) {
+            const tz = userSubs[0]?.timezone || 'Asia/Kolkata'
+            const localDate = getLocalDateInTz(tz)
+            userLocalDateMap.set(uid, localDate)
+            distinctDates.add(localDate)
+        }
+
+        // 5. Fetch today's logs covering each user's local calendar date
+        const localDateList = Array.from(distinctDates)
         let logsQuery = supabaseAdmin
             .from('logs')
-            .select('schedule_id, status')
-            .eq('log_date', todayStr)
+            .select('user_id, schedule_id, log_date, status')
+        if (localDateList.length === 1) {
+            logsQuery = logsQuery.eq('log_date', localDateList[0])
+        } else if (localDateList.length > 1) {
+            logsQuery = logsQuery.in('log_date', localDateList)
+        }
         if (scopedUserId) {
             logsQuery = logsQuery.eq('user_id', scopedUserId)
         }
         const { data: todayLogs } = await logsQuery
 
         const takenSet = new Set(
-            (todayLogs || []).filter((l) => l.status === 'taken').map((l) => l.schedule_id)
+            (todayLogs || [])
+                .filter((l) => l.status === 'taken')
+                .map((l) => `${l.user_id}:${l.log_date}:${l.schedule_id}`)
         )
-
-        const subsByUser = new Map<string, PushSub[]>()
-        for (const sub of subscriptions) {
-            if (!subsByUser.has(sub.user_id)) subsByUser.set(sub.user_id, [])
-            subsByUser.get(sub.user_id)!.push(sub)
-        }
 
         let sentCount = 0
         let nagCount = 0
@@ -209,9 +261,11 @@ export async function POST(request: Request) {
         for (const sched of schedules as ScheduleWithSupplement[]) {
             const userSubs = subsByUser.get(sched.user_id)
             if (!userSubs || userSubs.length === 0) continue
-            if (takenSet.has(sched.id)) continue
 
             const tz = userSubs[0].timezone || 'Asia/Kolkata'
+            const userTodayStr = userLocalDateMap.get(sched.user_id) ?? getLocalDateInTz(tz)
+            if (takenSet.has(`${sched.user_id}:${userTodayStr}:${sched.id}`)) continue
+
             const currentTime = getCurrentTimeInTz(tz)
             const scheduleTime = sched.reminder_time || getDefaultTime(sched.time_of_day)
 
