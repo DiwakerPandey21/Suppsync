@@ -23,7 +23,7 @@ export const ShareStackCard = forwardRef<HTMLDivElement, ShareStackCardProps>(
         { theme, shareHandle, supplements, adherence7dPct, currentStreak },
         ref
     ) {
-        const spec = STORY_THEME_SPECS[theme] ?? STORY_THEME_SPECS.afternoon
+        const spec = STORY_THEME_SPECS[theme] ?? STORY_THEME_SPECS.sage
         const visibleSupplements = supplements.slice(0, 5)
         const overflowCount = Math.max(0, supplements.length - 5)
 

@@ -26,7 +26,7 @@ export interface ThemeContextValue {
 
 const DEFAULT_CONTEXT: ThemeContextValue = {
   mode: 'All',
-  resolvedTheme: 'afternoon',
+  resolvedTheme: 'sage',
   setMode: () => {},
   mounted: false,
 }
@@ -59,7 +59,7 @@ function readPersistedMode(): ThemeMode {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   // Deterministic SSR default prevents hydration mismatch on aria-pressed tabs.
   const [mode, setModeState] = useState<ThemeMode>('All')
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('afternoon')
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('sage')
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {

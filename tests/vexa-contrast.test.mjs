@@ -7,7 +7,7 @@ const GLOBALS_CSS_PATH = path.resolve(import.meta.dirname, '../src/app/globals.c
 const HAVEN_CSS_PATH = path.resolve(import.meta.dirname, '../src/app/haven.css')
 const LAYOUT_TSX_PATH = path.resolve(import.meta.dirname, '../src/app/layout.tsx')
 
-const THEMES = ['morning', 'afternoon', 'evening', 'night']
+const THEMES = ['sage', 'morning', 'afternoon', 'evening', 'night']
 
 function parseCssBlockTokens(cssText, blockRegex) {
     const match = cssText.match(blockRegex)
@@ -88,7 +88,7 @@ function contrastRatio(fgColor, surfaceStack) {
     return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
 }
 
-test('haven.css and globals.css define Haven Glass 4-theme tokens, Outfit + Plus Jakarta Sans + JetBrains Mono fonts, and zero legacy tokens', () => {
+test('haven.css and globals.css define Haven Glass 5-theme tokens, Outfit + Plus Jakarta Sans + JetBrains Mono fonts, and zero legacy tokens', () => {
     const havenCss = fs.readFileSync(HAVEN_CSS_PATH, 'utf8')
     const globalsCss = fs.readFileSync(GLOBALS_CSS_PATH, 'utf8')
     const layoutTsx = fs.readFileSync(LAYOUT_TSX_PATH, 'utf8')
@@ -143,7 +143,7 @@ test('haven.css and globals.css define Haven Glass 4-theme tokens, Outfit + Plus
     assert.ok(globalTokens['--destructive-text'])
 })
 
-test('All 4 time-of-day themes satisfy WCAG 2.1 AA (>= 4.5:1) on --hv-glass, --hv-glass-strong, and --hv-card over both #ffffff and #1b1d19 backdrops', () => {
+test('All 5 themes satisfy WCAG 2.1 AA (>= 4.5:1) on --hv-glass, --hv-glass-strong, and --hv-card over both #ffffff and #1b1d19 backdrops', () => {
     const havenCss = fs.readFileSync(HAVEN_CSS_PATH, 'utf8')
     const havenRoot = parseCssBlockTokens(havenCss, /:root\s*\{([\s\S]*?)\}/)
 

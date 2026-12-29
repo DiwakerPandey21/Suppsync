@@ -53,8 +53,8 @@ test('R5: ShareSummaryCard implements exact 1080x1920 canvas, 5-band vertical la
     assert.match(cardSrc, /unlockedBadges\.slice\(0,\s*3\)/)
     assert.match(cardSrc, /Tracked with SuppSync/)
 
-    // All 4 time-of-day themes supported
-    for (const theme of ['morning', 'afternoon', 'evening', 'night']) {
+    // All 5 themes supported (Sage default + Morning, Afternoon, Evening, Night)
+    for (const theme of ['sage', 'morning', 'afternoon', 'evening', 'night']) {
         assert.match(
             cardSrc,
             new RegExp(`\\b${theme}:\\s*\\{`),

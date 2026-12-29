@@ -57,16 +57,11 @@ test('R4: resolveThemeMode and THEME_TAB_ITEMS support All day and explicit them
   assert.equal(isThemeMode('Night'), true)
   assert.equal(isThemeMode('Midnight'), false)
 
-  assert.equal(resolveThemeMode('Morning', new Date(2026, 0, 1, 23, 0)), 'morning')
-  assert.equal(resolveThemeMode('Afternoon', new Date(2026, 0, 1, 6, 0)), 'afternoon')
-  assert.equal(resolveThemeMode('Evening', new Date(2026, 0, 1, 13, 0)), 'evening')
-  assert.equal(resolveThemeMode('Night', new Date(2026, 0, 1, 9, 0)), 'night')
-
-  assert.equal(resolveThemeMode('All', new Date(2026, 0, 1, 7, 30)), 'morning')
-  assert.equal(resolveThemeMode('All', new Date(2026, 0, 1, 14, 15)), 'afternoon')
-  assert.equal(resolveThemeMode('All', new Date(2026, 0, 1, 19, 0)), 'evening')
-  assert.equal(resolveThemeMode('All', new Date(2026, 0, 1, 22, 45)), 'night')
-  assert.equal(resolveThemeMode('All', new Date(2026, 0, 1, 3, 15)), 'night')
+  assert.equal(resolveThemeMode('Morning'), 'morning')
+  assert.equal(resolveThemeMode('Afternoon'), 'afternoon')
+  assert.equal(resolveThemeMode('Evening'), 'evening')
+  assert.equal(resolveThemeMode('Night'), 'night')
+  assert.equal(resolveThemeMode('All'), 'sage')
 })
 
 test('R4: THEME_INIT_SCRIPT sets dataset.theme safely without HTML injection or throwing', () => {
@@ -104,15 +99,15 @@ test('R4: THEME_INIT_SCRIPT sets dataset.theme safely without HTML injection or 
 
   const autoDs = runInitScript(null)
   assert.equal(autoDs.themeMode, 'All')
-  assert.equal(autoDs.theme, resolveThemeForHour(new Date().getHours()))
+  assert.equal(autoDs.theme, 'sage')
 
   const corruptDs = runInitScript('not-a-theme')
   assert.equal(corruptDs.themeMode, 'All')
-  assert.equal(corruptDs.theme, resolveThemeForHour(new Date().getHours()))
+  assert.equal(corruptDs.theme, 'sage')
 
   const throwDs = runInitScript('Morning', { throwStorage: true })
   assert.equal(throwDs.themeMode, 'All')
-  assert.equal(throwDs.theme, resolveThemeForHour(new Date().getHours()))
+  assert.equal(throwDs.theme, 'sage')
 })
 
 test('R4: layout.tsx and globals.css configure Outfit, Plus Jakarta Sans, JetBrains Mono within CSP', () => {
