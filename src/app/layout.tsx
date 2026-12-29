@@ -1,13 +1,30 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import { JetBrains_Mono, Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { AuthenticatedShell } from "@/components/layout/authenticated-shell";
+import { ColdLaunchSplash } from "@/components/layout/cold-launch-splash";
+import { ThemeProvider } from "@/components/haven/theme-context";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
-const manrope = Manrope({
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-manrope",
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
   display: "swap",
 });
 
@@ -60,12 +77,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={manrope.variable}>
+    <html
+      lang="en"
+      className={`${outfit.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script>{THEME_INIT_SCRIPT}</script>
+      </head>
       <body className="font-sans antialiased bg-background text-foreground relative min-h-screen overflow-x-hidden">
-        <OfflineBanner />
-        <AuthenticatedShell>
-          {children}
-        </AuthenticatedShell>
+        <ThemeProvider>
+          <ColdLaunchSplash />
+          <OfflineBanner />
+          <AuthenticatedShell>{children}</AuthenticatedShell>
+        </ThemeProvider>
       </body>
     </html>
   );

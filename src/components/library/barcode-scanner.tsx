@@ -107,10 +107,10 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
     }, [])
 
     return (
-        <div className="w-full bg-white/[0.06] border border-white/18 rounded-2xl overflow-hidden relative text-white">
-            <div className="bg-white/10 px-4 py-2.5 border-b border-white/14 flex justify-between items-center">
-                <div className="flex items-center text-sm font-semibold text-white">
-                    <Camera className="w-4 h-4 mr-2 text-[#7ee8d0]" />
+        <div className="w-full bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl overflow-hidden relative text-[var(--hv-text)]">
+            <div className="bg-[var(--hv-pill-bg)] px-4 py-2.5 border-b border-[var(--hv-line)] flex justify-between items-center">
+                <div className="flex items-center text-sm font-semibold text-[var(--hv-text)]">
+                    <Camera className="w-4 h-4 mr-2 text-[var(--hv-accent-ink)]" />
                     Scan Barcode
                 </div>
                 <Button
@@ -128,10 +128,10 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
                 </Button>
             </div>
 
-            <div className="relative bg-white/[0.04] min-h-[250px] flex items-center justify-center p-2">
+            <div className="relative bg-[var(--hv-card)] min-h-[250px] flex items-center justify-center p-2">
                 {isProcessing && (
-                    <div className="absolute inset-0 z-10 bg-[#1b1d19]/85 flex flex-col items-center justify-center text-white">
-                        <Loader2 className="w-8 h-8 animate-spin text-[#7ee8d0] mb-3" />
+                    <div className="absolute inset-0 z-10 bg-[var(--hv-glass-strong)] flex flex-col items-center justify-center text-[var(--hv-text)]">
+                        <Loader2 className="w-8 h-8 animate-spin text-[var(--hv-accent-ink)] mb-3" />
                         <p className="font-medium text-sm">Looking up product...</p>
                     </div>
                 )}
@@ -140,8 +140,8 @@ export function BarcodeScanner({ onResult, onClose }: BarcodeScannerProps) {
             </div>
 
             {errorMsg && (
-                <div className="bg-[#e56b5e]/16 border-t border-[#ffd0ca]/35 px-4 py-3">
-                    <p className="text-xs text-[#ffd0ca] text-center font-semibold">{errorMsg}</p>
+                <div className="bg-[var(--hv-destructive-bg)] border-t border-[var(--hv-destructive-border)] px-4 py-3">
+                    <p className="text-xs text-[var(--hv-destructive-text)] text-center font-semibold">{errorMsg}</p>
                 </div>
             )}
         </div>

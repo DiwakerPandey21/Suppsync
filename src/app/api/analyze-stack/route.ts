@@ -3,22 +3,39 @@ import { createClient } from '@/utils/supabase/server'
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { z } from 'zod'
 import { checkRateLimit } from '@/lib/api-guard'
+import {
+    classifyGeminiError,
+    getGeminiCandidateModels,
+    hasOwnProtoKey,
+    redactGeminiSecrets,
+} from '@/lib/gemini'
 
 const supplementInputSchema = z.object({
-    name: z.string().trim().min(1, 'Supplement name is required').max(120, 'Supplement name must be 120 characters or fewer'),
+    name: z
+        .string()
+        .trim()
+        .min(1, 'Supplement name is required')
+        .max(120, 'Supplement name must be 120 characters or fewer'),
     brand: z.string().trim().max(120).optional().nullable(),
     form: z.string().trim().max(80).optional().nullable(),
     category: z.string().trim().max(80).optional().nullable(),
 })
 
-const analyzeStackBodySchema = z.object({
-    supplements: z
-        .array(supplementInputSchema)
-        .min(1, 'Supplements must be a non-empty array.')
-        .max(50, 'Cannot analyze more than 50 supplements at once.'),
-    goals: z.string().trim().max(500, 'Goals must be 500 characters or fewer.').optional().nullable(),
-    allergies: z.string().trim().max(300, 'Allergies must be 300 characters or fewer.').optional().nullable(),
-})
+const analyzeStackBodySchema = z
+    .object({
+        supplements: z
+            .array(supplementInputSchema)
+            .min(1, 'Supplements must be a non-empty array.')
+            .max(50, 'Cannot analyze more than 50 supplements at once.'),
+        goals: z.string().trim().max(500, 'Goals must be 500 characters or fewer.').optional().nullable(),
+        allergies: z
+            .string()
+            .trim()
+            .max(300, 'Allergies must be 300 characters or fewer.')
+            .optional()
+            .nullable(),
+    })
+    .strict()
 
 export async function POST(request: Request) {
     try {
@@ -56,6 +73,10 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Invalid JSON request body.' }, { status: 400 })
         }
 
+        if (hasOwnProtoKey(rawBody)) {
+            return NextResponse.json({ error: 'Invalid JSON payload keys.' }, { status: 400 })
+        }
+
         const parsed = analyzeStackBodySchema.safeParse(rawBody)
         if (!parsed.success) {
             const firstIssue = parsed.error.issues[0]?.message || 'Invalid request payload.'
@@ -65,14 +86,17 @@ export async function POST(request: Request) {
         const { supplements: validSupplements, goals, allergies } = parsed.data
 
         // 4. Initialize Gemini
-        const apiKey = process.env.GEMINI_API_KEY
+        const apiKey = process.env.GEMINI_API_KEY?.trim()
         if (!apiKey) {
             console.error('GEMINI_API_KEY is missing from environment variables.')
-            return NextResponse.json({ error: 'Server configuration error' }, { status: 500 })
+            const classified = classifyGeminiError(new Error('Missing GEMINI_API_KEY'))
+            return NextResponse.json(
+                { error: classified.message, code: classified.code },
+                { status: classified.status }
+            )
         }
 
         const genAI = new GoogleGenerativeAI(apiKey)
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' })
 
         // 5. Construct the prompt (delimit user-provided text as untrusted data)
         let prompt = `You are a supplement routine coach for SuppSync. Analyze the user's current supplement stack for informational and educational planning only.\n`
@@ -106,16 +130,38 @@ export async function POST(request: Request) {
 
         prompt += `\nFormat your response in clean, easy-to-read Markdown.`
 
-        // 6. Generate Content
-        const result = await model.generateContent(prompt)
-        const responseText = result.response.text()
+        // 6. Generate Content with model fallback
+        const candidateModels = getGeminiCandidateModels()
+        let lastError: unknown = null
 
-        return NextResponse.json({ result: responseText })
-    } catch (error: unknown) {
-        console.error('AI Analysis Error:', error)
+        for (const modelName of candidateModels) {
+            try {
+                const model = genAI.getGenerativeModel({ model: modelName })
+                const result = await model.generateContent(prompt)
+                const responseText = result.response.text()
+                if (!responseText || !responseText.trim()) {
+                    throw new Error(`Model ${modelName} returned an empty response.`)
+                }
+                return NextResponse.json({ result: responseText })
+            } catch (err: unknown) {
+                lastError = err
+                const msg = redactGeminiSecrets(err instanceof Error ? err.message : String(err))
+                console.warn(`Gemini Model [${modelName}] unavailable (${msg}). Trying fallback...`)
+            }
+        }
+
+        const classified = classifyGeminiError(lastError)
         return NextResponse.json(
-            { error: 'Unable to complete stack analysis right now. Please try again shortly.' },
-            { status: 500 }
+            { error: classified.message, code: classified.code },
+            { status: classified.status }
+        )
+    } catch (error: unknown) {
+        const msg = redactGeminiSecrets(error instanceof Error ? error.message : String(error))
+        console.error('AI Analysis Error:', msg)
+        const classified = classifyGeminiError(error)
+        return NextResponse.json(
+            { error: classified.message, code: classified.code },
+            { status: classified.status }
         )
     }
 }

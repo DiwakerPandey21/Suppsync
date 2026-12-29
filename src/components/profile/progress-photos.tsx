@@ -88,8 +88,8 @@ export function ProgressPhotos() {
         <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                    <Camera className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
-                    <h3 className="text-[17.5px] font-semibold tracking-tight text-white">
+                    <Camera className="w-4 h-4 text-[var(--hv-accent-ink)]" aria-hidden="true" />
+                    <h3 className="text-[17.5px] font-semibold tracking-tight text-[var(--hv-text)]">
                         Progress Photos
                     </h3>
                 </div>
@@ -106,14 +106,14 @@ export function ProgressPhotos() {
             {storageError && (
                 <div
                     role="alert"
-                    className="rounded-[20px] border border-[#ffd0ca]/35 bg-[#e56b5e]/16 px-3.5 py-2.5 text-xs font-medium text-[#ffd0ca]"
+                    className="rounded-[20px] border border-[var(--hv-destructive-border)] bg-[var(--hv-destructive-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--hv-destructive-text)]"
                 >
                     {storageError}
                 </div>
             )}
 
             {isCapturing && (
-                <div className="rounded-[24px] border border-white/16 bg-white/[0.06] p-4 space-y-3">
+                <div className="rounded-[24px] border border-[var(--hv-line)] bg-[var(--hv-card)] p-4 space-y-3">
                     <Input
                         value={label}
                         onChange={(e) => setLabel(e.target.value)}
@@ -181,7 +181,7 @@ export function ProgressPhotos() {
                     {photos.map((photo) => (
                         <div
                             key={photo.id}
-                            className="relative group rounded-[22px] overflow-hidden border border-white/14 bg-white/[0.06]"
+                            className="relative group rounded-[22px] overflow-hidden border border-[var(--hv-line)] bg-[var(--hv-card)]"
                         >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
@@ -189,11 +189,11 @@ export function ProgressPhotos() {
                                 alt={photo.label}
                                 className="w-full h-32 object-cover"
                             />
-                            <div className="inset-x-0 bottom-0 bg-[#1b1d19]/85 border-t border-white/12 px-2.5 py-2">
-                                <p className="text-xs text-white font-semibold truncate">
+                            <div className="inset-x-0 bottom-0 bg-[var(--hv-card)] border-t border-[var(--hv-line)] px-2.5 py-2">
+                                <p className="text-xs text-[var(--hv-text)] font-semibold truncate">
                                     {photo.label}
                                 </p>
-                                <p className="text-[11px] text-white/75">
+                                <p className="text-[11px] text-[var(--hv-mute)]">
                                     {new Date(photo.created_at).toLocaleDateString('en-US', {
                                         month: 'short',
                                         day: 'numeric',
@@ -203,7 +203,7 @@ export function ProgressPhotos() {
                             <button
                                 type="button"
                                 onClick={() => deletePhoto(photo.id)}
-                                className="absolute top-2 right-2 bg-[#1b1d19]/85 hover:bg-[#e56b5e] text-white hover:text-[#1b1d19] border border-white/20 p-1.5 rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                                className="absolute top-2 right-2 bg-[var(--hv-glass-strong)] hover:bg-[#e56b5e] text-[var(--hv-text)] hover:text-[#1b1d19] border border-[var(--hv-border-strong)] p-1.5 rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
                                 aria-label={`Delete ${photo.label}`}
                             >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />

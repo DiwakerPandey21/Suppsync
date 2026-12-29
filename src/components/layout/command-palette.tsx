@@ -435,7 +435,7 @@ export function CommandPalette() {
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-start justify-center bg-[#1b1d19]/60 px-4 pt-16 sm:pt-24"
+            className="fixed inset-0 z-50 flex items-start justify-center bg-[var(--hv-overlay)] px-4 pt-16 sm:pt-24"
             onMouseDown={(e) => {
                 if (e.target === e.currentTarget) {
                     closePalette()
@@ -447,10 +447,10 @@ export function CommandPalette() {
                 aria-modal="true"
                 aria-label="Command palette"
                 onKeyDown={handleDialogKeyDown}
-                className="hv-glass hv-strong w-full max-w-lg rounded-[28px] text-white overflow-hidden"
+                className="hv-glass hv-strong w-full max-w-lg rounded-[28px] text-[var(--hv-text)] overflow-hidden"
             >
-                <div className="flex items-center gap-2.5 border-b border-white/14 px-4 py-3.5">
-                    <Search className="w-4 h-4 text-white/80 shrink-0" />
+                <div className="flex items-center gap-2.5 border-b border-[var(--hv-line)] px-4 py-3.5">
+                    <Search className="w-4 h-4 text-[var(--hv-mute)] shrink-0" />
                     <input
                         ref={inputRef}
                         type="text"
@@ -461,13 +461,13 @@ export function CommandPalette() {
                         }}
                         placeholder="Search pages, log a dose, or jump to an action..."
                         aria-label="Search commands"
-                        className="flex-1 bg-transparent border-0 text-sm text-white placeholder:text-white/65 outline-none"
+                        className="flex-1 bg-transparent border-0 text-sm text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] outline-none"
                     />
                     <button
                         type="button"
                         onClick={closePalette}
                         aria-label="Close command palette"
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-full text-white/80 hover:text-white hover:bg-white/12 transition-colors cursor-pointer"
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-full text-[var(--hv-mute)] hover:text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)] transition-colors cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -475,7 +475,7 @@ export function CommandPalette() {
 
                 <div className="max-h-[60vh] overflow-y-auto p-2.5 space-y-3">
                     {filteredItems.length === 0 ? (
-                        <div className="py-8 px-4 text-center text-xs text-white/80">
+                        <div className="py-8 px-4 text-center text-xs text-[var(--hv-mute)]">
                             No matching commands for &ldquo;{query}&rdquo;.
                         </div>
                     ) : (
@@ -485,10 +485,10 @@ export function CommandPalette() {
 
                             return (
                                 <div key={group} className="space-y-1">
-                                    <div className="px-3 pt-1 text-xs font-semibold text-white/75 flex items-center justify-between">
+                                    <div className="px-3 pt-1 text-xs font-semibold text-[var(--hv-mute)] flex items-center justify-between">
                                         <span>{group}</span>
                                         {group === 'Log a Dose' && loadingDoses && (
-                                            <Loader2 className="w-3 h-3 animate-spin text-[#7ee8d0]" />
+                                            <Loader2 className="w-3 h-3 animate-spin text-[var(--hv-accent-ink)]" />
                                         )}
                                     </div>
                                     {groupItems.map((item) => {
@@ -514,8 +514,8 @@ export function CommandPalette() {
                                                 className={cn(
                                                     'w-full flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left transition-colors cursor-pointer',
                                                     isActive
-                                                        ? 'bg-white text-[#1b1d19]'
-                                                        : 'text-white hover:bg-white/10'
+                                                        ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)]'
+                                                        : 'text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)]'
                                                 )}
                                             >
                                                 <span className="flex items-center gap-2.5 min-w-0">
@@ -533,8 +533,8 @@ export function CommandPalette() {
                                                                 className={cn(
                                                                     'block text-[11px] truncate',
                                                                     isActive
-                                                                        ? 'text-[#1b1d19]/75'
-                                                                        : 'text-white/75'
+                                                                        ? 'opacity-80'
+                                                                        : 'text-[var(--hv-mute)]'
                                                                 )}
                                                             >
                                                                 {item.subtitle}
@@ -546,8 +546,8 @@ export function CommandPalette() {
                                                     className={cn(
                                                         'text-[11px] font-semibold shrink-0',
                                                         isActive
-                                                            ? 'text-[#1b1d19]'
-                                                            : 'text-[#7ee8d0]'
+                                                            ? 'text-[var(--hv-btn-ink)]'
+                                                            : 'text-[var(--hv-accent-ink)]'
                                                     )}
                                                 >
                                                     {item.group === 'Log a Dose' &&
@@ -564,7 +564,7 @@ export function CommandPalette() {
                     )}
                 </div>
 
-                <div className="border-t border-white/14 px-4 py-2.5 flex items-center justify-between text-[11px] text-white/75 bg-white/5">
+                <div className="border-t border-[var(--hv-line)] px-4 py-2.5 flex items-center justify-between text-[11px] text-[var(--hv-mute)] bg-[var(--hv-pill-bg)]">
                     <span>Use ↑↓ to navigate, Enter to select</span>
                     <span>Esc to close</span>
                 </div>

@@ -215,20 +215,28 @@ Return ONLY a valid JSON array.`
                     }
                 }
             } else {
+                const errData = await response.json().catch(() => null)
+                const errorText =
+                    typeof errData?.error === 'string' && errData.error.trim()
+                        ? errData.error
+                        : `Could not generate insights right now (HTTP ${response.status}).`
                 setInsights([
                     {
                         title: 'Request Unavailable',
-                        body: 'Could not generate insights right now. Please try again later.',
+                        body: errorText,
                         type: 'warning',
                     },
                 ])
             }
             setHasGenerated(true)
-        } catch {
+        } catch (err) {
             setInsights([
                 {
                     title: 'Generation Failed',
-                    body: 'Check your connection and try again.',
+                    body:
+                        err instanceof Error && err.message
+                            ? err.message
+                            : 'Check your connection and try again.',
                     type: 'warning',
                 },
             ])
@@ -241,13 +249,13 @@ Return ONLY a valid JSON array.`
     const getIcon = (type: string) => {
         switch (type) {
             case 'positive':
-                return <TrendingUp className="w-5 h-5 text-[#7ee8d0]" aria-hidden="true" />
+                return <TrendingUp className="w-5 h-5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
             case 'suggestion':
-                return <Lightbulb className="w-5 h-5 text-[#e3fbb0]" aria-hidden="true" />
+                return <Lightbulb className="w-5 h-5 text-[var(--hv-accent-warm)]" aria-hidden="true" />
             case 'warning':
-                return <AlertCircle className="w-5 h-5 text-[#ffd0ca]" aria-hidden="true" />
+                return <AlertCircle className="w-5 h-5 text-[var(--destructive-text)]" aria-hidden="true" />
             default:
-                return <Lightbulb className="w-5 h-5 text-[#e3fbb0]" aria-hidden="true" />
+                return <Lightbulb className="w-5 h-5 text-[var(--hv-accent-warm)]" aria-hidden="true" />
         }
     }
 
@@ -257,7 +265,7 @@ Return ONLY a valid JSON array.`
                 eyebrow={
                     <Link
                         href="/dashboard"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/78 hover:text-[#e3fbb0] transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--hv-mute)] hover:text-[var(--hv-accent-warm)] transition-colors"
                     >
                         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Back to Dashboard</span>
@@ -265,7 +273,7 @@ Return ONLY a valid JSON array.`
                 }
                 title={
                     <span className="inline-flex items-center gap-2.5">
-                        <Brain className="w-6 h-6 text-[#7ee8d0]" aria-hidden="true" />
+                        <Brain className="w-6 h-6 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                         <span>Insights</span>
                     </span>
                 }
@@ -273,7 +281,7 @@ Return ONLY a valid JSON array.`
                 actions={
                     <Link
                         href="/disclaimer"
-                        className="text-xs font-semibold text-[#e3fbb0] hover:text-white underline underline-offset-4"
+                        className="text-xs font-semibold text-[var(--hv-accent-warm)] hover:text-[var(--hv-text)] underline underline-offset-4"
                     >
                         Medical disclaimer
                     </Link>
@@ -288,7 +296,7 @@ Return ONLY a valid JSON array.`
                 action={
                     <Link
                         href="/disclaimer"
-                        className="text-xs font-medium text-white/78 hover:text-[#e3fbb0] underline underline-offset-4"
+                        className="text-xs font-medium text-[var(--hv-mute)] hover:text-[var(--hv-accent-warm)] underline underline-offset-4"
                     >
                         Disclaimer
                     </Link>
@@ -316,25 +324,25 @@ Return ONLY a valid JSON array.`
                             {insights.map((insight, i) => (
                                 <div
                                     key={i}
-                                    className="flex items-start space-x-3 bg-white/[0.06] p-4 rounded-2xl border border-white/14"
+                                    className="flex items-start space-x-3 bg-[var(--hv-card)] p-4 rounded-2xl border border-[var(--hv-line)]"
                                 >
                                     <div className="mt-0.5 shrink-0">{getIcon(insight.type)}</div>
                                     <div>
-                                        <h3 className="font-semibold text-white text-xs">
+                                        <h3 className="font-semibold text-[var(--hv-text)] text-xs">
                                             {insight.title}
                                         </h3>
-                                        <p className="text-xs text-white/82 mt-0.5 leading-relaxed">
+                                        <p className="text-xs text-[var(--hv-mute)] mt-0.5 leading-relaxed">
                                             {insight.body}
                                         </p>
                                     </div>
                                 </div>
                             ))}
                             <div className="flex items-center justify-between pt-1">
-                                <p className="text-[11px] text-white/75">
+                                <p className="text-[11px] text-[var(--hv-mute)]">
                                     Informational summary only &mdash; not medical advice.{' '}
                                     <Link
                                         href="/disclaimer"
-                                        className="text-[#e3fbb0] underline underline-offset-4"
+                                        className="text-[var(--hv-accent-warm)] underline underline-offset-4"
                                     >
                                         Read disclaimer
                                     </Link>
@@ -385,34 +393,34 @@ Return ONLY a valid JSON array.`
                                         >
                                             <CartesianGrid
                                                 strokeDasharray="3 3"
-                                                stroke="rgba(255, 255, 255, 0.10)"
+                                                stroke="var(--hv-line)"
                                                 vertical={false}
                                             />
                                             <XAxis
                                                 dataKey="date"
-                                                stroke="#9fb8ad"
-                                                tick={{ fill: 'rgba(255, 255, 255, 0.78)', fontSize: 10 }}
+                                                stroke="var(--hv-mute)"
+                                                tick={{ fill: 'var(--hv-mute)', fontSize: 10 }}
                                                 tickLine={false}
                                                 axisLine={false}
                                             />
                                             <YAxis
-                                                stroke="#9fb8ad"
-                                                tick={{ fill: 'rgba(255, 255, 255, 0.78)', fontSize: 10 }}
+                                                stroke="var(--hv-mute)"
+                                                tick={{ fill: 'var(--hv-mute)', fontSize: 10 }}
                                                 tickLine={false}
                                                 axisLine={false}
                                                 domain={[0, 10]}
                                             />
                                             <Tooltip
                                                 contentStyle={{
-                                                    backgroundColor: 'rgba(44, 47, 41, 0.96)',
-                                                    border: '1px solid rgba(255, 255, 255, 0.22)',
+                                                    backgroundColor: 'var(--hv-glass-strong)',
+                                                    border: '1px solid var(--hv-line)',
                                                     borderRadius: '14px',
-                                                    color: '#ffffff',
+                                                    color: 'var(--hv-text)',
                                                 }}
-                                                itemStyle={{ fontSize: '11px', color: '#ffffff' }}
+                                                itemStyle={{ fontSize: '11px', color: 'var(--hv-text)' }}
                                                 labelStyle={{
                                                     fontSize: '12px',
-                                                    color: 'rgba(255, 255, 255, 0.8)',
+                                                    color: 'var(--hv-mute)',
                                                     fontWeight: 600,
                                                     marginBottom: '4px',
                                                 }}
@@ -421,10 +429,10 @@ Return ONLY a valid JSON array.`
                                                 wrapperStyle={{
                                                     fontSize: '11px',
                                                     paddingTop: '10px',
-                                                    color: '#ffffff',
+                                                    color: 'var(--hv-text)',
                                                 }}
                                                 formatter={(value) => (
-                                                    <span style={{ color: '#ffffff', fontWeight: 600 }}>
+                                                    <span style={{ color: 'var(--hv-text)', fontWeight: 600 }}>
                                                         {value}
                                                     </span>
                                                 )}
@@ -432,25 +440,25 @@ Return ONLY a valid JSON array.`
                                             <Line
                                                 type="monotone"
                                                 dataKey="Energy"
-                                                stroke="#e3fbb0"
+                                                stroke="var(--hv-accent-warm)"
                                                 strokeWidth={2.5}
-                                                dot={{ r: 3, fill: '#e3fbb0' }}
+                                                dot={{ r: 3, fill: 'var(--hv-accent-warm)' }}
                                                 connectNulls
                                             />
                                             <Line
                                                 type="monotone"
                                                 dataKey="Focus"
-                                                stroke="#7ee8d0"
+                                                stroke="var(--hv-accent-ink)"
                                                 strokeWidth={2.5}
-                                                dot={{ r: 3, fill: '#7ee8d0' }}
+                                                dot={{ r: 3, fill: 'var(--hv-accent-ink)' }}
                                                 connectNulls
                                             />
                                             <Line
                                                 type="monotone"
                                                 dataKey="Sleep"
-                                                stroke="#ffffff"
+                                                stroke="var(--hv-text)"
                                                 strokeWidth={2.5}
-                                                dot={{ r: 3, fill: '#ffffff' }}
+                                                dot={{ r: 3, fill: 'var(--hv-text)' }}
                                                 connectNulls
                                             />
                                         </LineChart>
@@ -485,33 +493,33 @@ Return ONLY a valid JSON array.`
                                         >
                                             <CartesianGrid
                                                 strokeDasharray="3 3"
-                                                stroke="rgba(255, 255, 255, 0.10)"
+                                                stroke="var(--hv-line)"
                                                 vertical={false}
                                             />
                                             <XAxis
                                                 dataKey="date"
-                                                stroke="#9fb8ad"
-                                                tick={{ fill: 'rgba(255, 255, 255, 0.78)', fontSize: 10 }}
+                                                stroke="var(--hv-mute)"
+                                                tick={{ fill: 'var(--hv-mute)', fontSize: 10 }}
                                                 tickLine={false}
                                                 axisLine={false}
                                             />
                                             <YAxis
-                                                stroke="#9fb8ad"
-                                                tick={{ fill: 'rgba(255, 255, 255, 0.78)', fontSize: 10 }}
+                                                stroke="var(--hv-mute)"
+                                                tick={{ fill: 'var(--hv-mute)', fontSize: 10 }}
                                                 tickLine={false}
                                                 axisLine={false}
                                             />
                                             <Tooltip
                                                 contentStyle={{
-                                                    backgroundColor: 'rgba(44, 47, 41, 0.96)',
-                                                    border: '1px solid rgba(255, 255, 255, 0.22)',
+                                                    backgroundColor: 'var(--hv-glass-strong)',
+                                                    border: '1px solid var(--hv-line)',
                                                     borderRadius: '14px',
-                                                    color: '#ffffff',
+                                                    color: 'var(--hv-text)',
                                                 }}
-                                                itemStyle={{ fontSize: '11px', color: '#ffffff' }}
+                                                itemStyle={{ fontSize: '11px', color: 'var(--hv-text)' }}
                                                 labelStyle={{
                                                     fontSize: '12px',
-                                                    color: 'rgba(255, 255, 255, 0.8)',
+                                                    color: 'var(--hv-mute)',
                                                     fontWeight: 600,
                                                     marginBottom: '4px',
                                                 }}
@@ -520,10 +528,10 @@ Return ONLY a valid JSON array.`
                                                 wrapperStyle={{
                                                     fontSize: '11px',
                                                     paddingTop: '10px',
-                                                    color: '#ffffff',
+                                                    color: 'var(--hv-text)',
                                                 }}
                                                 formatter={(value) => (
-                                                    <span style={{ color: '#ffffff', fontWeight: 600 }}>
+                                                    <span style={{ color: 'var(--hv-text)', fontWeight: 600 }}>
                                                         {value}
                                                     </span>
                                                 )}

@@ -52,15 +52,15 @@ type Goal = {
 }
 
 const CATEGORIES = [
-    { id: 'muscle', label: 'Muscle & Strength', icon: Dumbbell, color: 'text-[#7ee8d0]' },
-    { id: 'sleep', label: 'Sleep', icon: Moon, color: 'text-[#e3fbb0]' },
-    { id: 'energy', label: 'Energy', icon: Zap, color: 'text-[#e3fbb0]' },
-    { id: 'focus', label: 'Focus', icon: Brain, color: 'text-[#7ee8d0]' },
-    { id: 'health', label: 'General Health', icon: Heart, color: 'text-[#ffd0ca]' },
-    { id: 'recovery', label: 'Recovery', icon: Activity, color: 'text-[#7ee8d0]' },
-    { id: 'hydration', label: 'Hydration', icon: Droplets, color: 'text-[#7ee8d0]' },
-    { id: 'nutrition', label: 'Nutrition', icon: Utensils, color: 'text-[#e3fbb0]' },
-    { id: 'consistency', label: 'Consistency', icon: Flame, color: 'text-[#e3fbb0]' },
+    { id: 'muscle', label: 'Muscle & Strength', icon: Dumbbell, color: 'text-[var(--hv-accent-ink)]' },
+    { id: 'sleep', label: 'Sleep', icon: Moon, color: 'text-[var(--hv-accent-warm)]' },
+    { id: 'energy', label: 'Energy', icon: Zap, color: 'text-[var(--hv-accent-warm)]' },
+    { id: 'focus', label: 'Focus', icon: Brain, color: 'text-[var(--hv-accent-ink)]' },
+    { id: 'health', label: 'General Health', icon: Heart, color: 'text-[var(--hv-destructive-text)]' },
+    { id: 'recovery', label: 'Recovery', icon: Activity, color: 'text-[var(--hv-accent-ink)]' },
+    { id: 'hydration', label: 'Hydration', icon: Droplets, color: 'text-[var(--hv-accent-ink)]' },
+    { id: 'nutrition', label: 'Nutrition', icon: Utensils, color: 'text-[var(--hv-accent-warm)]' },
+    { id: 'consistency', label: 'Consistency', icon: Flame, color: 'text-[var(--hv-accent-warm)]' },
 ]
 
 const GOAL_TEMPLATES = [
@@ -343,19 +343,19 @@ export default function GoalsPage() {
                     return (
                         <div
                             key={idx}
-                            className="p-4 rounded-2xl bg-white/[0.06] border border-white/14 hover:border-white/28 transition-colors space-y-4 flex flex-col justify-between"
+                            className="p-4 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] hover:border-[var(--hv-border-strong)] transition-colors space-y-4 flex flex-col justify-between"
                         >
                             <div className="space-y-2">
                                 <div className="flex justify-between items-center gap-2">
-                                    <span className="text-[11px] font-semibold text-white/80 flex items-center space-x-1.5">
+                                    <span className="text-[11px] font-semibold text-[var(--hv-mute)] flex items-center space-x-1.5">
                                         <cat.icon className={cn('w-3.5 h-3.5', cat.color)} aria-hidden="true" />
                                         <span>{cat.label}</span>
                                     </span>
-                                    <span className="text-[11px] font-semibold text-[#7ee8d0] shrink-0 tabular-nums">
+                                    <span className="text-[11px] font-semibold text-[var(--hv-accent-ink)] shrink-0 tabular-nums">
                                         {tmpl.target} {tmpl.unit}
                                     </span>
                                 </div>
-                                <h3 className="text-sm font-semibold text-white leading-snug">{tmpl.title}</h3>
+                                <h3 className="text-sm font-semibold text-[var(--hv-text)] leading-snug">{tmpl.title}</h3>
                             </div>
 
                             <button
@@ -369,7 +369,7 @@ export default function GoalsPage() {
                                     })
                                 }
                                 disabled={saving}
-                                className="w-full py-2 px-3 rounded-full bg-white/10 hover:bg-white text-white hover:text-[#1b1d19] border border-white/18 font-semibold text-xs transition-colors flex items-center justify-center space-x-1 cursor-pointer"
+                                className="w-full py-2 px-3 rounded-full bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-btn-bg)] text-[var(--hv-text)] hover:text-[var(--hv-btn-ink)] border border-[var(--hv-pill-border)] font-semibold text-xs transition-colors flex items-center justify-center space-x-1 cursor-pointer"
                             >
                                 <span>Add goal</span>
                                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -395,8 +395,8 @@ export default function GoalsPage() {
                             className={cn(
                                 'px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer',
                                 selectedCategoryFilter === 'all'
-                                    ? 'bg-white text-[#1b1d19] border-white'
-                                    : 'bg-white/10 border-white/18 text-white hover:bg-white/18'
+                                    ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
+                                    : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                             )}
                         >
                             All ({goals.length})
@@ -412,8 +412,8 @@ export default function GoalsPage() {
                                     className={cn(
                                         'px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer flex items-center space-x-1.5',
                                         selectedCategoryFilter === cat.id
-                                            ? 'bg-white text-[#1b1d19] border-white'
-                                            : 'bg-white/10 border-white/18 text-white hover:bg-white/18'
+                                            ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
+                                            : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                                     )}
                                 >
                                     <cat.icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -477,21 +477,21 @@ export default function GoalsPage() {
                                 key={goal.id}
                                 index={idx}
                                 className={cn(
-                                    'flex flex-col justify-between text-white',
-                                    isComplete && 'border-[#7ee8d0]/45'
+                                    'flex flex-col justify-between text-[var(--hv-text)]',
+                                    isComplete && 'border-[var(--hv-badge-border)]'
                                 )}
                             >
                                 <div className="flex items-start justify-between gap-2 mb-3">
                                     <div className="flex items-center space-x-2 min-w-0">
                                         <cat.icon className={cn('w-4 h-4 shrink-0', cat.color)} aria-hidden="true" />
-                                        <h3 className="text-sm font-semibold text-white truncate">{title}</h3>
+                                        <h3 className="text-sm font-semibold text-[var(--hv-text)] truncate">{title}</h3>
                                     </div>
                                     <div className="flex items-center space-x-1 shrink-0">
                                         <button
                                             type="button"
                                             onClick={() => startEdit(goal)}
                                             aria-label={`Edit ${title}`}
-                                            className="p-1 text-white/75 hover:text-white transition-colors cursor-pointer"
+                                            className="p-1 text-[var(--hv-mute)] hover:text-[var(--hv-text)] transition-colors cursor-pointer"
                                         >
                                             <Pencil className="w-3.5 h-3.5" />
                                         </button>
@@ -499,7 +499,7 @@ export default function GoalsPage() {
                                             type="button"
                                             onClick={() => deleteGoal(goal.id)}
                                             aria-label={`Delete ${title}`}
-                                            className="p-1 text-white/75 hover:text-[#ffd0ca] transition-colors cursor-pointer"
+                                            className="p-1 text-[var(--hv-mute)] hover:text-[var(--hv-destructive-text)] transition-colors cursor-pointer"
                                         >
                                             <X className="w-3.5 h-3.5" />
                                         </button>
@@ -507,15 +507,15 @@ export default function GoalsPage() {
                                 </div>
 
                                 <div className="flex items-baseline justify-between mb-2">
-                                    <span className="text-2xl font-bold text-white tabular-nums">
+                                    <span className="text-2xl font-bold text-[var(--hv-text)] tabular-nums">
                                         <AnimatedCounter value={pct} suffix="%" />
                                     </span>
-                                    <span className="text-xs text-white/80 font-semibold tabular-nums">
+                                    <span className="text-xs text-[var(--hv-mute)] font-semibold tabular-nums">
                                         {currentVal} / {targetVal} {unitLabel}
                                     </span>
                                 </div>
 
-                                <div className="h-2.5 bg-white/10 rounded-full overflow-hidden mb-3 border border-white/14">
+                                <div className="h-2.5 bg-[var(--hv-track)] rounded-full overflow-hidden mb-3 border border-[var(--hv-line)]">
                                     <div
                                         className={cn(
                                             'h-full rounded-full transition-all duration-300',
@@ -528,7 +528,7 @@ export default function GoalsPage() {
                                 </div>
 
                                 {formattedDeadline && (
-                                    <div className="flex items-center space-x-1.5 text-[11px] text-white/78 mb-3 font-medium">
+                                    <div className="flex items-center space-x-1.5 text-[11px] text-[var(--hv-mute)] mb-3 font-medium">
                                         <Calendar className="w-3 h-3" aria-hidden="true" />
                                         <span>Target: {formattedDeadline}</span>
                                     </div>
@@ -538,21 +538,21 @@ export default function GoalsPage() {
                                     <button
                                         type="button"
                                         onClick={() => updateProgress(goal.id, -1)}
-                                        className="flex-1 bg-white/10 hover:bg-white/18 text-white rounded-full py-1.5 text-xs font-semibold transition-colors border border-white/16 cursor-pointer"
+                                        className="flex-1 bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-card-hover)] text-[var(--hv-text)] rounded-full py-1.5 text-xs font-semibold transition-colors border border-[var(--hv-pill-border)] cursor-pointer"
                                     >
                                         -1
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => updateProgress(goal.id, 1)}
-                                        className="flex-1 bg-white hover:bg-[#e3fbb0] text-[#1b1d19] rounded-full py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                                        className="flex-1 bg-[var(--hv-btn-bg)] hover:opacity-90 text-[var(--hv-btn-ink)] rounded-full py-1.5 text-xs font-semibold transition-opacity cursor-pointer"
                                     >
                                         +1
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => updateProgress(goal.id, 5)}
-                                        className="flex-1 bg-white/14 hover:bg-white/22 text-white rounded-full py-1.5 text-xs font-semibold transition-colors border border-white/16 cursor-pointer"
+                                        className="flex-1 bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-card-hover)] text-[var(--hv-text)] rounded-full py-1.5 text-xs font-semibold transition-colors border border-[var(--hv-pill-border)] cursor-pointer"
                                     >
                                         +5
                                     </button>
@@ -562,14 +562,14 @@ export default function GoalsPage() {
                                             onClick={() => updateProgress(goal.id, targetVal - currentVal)}
                                             title="Mark complete"
                                             aria-label="Mark complete"
-                                            className="px-2.5 bg-[#3cc4b4]/22 hover:bg-[#3cc4b4] text-[#e3fbb0] hover:text-[#1d3a35] rounded-full py-1.5 text-xs font-bold transition-colors border border-[#7ee8d0]/35 cursor-pointer"
+                                            className="px-2.5 bg-[var(--hv-badge-bg)] hover:bg-[#3cc4b4] text-[var(--hv-accent-ink)] hover:text-[#1d3a35] rounded-full py-1.5 text-xs font-bold transition-colors border border-[var(--hv-badge-border)] cursor-pointer"
                                         >
                                             <Check className="w-3.5 h-3.5" />
                                         </button>
                                     ) : (
                                         <span
                                             aria-label="Completed"
-                                            className="px-2.5 bg-[#3cc4b4]/25 text-[#e3fbb0] rounded-full py-1.5 text-xs font-semibold flex items-center border border-[#7ee8d0]/40"
+                                            className="px-2.5 bg-[var(--hv-badge-bg)] text-[var(--hv-accent-ink)] rounded-full py-1.5 text-xs font-semibold flex items-center border border-[var(--hv-badge-border)]"
                                         >
                                             <CheckCircle2 className="w-3.5 h-3.5" />
                                         </span>
@@ -591,7 +591,7 @@ export default function GoalsPage() {
                 eyebrow={
                     <Link
                         href="/dashboard"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/78 hover:text-[#e3fbb0] transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--hv-mute)] hover:text-[var(--hv-accent-warm)] transition-colors"
                     >
                         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Back to Dashboard</span>
@@ -599,7 +599,7 @@ export default function GoalsPage() {
                 }
                 title={
                     <span className="inline-flex items-center gap-2.5">
-                        <Target className="w-6 h-6 text-[#7ee8d0]" aria-hidden="true" />
+                        <Target className="w-6 h-6 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                         <span>Goals &amp; Planning</span>
                     </span>
                 }
@@ -626,14 +626,14 @@ export default function GoalsPage() {
             {errorMsg && (
                 <div
                     role="alert"
-                    className="p-3.5 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca] flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-2xl bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] text-xs font-medium text-[var(--hv-destructive-text)] flex items-center justify-between gap-3"
                 >
                     <span>{errorMsg}</span>
                     <button
                         type="button"
                         onClick={() => setErrorMsg(null)}
                         aria-label="Dismiss error"
-                        className="text-white/80 hover:text-white cursor-pointer"
+                        className="text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -683,7 +683,7 @@ export default function GoalsPage() {
                                     type="button"
                                     onClick={resetForm}
                                     aria-label="Close goal form"
-                                    className="text-white/80 hover:text-white cursor-pointer"
+                                    className="text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer"
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -693,7 +693,7 @@ export default function GoalsPage() {
                                 <div>
                                     <label
                                         htmlFor="goal-title"
-                                        className="text-xs font-semibold text-white/85 block mb-1.5"
+                                        className="text-xs font-semibold text-[var(--hv-text)] block mb-1.5"
                                     >
                                         Goal title
                                     </label>
@@ -706,7 +706,7 @@ export default function GoalsPage() {
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <span className="text-xs font-semibold text-white/85 block">
+                                    <span className="text-xs font-semibold text-[var(--hv-text)] block">
                                         Category
                                     </span>
                                     <div className="flex flex-wrap gap-2">
@@ -718,8 +718,8 @@ export default function GoalsPage() {
                                                 className={cn(
                                                     'flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer border',
                                                     formCat === cat.id
-                                                        ? 'bg-white text-[#1b1d19] border-white'
-                                                        : 'bg-white/10 border-white/18 text-white hover:bg-white/18'
+                                                        ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
+                                                        : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                                                 )}
                                             >
                                                 <cat.icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -733,7 +733,7 @@ export default function GoalsPage() {
                                     <div>
                                         <label
                                             htmlFor="goal-target"
-                                            className="text-xs font-semibold text-white/85 block mb-1.5"
+                                            className="text-xs font-semibold text-[var(--hv-text)] block mb-1.5"
                                         >
                                             Target value
                                         </label>
@@ -750,7 +750,7 @@ export default function GoalsPage() {
                                     <div>
                                         <label
                                             htmlFor="goal-unit"
-                                            className="text-xs font-semibold text-white/85 block mb-1.5"
+                                            className="text-xs font-semibold text-[var(--hv-text)] block mb-1.5"
                                         >
                                             Unit
                                         </label>
@@ -764,7 +764,7 @@ export default function GoalsPage() {
                                     <div>
                                         <label
                                             htmlFor="goal-deadline"
-                                            className="text-xs font-semibold text-white/85 block mb-1.5"
+                                            className="text-xs font-semibold text-[var(--hv-text)] block mb-1.5"
                                         >
                                             Target date (optional)
                                         </label>

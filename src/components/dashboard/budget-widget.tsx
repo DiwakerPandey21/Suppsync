@@ -51,34 +51,34 @@ export function BudgetWidget({ items }: BudgetWidgetProps) {
 
     return (
         <div className="w-full">
-            <div className="bg-white/[0.075] border border-white/14 rounded-[28px] p-5 text-white">
+            <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-[28px] p-5 text-[var(--hv-text)]">
                 <div className="flex justify-between items-start mb-5">
                     <div>
-                        <h2 className="text-[12.5px] font-semibold text-white/75 flex items-center gap-1.5">
-                            <DollarSign className="w-4 h-4 text-[#7ee8d0]" />
+                        <h2 className="text-[12.5px] font-semibold text-[var(--hv-mute)] flex items-center gap-1.5">
+                            <DollarSign className="w-4 h-4 text-[var(--hv-accent-ink)]" />
                             <span>Stack Budget</span>
                         </h2>
                         <div className="flex items-baseline space-x-1 mt-1">
-                            <span className="text-3xl font-bold text-white tabular-nums">{currencySymbol}{monthlyCost.toFixed(0)}</span>
-                            <span className="text-xs text-white/70 font-medium">/mo</span>
+                            <span className="font-display text-3xl font-bold text-[var(--hv-text)] tabular-nums">{currencySymbol}{monthlyCost.toFixed(0)}</span>
+                            <span className="text-xs text-[var(--hv-mute)] font-medium">/mo</span>
                         </div>
                     </div>
                     <div className="text-right">
-                        <div className="flex items-center justify-end text-[#e3fbb0] space-x-1 mb-0.5">
+                        <div className="flex items-center justify-end text-[var(--hv-accent-warm)] space-x-1 mb-0.5">
                             <TrendingDown className="w-3.5 h-3.5" />
                             <span className="text-sm font-bold tabular-nums">{currencySymbol}{totalDailyCost.toFixed(2)}</span>
                         </div>
-                        <span className="text-[11px] text-white/70 font-medium">Per Day</span>
+                        <span className="text-[11px] text-[var(--hv-mute)] font-medium">Per Day</span>
                     </div>
                 </div>
 
                 <div className="space-y-2">
                     {safeItems.map((item, idx) => (
-                        <div key={`${item.name || 'item'}-${idx}`} className="flex justify-between items-center py-2.5 px-3.5 bg-white/[0.06] border border-white/12 rounded-2xl">
-                            <span className="text-sm font-semibold text-white truncate flex-1 mr-2">{item.name || 'Supplement'}</span>
+                        <div key={`${item.name || 'item'}-${idx}`} className="flex justify-between items-center py-2.5 px-3.5 bg-[var(--hv-pill-bg)] border border-[var(--hv-line)] rounded-2xl">
+                            <span className="text-sm font-semibold text-[var(--hv-text)] truncate flex-1 mr-2">{item.name || 'Supplement'}</span>
                             <div className="flex items-center space-x-3 shrink-0 tabular-nums">
-                                <span className="text-xs font-medium text-white/70">{item.servingsRemaining} left</span>
-                                <span className="text-sm font-bold text-[#7ee8d0]">{currencySymbol}{item.costPerServing.toFixed(2)}</span>
+                                <span className="text-xs font-medium text-[var(--hv-mute)]">{item.servingsRemaining} left</span>
+                                <span className="text-sm font-bold text-[var(--hv-accent-ink)]">{currencySymbol}{item.costPerServing.toFixed(2)}</span>
                             </div>
                         </div>
                     ))}

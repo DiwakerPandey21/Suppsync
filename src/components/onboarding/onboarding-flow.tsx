@@ -83,7 +83,7 @@ export function OnboardingFlow() {
     return (
         <AnimatePresence>
             <motion.div
-                className="fixed inset-0 z-[90] flex items-center justify-center bg-[#1b1d19]/65 px-4 sm:px-6"
+                className="fixed inset-0 z-[90] flex items-center justify-center bg-[var(--hv-overlay)] px-4 sm:px-6"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -93,7 +93,7 @@ export function OnboardingFlow() {
                     role="dialog"
                     aria-modal="true"
                     aria-label={current.title}
-                    className="hv-glass hv-strong w-full max-w-sm rounded-[32px] p-6 sm:p-8 text-center text-white"
+                    className="hv-glass hv-strong w-full max-w-sm rounded-[32px] p-6 sm:p-8 text-center text-[var(--hv-text)]"
                     initial={{ opacity: 0, y: 20, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -20, scale: 0.97 }}
@@ -105,10 +105,10 @@ export function OnboardingFlow() {
                                 key={i}
                                 className={`h-1.5 rounded-full transition-all duration-300 ${
                                     i === step
-                                        ? 'w-8 bg-[#7ee8d0]'
+                                        ? 'w-8 bg-[var(--hv-accent-ink)]'
                                         : i < step
-                                        ? 'w-4 bg-[#e3fbb0]/70'
-                                        : 'w-4 bg-white/20'
+                                        ? 'w-4 bg-[var(--hv-accent-warm)] opacity-75'
+                                        : 'w-4 bg-[var(--hv-track)]'
                                 }`}
                             />
                         ))}
@@ -121,9 +121,9 @@ export function OnboardingFlow() {
                         <Icon className="w-8 h-8 text-[#1d3a35]" aria-hidden="true" />
                     </div>
 
-                    <h2 className="text-xl font-bold text-white mb-1">{current.title}</h2>
-                    <p className="text-sm text-[#7ee8d0] font-semibold mb-3">{current.subtitle}</p>
-                    <p className="text-xs text-white/82 leading-relaxed mb-8">{current.description}</p>
+                    <h2 className="text-xl font-bold text-[var(--hv-text)] mb-1">{current.title}</h2>
+                    <p className="text-sm text-[var(--hv-accent-ink)] font-semibold mb-3">{current.subtitle}</p>
+                    <p className="text-xs text-[var(--hv-mute)] leading-relaxed mb-8">{current.description}</p>
 
                     {step < STEPS.length - 1 ? (
                         <div className="flex space-x-3">

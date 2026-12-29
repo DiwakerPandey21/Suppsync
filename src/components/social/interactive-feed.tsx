@@ -167,25 +167,25 @@ export function InteractiveFeedItem({
     const getActivityTheme = () => {
         if (activity.type === 'badge_unlock') {
             return {
-                border: 'border-[#e3fbb0]/30',
-                line: 'bg-[#e3fbb0]',
+                border: 'border-[var(--hv-warm-border)]',
+                line: 'bg-[var(--hv-accent-warm)]',
                 icon: Trophy,
-                iconColor: 'text-[#e3fbb0]',
+                iconColor: 'text-[var(--hv-accent-warm)]',
             }
         }
         if (activity.type === 'streak_milestone') {
             return {
-                border: 'border-[#7ee8d0]/30',
-                line: 'bg-[#7ee8d0]',
+                border: 'border-[var(--hv-badge-border)]',
+                line: 'bg-[var(--hv-accent-ink)]',
                 icon: Flame,
-                iconColor: 'text-[#7ee8d0]',
+                iconColor: 'text-[var(--hv-accent-ink)]',
             }
         }
         return {
-            border: 'border-white/14',
+            border: 'border-[var(--hv-line)]',
             line: 'bg-[#3cc4b4]',
             icon: Zap,
-            iconColor: 'text-[#3cc4b4]',
+            iconColor: 'text-[var(--hv-accent-ink)]',
         }
     }
 
@@ -234,29 +234,29 @@ export function InteractiveFeedItem({
     return (
         <div
             className={cn(
-                'p-5 rounded-2xl border bg-white/[0.06] transition-colors relative overflow-hidden',
+                'p-5 rounded-2xl border bg-[var(--hv-card)] transition-colors relative overflow-hidden',
                 theme.border
             )}
         >
             <div className={cn('absolute left-0 top-0 bottom-0 w-1', theme.line)} />
 
             <div className="flex items-start space-x-3.5 pl-2 mb-3">
-                <div className="w-10 h-10 rounded-full bg-[image:var(--hv-grad)] border border-white/25 flex items-center justify-center text-sm font-bold text-[#1d3a35] shrink-0">
+                <div className="w-10 h-10 rounded-full bg-[image:var(--hv-grad)] border border-[var(--hv-pill-border)] flex items-center justify-center text-sm font-bold text-[#1d3a35] shrink-0">
                     {safeDisplayName.charAt(0).toUpperCase() || '?'}
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center space-x-2">
-                        <span className="text-xs font-semibold text-white">{safeDisplayName}</span>
-                        <div className={cn('p-1 rounded-lg bg-white/10 border border-white/14', theme.iconColor)}>
+                        <span className="text-xs font-semibold text-[var(--hv-text)]">{safeDisplayName}</span>
+                        <div className={cn('p-1 rounded-lg bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)]', theme.iconColor)}>
                             <IconComponent className="w-3.5 h-3.5" aria-hidden="true" />
                         </div>
                     </div>
-                    <p className="text-xs text-white/90 mt-1 leading-relaxed">{getActivityText()}</p>
-                    <p className="text-[11px] text-white/75 mt-1">{timeAgo(activity.created_at)}</p>
+                    <p className="text-xs text-[var(--hv-text)] mt-1 leading-relaxed">{getActivityText()}</p>
+                    <p className="text-[11px] text-[var(--hv-mute)] mt-1">{timeAgo(activity.created_at)}</p>
                 </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 pl-2 border-t border-white/12">
+            <div className="flex items-center justify-between pt-3 pl-2 border-t border-[var(--hv-line)]">
                 <div className="flex items-center space-x-1.5">
                     <button
                         type="button"
@@ -265,7 +265,7 @@ export function InteractiveFeedItem({
                             'flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs transition-colors cursor-pointer border',
                             myReactions.fire
                                 ? 'bg-[#e3fbb0] text-[#1b1d19] border-[#e3fbb0]'
-                                : 'bg-white/10 border-white/16 text-white hover:bg-white/18'
+                                : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                         )}
                         aria-label="Streak reaction"
                     >
@@ -283,7 +283,7 @@ export function InteractiveFeedItem({
                             'flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs transition-colors cursor-pointer border',
                             myReactions.muscle
                                 ? 'bg-[#7ee8d0] border-[#7ee8d0] text-[#1d3a35]'
-                                : 'bg-white/10 border-white/16 text-white hover:bg-white/18'
+                                : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                         )}
                         aria-label="Strength reaction"
                     >
@@ -300,8 +300,8 @@ export function InteractiveFeedItem({
                         className={cn(
                             'flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs transition-colors cursor-pointer border',
                             myReactions.hundred
-                                ? 'bg-white border-white text-[#1b1d19]'
-                                : 'bg-white/10 border-white/16 text-white hover:bg-white/18'
+                                ? 'bg-[var(--hv-btn-bg)] border-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)]'
+                                : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                         )}
                         aria-label="100 percent reaction"
                     >
@@ -320,8 +320,8 @@ export function InteractiveFeedItem({
                     className={cn(
                         'flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs transition-colors cursor-pointer border',
                         showComments
-                            ? 'bg-white text-[#1b1d19] border-white'
-                            : 'bg-white/10 border-white/16 text-white/85 hover:text-white hover:bg-white/18'
+                            ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
+                            : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                     )}
                 >
                     <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -330,23 +330,23 @@ export function InteractiveFeedItem({
             </div>
 
             {showComments && (
-                <div className="mt-3 pl-2 border-t border-white/12 pt-3">
+                <div className="mt-3 pl-2 border-t border-[var(--hv-line)] pt-3">
                     <div className="space-y-2 mb-3 max-h-[160px] overflow-y-auto pr-1">
                         {comments.map((c) => (
                             <div
                                 key={c.id}
-                                className="bg-white/[0.06] border border-white/12 rounded-2xl p-2.5"
+                                className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl p-2.5"
                             >
-                                <span className="text-[11px] font-semibold text-[#7ee8d0] block">
+                                <span className="text-[11px] font-semibold text-[var(--hv-accent-ink)] block">
                                     {c.display_name || 'Account'}
                                 </span>
-                                <p className="text-xs text-white/88 mt-0.5 leading-relaxed">
+                                <p className="text-xs text-[var(--hv-text)] mt-0.5 leading-relaxed">
                                     {c.comment_text}
                                 </p>
                             </div>
                         ))}
                         {comments.length === 0 && (
-                            <p className="text-xs text-white/75 py-1">No comments yet.</p>
+                            <p className="text-xs text-[var(--hv-mute)] py-1">No comments yet.</p>
                         )}
                     </div>
 
@@ -362,7 +362,7 @@ export function InteractiveFeedItem({
                             type="button"
                             onClick={postComment}
                             disabled={!newComment.trim() || isSubmitting}
-                            className="bg-white hover:bg-[#e3fbb0] text-[#1b1d19] p-2 rounded-full disabled:opacity-50 cursor-pointer shrink-0"
+                            className="bg-[var(--hv-btn-bg)] hover:opacity-90 text-[var(--hv-btn-ink)] p-2 rounded-full disabled:opacity-50 cursor-pointer shrink-0"
                             aria-label="Send comment"
                         >
                             {isSubmitting ? (

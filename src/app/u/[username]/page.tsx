@@ -298,9 +298,9 @@ export default function PublicProfilePage() {
                         <div className="absolute inset-0 bg-gradient-to-t from-[#1b1d19]/60 via-transparent to-transparent pointer-events-none" />
                     </div>
 
-                    <div className="px-6 sm:px-8 py-5 bg-[#2c2f29]/90 border-t border-white/14 flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
+                    <div className="px-6 sm:px-8 py-5 bg-[var(--hv-card)] border-t border-[var(--hv-line)] flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
                         <div className="flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-6">
-                            <div className="relative -mt-12 w-22 h-22 rounded-full bg-[#2c2f29] flex items-center justify-center p-1.5 border border-[#7ee8d0]/40 shadow-xl shrink-0 z-20">
+                            <div className="relative -mt-12 w-22 h-22 rounded-full bg-[var(--hv-glass-strong)] flex items-center justify-center p-1.5 border border-[var(--hv-badge-border)] shadow-xl shrink-0 z-20">
                                 <div
                                     className="w-full h-full rounded-full flex items-center justify-center text-3xl font-bold text-[#1d3a35]"
                                     style={{ background: 'var(--hv-grad)' }}
@@ -311,45 +311,45 @@ export default function PublicProfilePage() {
 
                             <div className="text-center md:text-left space-y-1.5">
                                 <div className="flex flex-col md:flex-row items-center md:items-baseline gap-1.5 md:gap-3">
-                                    <h1 className="text-2xl font-bold text-white">
+                                    <h1 className="text-2xl font-bold text-[var(--hv-text)]">
                                         {identity.displayName}
                                     </h1>
                                     {safeUsername ? (
-                                        <span className="text-xs text-[#7ee8d0] font-semibold">
+                                        <span className="text-xs text-[var(--hv-accent-ink)] font-semibold">
                                             @{safeUsername}
                                         </span>
                                     ) : null}
                                 </div>
-                                <p className="text-xs text-white/82 max-w-md leading-relaxed">
+                                <p className="text-xs text-[var(--hv-mute)] max-w-md leading-relaxed">
                                     {identity.bio}
                                 </p>
                                 {identity.memberSince !== '—' ? (
-                                    <div className="inline-flex items-center gap-1.5 text-[11px] text-white/75 pt-0.5">
-                                        <Calendar className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                                    <div className="inline-flex items-center gap-1.5 text-[11px] text-[var(--hv-mute)] pt-0.5">
+                                        <Calendar className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                                         <span>Member since {identity.memberSince}</span>
                                     </div>
                                 ) : null}
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-4 bg-white/[0.075] border border-white/14 px-4 py-3 rounded-[22px] shrink-0">
+                        <div className="flex items-center gap-4 bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] px-4 py-3 rounded-[22px] shrink-0">
                             <div className="text-center px-2">
-                                <span className="text-[11px] text-white/80 block">Streak</span>
-                                <span className="text-lg font-bold text-[#e3fbb0] tabular-nums">
+                                <span className="text-[11px] text-[var(--hv-mute)] block">Streak</span>
+                                <span className="text-lg font-bold text-[var(--hv-accent-warm)] tabular-nums">
                                     {stats.computedStreak}d
                                 </span>
                             </div>
-                            <div className="w-px h-7 bg-white/16" aria-hidden="true" />
+                            <div className="w-px h-7 bg-[var(--hv-line)]" aria-hidden="true" />
                             <div className="text-center px-2">
-                                <span className="text-[11px] text-white/80 block">Level</span>
-                                <span className="text-lg font-bold text-[#7ee8d0] tabular-nums">
+                                <span className="text-[11px] text-[var(--hv-mute)] block">Level</span>
+                                <span className="text-lg font-bold text-[var(--hv-accent-ink)] tabular-nums">
                                     {stats.computedLevel}
                                 </span>
                             </div>
-                            <div className="w-px h-7 bg-white/16" aria-hidden="true" />
+                            <div className="w-px h-7 bg-[var(--hv-line)]" aria-hidden="true" />
                             <div className="text-center px-2">
-                                <span className="text-[11px] text-white/80 block">Doses</span>
-                                <span className="text-lg font-bold text-white tabular-nums">
+                                <span className="text-[11px] text-[var(--hv-mute)] block">Doses</span>
+                                <span className="text-lg font-bold text-[var(--hv-text)] tabular-nums">
                                     {stats.totalLogsTaken}
                                 </span>
                             </div>
@@ -373,7 +373,7 @@ export default function PublicProfilePage() {
                     subtitle="Earned consistency and tracking badges."
                     icon={<Trophy className="w-4 h-4" />}
                     action={
-                        <span className="hv-chip text-white/95 border border-white/14">
+                        <span className="hv-chip text-[var(--hv-text)] border border-[var(--hv-pill-border)]">
                             {badges.filter((b) => b.unlocked).length}/{badges.length} Unlocked
                         </span>
                     }
@@ -385,8 +385,8 @@ export default function PublicProfilePage() {
                                 className={cn(
                                     'p-4 rounded-[22px] border flex flex-col justify-between min-h-[115px]',
                                     badge.unlocked
-                                        ? 'bg-white/[0.11] border-[#7ee8d0]/35'
-                                        : 'bg-white/[0.04] border-white/12'
+                                        ? 'bg-[var(--hv-badge-bg)] border-[var(--hv-badge-border)]'
+                                        : 'bg-[var(--hv-card)] border-[var(--hv-line)]'
                                 )}
                             >
                                 <div className="space-y-1.5">
@@ -396,7 +396,7 @@ export default function PublicProfilePage() {
                                                 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full',
                                                 badge.unlocked
                                                     ? 'bg-[#e3fbb0] text-[#1d3a35]'
-                                                    : 'bg-white/10 text-white/80'
+                                                    : 'bg-[var(--hv-pill-bg)] text-[var(--hv-mute)]'
                                             )}
                                         >
                                             {badge.rarity}
@@ -404,13 +404,13 @@ export default function PublicProfilePage() {
                                         <Trophy
                                             className={cn(
                                                 'w-3.5 h-3.5',
-                                                badge.unlocked ? 'text-[#e3fbb0]' : 'text-white/50'
+                                                badge.unlocked ? 'text-[var(--hv-accent-warm)]' : 'text-[var(--hv-mute)] opacity-60'
                                             )}
                                             aria-hidden="true"
                                         />
                                     </div>
-                                    <p className="text-sm font-semibold text-white">{badge.name}</p>
-                                    <p className="text-xs text-white/80">{badge.description}</p>
+                                    <p className="text-sm font-semibold text-[var(--hv-text)]">{badge.name}</p>
+                                    <p className="text-xs text-[var(--hv-mute)]">{badge.description}</p>
                                 </div>
                             </div>
                         ))}

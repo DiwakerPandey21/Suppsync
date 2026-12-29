@@ -332,7 +332,7 @@ export default function WorkoutsPage() {
                         <div
                             role="group"
                             aria-label="Weight unit"
-                            className="inline-flex rounded-full border border-white/18 bg-white/[0.08] p-1"
+                            className="inline-flex rounded-full border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] p-1"
                         >
                             {(['kg', 'lb'] as const).map((u) => (
                                 <button
@@ -343,8 +343,8 @@ export default function WorkoutsPage() {
                                     className={cn(
                                         'px-3.5 py-1.5 rounded-full text-xs font-bold uppercase transition-colors cursor-pointer',
                                         unit === u
-                                            ? 'bg-white text-[#1b1d19]'
-                                            : 'text-white/80 hover:text-white'
+                                            ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)]'
+                                            : 'text-[var(--hv-mute)] hover:text-[var(--hv-text)]'
                                     )}
                                 >
                                     {u}
@@ -402,8 +402,8 @@ export default function WorkoutsPage() {
                                         className={cn(
                                             'px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer',
                                             selected
-                                                ? 'bg-white border-white text-[#1b1d19]'
-                                                : 'bg-white/[0.08] border-white/16 text-white hover:bg-white/16'
+                                                ? 'bg-[var(--hv-btn-bg)] border-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)]'
+                                                : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                                         )}
                                     >
                                         {preset.name}
@@ -429,10 +429,10 @@ export default function WorkoutsPage() {
                                     className={cn(
                                         'flex flex-col items-start justify-between gap-2 rounded-2xl border p-3 text-left transition-colors cursor-pointer min-w-0',
                                         slot.completed
-                                            ? 'bg-[#3cc4b4]/20 border-[#7ee8d0]/40 text-white'
+                                            ? 'bg-[var(--hv-badge-bg)] border-[var(--hv-badge-border)] text-[var(--hv-text)]'
                                             : slot.isToday || isSelected
-                                              ? 'bg-white border-white text-[#1b1d19]'
-                                              : 'bg-white/[0.06] border-white/14 text-white hover:bg-white/[0.12]'
+                                              ? 'bg-[var(--hv-btn-bg)] border-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)]'
+                                              : 'bg-[var(--hv-card)] border-[var(--hv-line)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                                     )}
                                 >
                                     <div className="flex w-full items-center justify-between gap-1">
@@ -440,8 +440,8 @@ export default function WorkoutsPage() {
                                             className={cn(
                                                 'text-[11px] font-semibold tabular-nums',
                                                 slot.isToday && !slot.completed
-                                                    ? 'text-[#1b1d19]/75'
-                                                    : 'text-white/75'
+                                                    ? 'opacity-80'
+                                                    : 'text-[var(--hv-mute)]'
                                             )}
                                         >
                                             {slot.weekdayLabel} {slot.dateLabel}
@@ -460,8 +460,8 @@ export default function WorkoutsPage() {
                                             className={cn(
                                                 'text-[11px] truncate',
                                                 slot.isToday && !slot.completed
-                                                    ? 'text-[#1b1d19]/75'
-                                                    : 'text-white/75'
+                                                    ? 'opacity-80'
+                                                    : 'text-[var(--hv-mute)]'
                                             )}
                                         >
                                             {slot.day?.focus || 'Recovery'}
@@ -501,7 +501,7 @@ export default function WorkoutsPage() {
                                                     'px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer',
                                                     active
                                                         ? 'bg-[#8ef0d6] border-[#8ef0d6] text-[#1d3a35]'
-                                                        : 'bg-white/[0.08] border-white/16 text-white hover:bg-white/16'
+                                                        : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                                                 )}
                                             >
                                                 {day.name}
@@ -513,7 +513,7 @@ export default function WorkoutsPage() {
                                 {/* Date & Duration */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div className="space-y-1">
-                                        <label htmlFor="split-date" className="text-xs font-semibold text-white">
+                                        <label htmlFor="split-date" className="text-xs font-semibold text-[var(--hv-text)]">
                                             Session Date
                                         </label>
                                         <Input
@@ -526,7 +526,7 @@ export default function WorkoutsPage() {
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <label htmlFor="split-duration" className="text-xs font-semibold text-white">
+                                        <label htmlFor="split-duration" className="text-xs font-semibold text-[var(--hv-text)]">
                                             Duration (minutes)
                                         </label>
                                         <Input
@@ -544,11 +544,11 @@ export default function WorkoutsPage() {
 
                                 {/* Exercise Cards */}
                                 {exercises.length === 0 ? (
-                                    <div className="rounded-2xl border border-dashed border-white/24 bg-white/[0.04] p-5 text-center space-y-1">
-                                        <p className="text-sm font-semibold text-white">
+                                    <div className="rounded-2xl border border-dashed border-[var(--hv-border-strong)] bg-[var(--hv-card)] p-5 text-center space-y-1">
+                                        <p className="text-sm font-semibold text-[var(--hv-text)]">
                                             Active Rest &amp; Recovery Day
                                         </p>
-                                        <p className="text-xs text-white/75">
+                                        <p className="text-xs text-[var(--hv-mute)]">
                                             Log this as a recovery session, or add accessory/mobility movements below.
                                         </p>
                                     </div>
@@ -560,8 +560,8 @@ export default function WorkoutsPage() {
                                                 className={cn(
                                                     'rounded-2xl border p-3.5 transition-colors space-y-3',
                                                     ex.completed
-                                                        ? 'bg-[#3cc4b4]/14 border-[#7ee8d0]/35'
-                                                        : 'bg-white/[0.05] border-white/14'
+                                                        ? 'bg-[var(--hv-badge-bg)] border-[var(--hv-badge-border)]'
+                                                        : 'bg-[var(--hv-card)] border-[var(--hv-line)]'
                                                 )}
                                             >
                                                 <div className="flex items-start justify-between gap-2">
@@ -575,16 +575,16 @@ export default function WorkoutsPage() {
                                                                 'inline-flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors',
                                                                 ex.completed
                                                                     ? 'bg-[#3cc4b4] border-[#7ee8d0] text-[#1d3a35]'
-                                                                    : 'bg-white/10 border-white/30 text-transparent'
+                                                                    : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-transparent'
                                                             )}
                                                         >
                                                             <Check className="size-3.5" aria-hidden="true" />
                                                         </span>
                                                         <div className="min-w-0">
-                                                            <p className="text-sm font-semibold text-white truncate">
+                                                            <p className="text-sm font-semibold text-[var(--hv-text)] truncate">
                                                                 {ex.name}
                                                             </p>
-                                                            <p className="text-[11px] font-medium text-white/75">
+                                                            <p className="text-[11px] font-medium text-[var(--hv-mute)]">
                                                                 {ex.muscleGroup || 'Compound'}
                                                             </p>
                                                         </div>
@@ -593,7 +593,7 @@ export default function WorkoutsPage() {
                                                         type="button"
                                                         aria-label={`Remove ${ex.name}`}
                                                         onClick={() => removeExercise(idx)}
-                                                        className="p-1.5 rounded-lg text-white/70 hover:text-[#ffd0ca] hover:bg-[#e56b5e]/20 cursor-pointer"
+                                                        className="p-1.5 rounded-lg text-[var(--hv-mute)] hover:text-[var(--hv-destructive-text)] hover:bg-[var(--hv-destructive-bg)] cursor-pointer"
                                                     >
                                                         <Trash2 className="size-4" aria-hidden="true" />
                                                     </button>
@@ -601,8 +601,8 @@ export default function WorkoutsPage() {
 
                                                 <div className="grid grid-cols-3 gap-2">
                                                     {/* Sets */}
-                                                    <div className="rounded-xl bg-white/[0.06] border border-white/12 p-2 flex flex-col gap-1">
-                                                        <span className="text-[10px] font-semibold text-white/75">
+                                                    <div className="rounded-xl bg-[var(--hv-card)] border border-[var(--hv-line)] p-2 flex flex-col gap-1">
+                                                        <span className="text-[10px] font-semibold text-[var(--hv-mute)]">
                                                             Sets
                                                         </span>
                                                         <div className="flex items-center justify-between gap-1">
@@ -610,18 +610,18 @@ export default function WorkoutsPage() {
                                                                 type="button"
                                                                 aria-label={`Decrease sets for ${ex.name}`}
                                                                 onClick={() => updateExercise(idx, { sets: Math.max(1, ex.sets - 1) })}
-                                                                className="size-6 rounded-full bg-white/12 text-white hover:bg-white/20 inline-flex items-center justify-center cursor-pointer"
+                                                                className="size-6 rounded-full bg-[var(--hv-pill-bg)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)] inline-flex items-center justify-center cursor-pointer"
                                                             >
                                                                 <Minus className="size-3" />
                                                             </button>
-                                                            <span className="text-sm font-bold tabular-nums text-white">
+                                                            <span className="text-sm font-bold tabular-nums text-[var(--hv-text)]">
                                                                 {ex.sets}
                                                             </span>
                                                             <button
                                                                 type="button"
                                                                 aria-label={`Increase sets for ${ex.name}`}
                                                                 onClick={() => updateExercise(idx, { sets: Math.min(20, ex.sets + 1) })}
-                                                                className="size-6 rounded-full bg-white/12 text-white hover:bg-white/20 inline-flex items-center justify-center cursor-pointer"
+                                                                className="size-6 rounded-full bg-[var(--hv-pill-bg)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)] inline-flex items-center justify-center cursor-pointer"
                                                             >
                                                                 <Plus className="size-3" />
                                                             </button>
@@ -629,8 +629,8 @@ export default function WorkoutsPage() {
                                                     </div>
 
                                                     {/* Reps */}
-                                                    <div className="rounded-xl bg-white/[0.06] border border-white/12 p-2 flex flex-col gap-1">
-                                                        <span className="text-[10px] font-semibold text-white/75">
+                                                    <div className="rounded-xl bg-[var(--hv-card)] border border-[var(--hv-line)] p-2 flex flex-col gap-1">
+                                                        <span className="text-[10px] font-semibold text-[var(--hv-mute)]">
                                                             Reps
                                                         </span>
                                                         <div className="flex items-center justify-between gap-1">
@@ -638,18 +638,18 @@ export default function WorkoutsPage() {
                                                                 type="button"
                                                                 aria-label={`Decrease reps for ${ex.name}`}
                                                                 onClick={() => updateExercise(idx, { reps: Math.max(1, ex.reps - 1) })}
-                                                                className="size-6 rounded-full bg-white/12 text-white hover:bg-white/20 inline-flex items-center justify-center cursor-pointer"
+                                                                className="size-6 rounded-full bg-[var(--hv-pill-bg)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)] inline-flex items-center justify-center cursor-pointer"
                                                             >
                                                                 <Minus className="size-3" />
                                                             </button>
-                                                            <span className="text-sm font-bold tabular-nums text-white">
+                                                            <span className="text-sm font-bold tabular-nums text-[var(--hv-text)]">
                                                                 {ex.reps}
                                                             </span>
                                                             <button
                                                                 type="button"
                                                                 aria-label={`Increase reps for ${ex.name}`}
                                                                 onClick={() => updateExercise(idx, { reps: Math.min(100, ex.reps + 1) })}
-                                                                className="size-6 rounded-full bg-white/12 text-white hover:bg-white/20 inline-flex items-center justify-center cursor-pointer"
+                                                                className="size-6 rounded-full bg-[var(--hv-pill-bg)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)] inline-flex items-center justify-center cursor-pointer"
                                                             >
                                                                 <Plus className="size-3" />
                                                             </button>
@@ -657,10 +657,10 @@ export default function WorkoutsPage() {
                                                     </div>
 
                                                     {/* Weight */}
-                                                    <div className="rounded-xl bg-white/[0.06] border border-white/12 p-2 flex flex-col gap-1">
+                                                    <div className="rounded-xl bg-[var(--hv-card)] border border-[var(--hv-line)] p-2 flex flex-col gap-1">
                                                         <label
                                                             htmlFor={`weight-${idx}`}
-                                                            className="text-[10px] font-semibold text-white/75"
+                                                            className="text-[10px] font-semibold text-[var(--hv-mute)]"
                                                         >
                                                             Weight ({unit})
                                                         </label>
@@ -675,7 +675,7 @@ export default function WorkoutsPage() {
                                                                     weight: Math.max(0, parseFloat(e.target.value) || 0),
                                                                 })
                                                             }
-                                                            className="w-full rounded-lg border border-white/24 bg-white/10 px-2 py-0.5 text-sm font-bold text-white tabular-nums focus:outline-none focus:border-[#e3fbb0]"
+                                                            className="w-full rounded-lg border border-[var(--hv-input-border)] bg-[var(--hv-input-bg)] px-2 py-0.5 text-sm font-bold text-[var(--hv-text)] tabular-nums focus:outline-none focus:border-[var(--hv-ring)]"
                                                         />
                                                     </div>
                                                 </div>
@@ -719,7 +719,7 @@ export default function WorkoutsPage() {
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label htmlFor="split-memo" className="text-xs font-semibold text-white">
+                                    <label htmlFor="split-memo" className="text-xs font-semibold text-[var(--hv-text)]">
                                         Session Notes (optional)
                                     </label>
                                     <Input
@@ -737,8 +737,8 @@ export default function WorkoutsPage() {
                                         className={cn(
                                             'rounded-2xl border px-4 py-3 text-xs font-semibold',
                                             saveNotice.tone === 'ok'
-                                                ? 'bg-[#3cc4b4]/16 border-[#7ee8d0]/35 text-[#e3fbb0]'
-                                                : 'bg-[#e56b5e]/16 border-[#ffd0ca]/35 text-[#ffd0ca]'
+                                                ? 'bg-[var(--hv-badge-bg)] border-[var(--hv-badge-border)] text-[var(--hv-accent-ink)]'
+                                                : 'bg-[var(--hv-destructive-bg)] border-[var(--hv-destructive-border)] text-[var(--hv-destructive-text)]'
                                         )}
                                     >
                                         {saveNotice.text}
@@ -797,7 +797,7 @@ export default function WorkoutsPage() {
                                         return (
                                             <div
                                                 key={session.record.id}
-                                                className="rounded-2xl border border-white/14 bg-white/[0.06] overflow-hidden"
+                                                className="rounded-2xl border border-[var(--hv-line)] bg-[var(--hv-card)] overflow-hidden"
                                             >
                                                 <div className="p-3.5 flex items-center justify-between gap-2">
                                                     <button
@@ -808,7 +808,7 @@ export default function WorkoutsPage() {
                                                         className="flex-1 min-w-0 text-left cursor-pointer"
                                                     >
                                                         <div className="flex flex-wrap items-center gap-2">
-                                                            <p className="text-sm font-semibold text-white truncate">
+                                                            <p className="text-sm font-semibold text-[var(--hv-text)] truncate">
                                                                 {session.record.name || session.record.type}
                                                             </p>
                                                             {session.totalVolume > 0 && (
@@ -817,7 +817,7 @@ export default function WorkoutsPage() {
                                                                 </span>
                                                             )}
                                                         </div>
-                                                        <p className="text-[11px] text-white/75 mt-0.5 tabular-nums">
+                                                        <p className="text-[11px] text-[var(--hv-mute)] mt-0.5 tabular-nums">
                                                             {session.record.workout_date}
                                                             {session.record.duration_min ? ` · ${session.record.duration_min} min` : ''}
                                                             {session.totalSets > 0 ? ` · ${session.totalSets} sets` : ''}
@@ -830,7 +830,7 @@ export default function WorkoutsPage() {
                                                             onClick={() =>
                                                                 setExpandedSessionId(expanded ? null : session.record.id)
                                                             }
-                                                            className="p-1.5 rounded-lg text-white/75 hover:bg-white/14 cursor-pointer"
+                                                            className="p-1.5 rounded-lg text-[var(--hv-mute)] hover:text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)] cursor-pointer"
                                                         >
                                                             {expanded ? (
                                                                 <ChevronUp className="size-4" />
@@ -842,7 +842,7 @@ export default function WorkoutsPage() {
                                                             type="button"
                                                             aria-label="Delete workout session"
                                                             onClick={() => void handleDeleteSession(session.record.id)}
-                                                            className="p-1.5 rounded-lg text-white/75 hover:text-[#ffd0ca] hover:bg-[#e56b5e]/20 cursor-pointer"
+                                                            className="p-1.5 rounded-lg text-[var(--hv-mute)] hover:text-[var(--hv-destructive-text)] hover:bg-[var(--hv-destructive-bg)] cursor-pointer"
                                                         >
                                                             <Trash2 className="size-3.5" />
                                                         </button>
@@ -850,30 +850,30 @@ export default function WorkoutsPage() {
                                                 </div>
 
                                                 {expanded && (
-                                                    <div className="border-t border-white/12 bg-white/[0.04] px-3.5 py-3 space-y-2 text-xs">
+                                                    <div className="border-t border-[var(--hv-line)] bg-[var(--hv-card)] px-3.5 py-3 space-y-2 text-xs">
                                                         {session.splitPayload && session.splitPayload.exercises.length > 0 ? (
                                                             <ul className="space-y-1.5">
                                                                 {session.splitPayload.exercises.map((ex, idx) => (
                                                                     <li
                                                                         key={idx}
-                                                                        className="flex items-center justify-between gap-2 text-white"
+                                                                        className="flex items-center justify-between gap-2 text-[var(--hv-text)]"
                                                                     >
-                                                                        <span className={cn('truncate', !ex.completed && 'line-through text-white/60')}>
+                                                                        <span className={cn('truncate', !ex.completed && 'line-through text-[var(--hv-mute)]')}>
                                                                             {ex.name}
                                                                         </span>
-                                                                        <span className="shrink-0 font-semibold tabular-nums text-[#7ee8d0]">
+                                                                        <span className="shrink-0 font-semibold tabular-nums text-[var(--hv-accent-ink)]">
                                                                             {ex.sets} × {ex.reps} @ {ex.weight} {ex.unit}
                                                                         </span>
                                                                     </li>
                                                                 ))}
                                                             </ul>
                                                         ) : session.record.notes ? (
-                                                            <p className="text-white/80">{session.record.notes}</p>
+                                                            <p className="text-[var(--hv-mute)]">{session.record.notes}</p>
                                                         ) : (
-                                                            <p className="text-white/75">No detailed exercises recorded.</p>
+                                                            <p className="text-[var(--hv-mute)]">No detailed exercises recorded.</p>
                                                         )}
                                                         {session.splitPayload?.memo && (
-                                                            <p className="text-white/80 border-l-2 border-[#7ee8d0] pl-2">
+                                                            <p className="text-[var(--hv-mute)] border-l-2 border-[var(--hv-accent-ink)] pl-2">
                                                                 {session.splitPayload.memo}
                                                             </p>
                                                         )}

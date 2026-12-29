@@ -97,7 +97,7 @@ function FormLabel({
     <Label
       data-slot="form-label"
       data-error={!!error}
-      className={cn("data-[error=true]:text-[#ffd0ca]", className)}
+      className={cn("data-[error=true]:text-[var(--hv-destructive-text)]", className)}
       htmlFor={formItemId}
       {...props}
     />
@@ -129,7 +129,7 @@ function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="form-description"
       id={formDescriptionId}
-      className={cn("text-sm text-white/80", className)}
+      className={cn("text-sm text-[var(--hv-mute)]", className)}
       {...props}
     />
   )
@@ -147,7 +147,7 @@ function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="form-message"
       id={formMessageId}
-      className={cn("text-sm text-[#ffd0ca]", className)}
+      className={cn("text-sm text-[var(--hv-destructive-text)]", className)}
       {...props}
     >
       {body}

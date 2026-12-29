@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Brain, Loader2, Send, Sparkles, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { buildStackCoachPayload } from '@/lib/gemini'
 import type { ScoreRow, Supplement } from '@/lib/library-helpers'
 
 interface StackCoachDrawerProps {
@@ -16,6 +17,7 @@ interface StackCoachDrawerProps {
 interface ChatMessage {
     sender: 'user' | 'ai'
     text: string
+    isError?: boolean
 }
 
 const SUGGESTED_PROMPTS = [
@@ -71,24 +73,17 @@ export function StackCoachDrawer({
         if (!text || isThinking) return
 
         const userMsg: ChatMessage = { sender: 'user', text }
+        const snapshotMessages = chatMessages
         setChatMessages((prev) => [...prev, userMsg])
         if (!presetText) setChatInput('')
         setIsThinking(true)
 
-        const prevMessages = chatMessages
-            .filter((_, idx) => idx !== 0)
-            .map((m) => ({
-                role: m.sender === 'user' ? 'user' : 'assistant',
-                content: m.text,
-            }))
-
-        const payload = {
-            messages: [...prevMessages, { role: 'user', content: text }],
-            context: {
-                supplements: supplements.map((s) => ({ name: s.name })),
-                recentScores: recentScores.slice(0, 1),
-            },
-        }
+        const payload = buildStackCoachPayload({
+            chatMessages: snapshotMessages,
+            userText: text,
+            supplements,
+            recentScores,
+        })
 
         try {
             const res = await fetch('/api/chat', {
@@ -114,12 +109,39 @@ export function StackCoachDrawer({
                         return newMsgs
                     })
                 }
+                const tail = decoder.decode()
+                if (tail) {
+                    responseText += tail
+                    setChatMessages((prev) => {
+                        const newMsgs = [...prev]
+                        newMsgs[newMsgs.length - 1] = { sender: 'ai', text: responseText }
+                        return newMsgs
+                    })
+                }
+
+                if (!responseText.trim()) {
+                    setChatMessages((prev) => {
+                        const newMsgs = [...prev]
+                        newMsgs[newMsgs.length - 1] = {
+                            sender: 'ai',
+                            text: 'Stack Coach returned an empty response. Please try again.',
+                            isError: true,
+                        }
+                        return newMsgs
+                    })
+                }
             } else {
+                const errData = await res.json().catch(() => null)
+                const errorMessage =
+                    typeof errData?.error === 'string' && errData.error.trim()
+                        ? errData.error
+                        : `Unable to reach Stack Coach (HTTP ${res.status}).`
                 setChatMessages((prev) => [
                     ...prev,
                     {
                         sender: 'ai',
-                        text: 'Unable to generate a response right now. Please try again.',
+                        text: errorMessage,
+                        isError: true,
                     },
                 ])
             }
@@ -127,7 +149,11 @@ export function StackCoachDrawer({
             console.error('Error talking to chat API:', err)
             setChatMessages((prev) => [
                 ...prev,
-                { sender: 'ai', text: 'Network connection issue. Please try again.' },
+                {
+                    sender: 'ai',
+                    text: 'Network connection issue. Please try again.',
+                    isError: true,
+                },
             ])
         } finally {
             setIsThinking(false)
@@ -147,19 +173,19 @@ export function StackCoachDrawer({
                 role="dialog"
                 aria-modal="true"
                 aria-label="Stack Coach"
-                className="hv-glass hv-strong w-full max-w-md h-full border-l border-white/22 shadow-2xl flex flex-col text-white"
+                className="hv-glass hv-strong w-full max-w-md h-full border-l border-[var(--hv-line)] shadow-2xl flex flex-col text-[var(--hv-text)]"
             >
                 {/* Drawer Header */}
-                <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/14 bg-white/[0.04] shrink-0">
+                <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--hv-line)] bg-[var(--hv-card)] shrink-0">
                     <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 text-[#7ee8d0]">
+                        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] text-[var(--hv-accent-ink)]">
                             <Brain className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                            <h2 className="text-sm font-semibold text-white leading-tight">
+                            <h2 className="text-sm font-semibold text-[var(--hv-text)] leading-tight">
                                 Stack Coach
                             </h2>
-                            <p className="text-[11px] text-white/80 truncate">
+                            <p className="text-[11px] text-[var(--hv-mute)] truncate">
                                 Context: {supplements.length} supplement{supplements.length === 1 ? '' : 's'}
                             </p>
                         </div>
@@ -168,7 +194,7 @@ export function StackCoachDrawer({
                         type="button"
                         onClick={onClose}
                         aria-label="Close Stack Coach"
-                        className="p-2 rounded-full text-white/80 hover:text-white hover:bg-white/14 transition-colors cursor-pointer"
+                        className="p-2 rounded-full text-[var(--hv-mute)] hover:text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)] transition-colors cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -182,33 +208,43 @@ export function StackCoachDrawer({
                             className={cn(
                                 'p-3.5 rounded-2xl max-w-[88%] leading-relaxed',
                                 msg.sender === 'user'
-                                    ? 'bg-white text-[#1b1d19] ml-auto font-medium'
-                                    : 'bg-white/[0.08] border border-white/14 text-white mr-auto'
+                                    ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] ml-auto font-medium'
+                                    : msg.isError
+                                    ? 'bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 text-[var(--destructive-text)] mr-auto'
+                                    : 'bg-[var(--hv-card)] border border-[var(--hv-line)] text-[var(--hv-text)] mr-auto'
                             )}
                         >
                             <p
                                 className={cn(
                                     'font-semibold text-[11px] mb-1 flex items-center gap-1',
-                                    msg.sender === 'user' ? 'text-[#1b1d19]/70' : 'text-[#7ee8d0]'
+                                    msg.sender === 'user'
+                                        ? 'text-[var(--hv-btn-ink)] opacity-75'
+                                        : msg.isError
+                                        ? 'text-[var(--destructive-text)]'
+                                        : 'text-[var(--hv-accent-ink)]'
                                 )}
                             >
-                                {msg.sender === 'ai' && <Sparkles className="w-3 h-3 text-[#e3fbb0]" />}
+                                {msg.sender === 'ai' && (
+                                    <Sparkles className="w-3 h-3 text-[var(--hv-accent-warm)]" />
+                                )}
                                 <span>{msg.sender === 'user' ? 'You' : 'Coach'}</span>
                             </p>
                             <p className="whitespace-pre-wrap">{msg.text}</p>
                         </div>
                     ))}
                     {isThinking && (
-                        <div className="bg-white/[0.08] border border-white/14 p-3 rounded-2xl mr-auto max-w-[140px] flex items-center space-x-2">
-                            <Loader2 className="w-3.5 h-3.5 text-[#7ee8d0] animate-spin" />
-                            <span className="text-[11px] font-medium text-white/80">Thinking...</span>
+                        <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] p-3 rounded-2xl mr-auto max-w-[140px] flex items-center space-x-2">
+                            <Loader2 className="w-3.5 h-3.5 text-[var(--hv-accent-ink)] animate-spin" />
+                            <span className="text-[11px] font-medium text-[var(--hv-mute)]">
+                                Thinking...
+                            </span>
                         </div>
                     )}
                     <div ref={messagesEndRef} />
                 </div>
 
                 {/* Suggested Prompts & Input */}
-                <div className="p-4 border-t border-white/14 bg-white/[0.04] space-y-3 shrink-0">
+                <div className="p-4 border-t border-[var(--hv-line)] bg-[var(--hv-card)] space-y-3 shrink-0">
                     <div className="flex flex-wrap gap-1.5">
                         {SUGGESTED_PROMPTS.map((prompt) => (
                             <button
@@ -216,7 +252,7 @@ export function StackCoachDrawer({
                                 type="button"
                                 onClick={() => handleSendChatMessage(prompt)}
                                 disabled={isThinking}
-                                className="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-white/10 border border-white/18 text-white hover:bg-white/18 transition-colors cursor-pointer disabled:opacity-50"
+                                className="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:border-[var(--hv-accent-ink)] transition-colors cursor-pointer disabled:opacity-50"
                             >
                                 {prompt}
                             </button>
@@ -237,23 +273,26 @@ export function StackCoachDrawer({
                                     void handleSendChatMessage()
                                 }
                             }}
-                            className="flex-1 min-w-0 bg-white/10 border border-white/24 rounded-full px-4 py-2.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                            className="flex-1 min-w-0 bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] rounded-full px-4 py-2.5 text-xs text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] focus:outline-none focus:border-[var(--hv-accent-ink)]"
                         />
                         <button
                             type="button"
                             onClick={() => void handleSendChatMessage()}
                             disabled={isThinking || !chatInput.trim()}
                             aria-label="Send message"
-                            className="bg-white hover:bg-[#e3fbb0] disabled:opacity-50 text-[#1b1d19] px-4 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+                            className="bg-[var(--hv-btn-bg)] hover:opacity-90 disabled:opacity-50 text-[var(--hv-btn-ink)] px-4 rounded-full text-xs font-semibold transition-opacity cursor-pointer shrink-0 inline-flex items-center gap-1.5"
                         >
                             <Send className="w-3.5 h-3.5" />
                             <span>Send</span>
                         </button>
                     </div>
 
-                    <p className="text-[11px] text-white/75 text-center">
+                    <p className="text-[11px] text-[var(--hv-mute)] text-center">
                         Tracking help only, not medical advice.{' '}
-                        <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                        <Link
+                            href="/disclaimer"
+                            className="text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]"
+                        >
                             Health disclaimer
                         </Link>
                     </p>

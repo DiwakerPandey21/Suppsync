@@ -1,12 +1,11 @@
 'use client';
 
-import {
-  ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { ReactNode, useState } from 'react';
+import { Heart, Moon, Sun, Sunrise, Sunset } from 'lucide-react';
+import { THEME_TAB_ITEMS, type ThemeMode } from '@/lib/theme';
+import { PillTabs, type Item } from './haven-controls';
 import type { HavenToastState, ToastUndoAction } from './haven-shell-context';
+import { useTheme } from './theme-context';
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -17,9 +16,37 @@ export type HavenShellToastProp =
   | null
   | undefined;
 
-/** Background, mouse tilt, and layout. Tilt is off on touch, small screens, and reduced motion. */
+const THEME_ICONS: Record<ThemeMode, ReactNode> = {
+  All: <Heart className="w-4 h-4" aria-hidden="true" />,
+  Morning: <Sun className="w-4 h-4" aria-hidden="true" />,
+  Afternoon: <Sunrise className="w-4 h-4" aria-hidden="true" />,
+  Evening: <Sunset className="w-4 h-4" aria-hidden="true" />,
+  Night: <Moon className="w-4 h-4" aria-hidden="true" />,
+};
+
+const GLOBAL_THEME_ITEMS: Item[] = THEME_TAB_ITEMS.map((item) => ({
+  id: item.id,
+  label: item.label,
+  icon: THEME_ICONS[item.id],
+}));
+
+function GlobalThemeTabs({ compact = false }: { compact?: boolean }) {
+  const { mode, setMode } = useTheme();
+  return (
+    <PillTabs
+      label="Theme time of day"
+      items={GLOBAL_THEME_ITEMS}
+      value={mode}
+      onChange={(id) => setMode(id as ThemeMode)}
+      className={compact ? 'hv-tabs-compact' : undefined}
+    />
+  );
+}
+
+/** Background wash, global time-of-day theme switcher, and Haven glass shell layout. */
 export function HavenShell({
   tabs,
+  includesThemeTabs = false,
   rail,
   children,
   toast,
@@ -27,16 +54,18 @@ export function HavenShell({
   className,
 }: {
   tabs?: ReactNode;
+  includesThemeTabs?: boolean;
   rail?: ReactNode;
   children: ReactNode;
   toast?: HavenShellToastProp;
   onDismissToast?: () => void;
   className?: string;
 }) {
-  const depth = useRef<HTMLDivElement>(null);
   const [prevToast, setPrevToast] = useState<HavenShellToastProp>(toast);
   const [retainedMessage, setRetainedMessage] = useState('');
-  const [retainedUndo, setRetainedUndo] = useState<ToastUndoAction | undefined>(undefined);
+  const [retainedUndo, setRetainedUndo] = useState<ToastUndoAction | undefined>(
+    undefined
+  );
 
   if (toast !== prevToast) {
     setPrevToast(toast);
@@ -55,56 +84,6 @@ export function HavenShell({
     typeof toast === 'string' ? toast.trim() : toast?.message?.trim()
   );
 
-  useEffect(() => {
-    const allowed = window.matchMedia(
-      '(min-width: 901px) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
-    );
-    let mx = 0,
-      my = 0,
-      sx = 0,
-      sy = 0,
-      raf = 0;
-
-    const tick = () => {
-      sx += (mx - sx) * 0.05;
-      sy += (my - sy) * 0.05;
-      if (depth.current) {
-        depth.current.style.transform = `rotateY(${sx * 4}deg) rotateX(${-sy * 3}deg) translate3d(${sx * -14}px, ${sy * -10}px, 0)`;
-      }
-      raf =
-        Math.abs(mx - sx) + Math.abs(my - sy) > 0.001
-          ? requestAnimationFrame(tick)
-          : 0;
-    };
-
-    const move = (e: PointerEvent) => {
-      mx = e.clientX / window.innerWidth - 0.5;
-      my = e.clientY / window.innerHeight - 0.5;
-      if (!raf) raf = requestAnimationFrame(tick);
-    };
-
-    const stop = () => {
-      window.removeEventListener('pointermove', move);
-      cancelAnimationFrame(raf);
-      raf = 0;
-      depth.current?.style.removeProperty('transform');
-    };
-
-    const apply = () => {
-      stop();
-      if (allowed.matches) {
-        window.addEventListener('pointermove', move);
-      }
-    };
-
-    apply();
-    allowed.addEventListener('change', apply);
-    return () => {
-      stop();
-      allowed.removeEventListener('change', apply);
-    };
-  }, []);
-
   const handleUndo = async () => {
     if (!retainedUndo) return;
     const action = retainedUndo;
@@ -112,19 +91,44 @@ export function HavenShell({
     await action.onUndo();
   };
 
+  const renderedHeaderTabs = includesThemeTabs
+    ? tabs ?? null
+    : tabs ? (
+        <div className="flex flex-col items-center gap-2.5 max-w-full">
+          <GlobalThemeTabs compact />
+          {tabs}
+        </div>
+      ) : (
+        <GlobalThemeTabs />
+      );
+
   return (
     <div className={cx('hv-app', className)}>
       <div aria-hidden="true" className="suppsync-bg-layer">
         <picture>
-          <source media="(min-aspect-ratio: 3/2)" srcSet="/assets/suppsync-bg-desktop.png" />
-          <source media="(min-width: 640px) and (orientation: landscape)" srcSet="/assets/suppsync-bg-tablet-landscape.png" />
-          <source media="(min-width: 640px) and (orientation: portrait)" srcSet="/assets/suppsync-bg-tablet-portrait.png" />
-          <img src="/assets/suppsync-bg-mobile.png" alt="" decoding="async" className="suppsync-bg-img" />
+          <source
+            media="(min-aspect-ratio: 3/2)"
+            srcSet="/assets/suppsync-bg-desktop.png"
+          />
+          <source
+            media="(min-width: 640px) and (orientation: landscape)"
+            srcSet="/assets/suppsync-bg-tablet-landscape.png"
+          />
+          <source
+            media="(min-width: 640px) and (orientation: portrait)"
+            srcSet="/assets/suppsync-bg-tablet-portrait.png"
+          />
+          <img
+            src="/assets/suppsync-bg-mobile.png"
+            alt=""
+            decoding="async"
+            className="suppsync-bg-img"
+          />
         </picture>
       </div>
       <div className="hv-stage">
-        <div ref={depth} className="hv-shell">
-          {tabs}
+        <div className="hv-shell">
+          {renderedHeaderTabs}
           {rail}
           {children}
         </div>

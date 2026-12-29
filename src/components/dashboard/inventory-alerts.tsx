@@ -32,14 +32,14 @@ export function InventoryAlerts({ alerts }: InventoryAlertsProps) {
 
     return (
         <div className="w-full space-y-3">
-            <h2 className="text-[12.5px] font-semibold text-white/75 pl-1">Restock Alerts</h2>
+            <h2 className="text-[12.5px] font-semibold text-[var(--hv-mute)] pl-1">Restock Alerts</h2>
             {alerts.map(alert => {
                 const safeReorderUrl = isSafeHttpUrl(alert.reorderUrl)
                 return (
-                    <Alert key={alert.id} className="bg-[#e3fbb0]/10 border-[#e3fbb0]/30 text-white">
-                        <AlertTriangle className="w-5 h-5 text-[#e3fbb0]" />
-                        <AlertTitle className="text-white font-semibold">Running Low on {alert.name || 'Supplement'}</AlertTitle>
-                        <AlertDescription className="text-white/80 mt-1 flex justify-between items-center gap-2 w-full">
+                    <Alert key={alert.id} className="bg-[var(--hv-warm-bg)] border-[var(--hv-warm-border)] text-[var(--hv-text)]">
+                        <AlertTriangle className="w-5 h-5 text-[var(--hv-accent-warm)]" />
+                        <AlertTitle className="text-[var(--hv-text)] font-semibold">Running Low on {alert.name || 'Supplement'}</AlertTitle>
+                        <AlertDescription className="text-[var(--hv-mute)] mt-1 flex justify-between items-center gap-2 w-full">
                             <span>Only {alert.amount} {alert.unit} remaining</span>
 
                             {safeReorderUrl && (

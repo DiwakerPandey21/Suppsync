@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/utils/supabase/client'
-import { Clock, Loader2 } from 'lucide-react'
+import { Clock, Loader2, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 type TimingSuggestion = {
@@ -25,12 +25,17 @@ export function SmartTimingOptimizer() {
     const [suggestions, setSuggestions] = useState<TimingSuggestion[]>([])
     const [isLoading, setIsLoading] = useState(false)
     const [hasOptimized, setHasOptimized] = useState(false)
+    const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
     const optimizeTiming = async () => {
         setIsLoading(true)
+        setErrorMsg(null)
         try {
             const { data: { user } } = await supabase.auth.getUser()
-            if (!user) return
+            if (!user) {
+                setErrorMsg('Please sign in to review schedule timing.')
+                return
+            }
 
             const { data: schedules } = await supabase
                 .from('schedules')
@@ -76,11 +81,25 @@ Include ALL supplements. No markdown, no backticks, just the JSON array.`
                 }
                 if (Array.isArray(parsed)) {
                     setSuggestions(parsed)
+                } else {
+                    setErrorMsg('Received an unexpected format while analyzing timing.')
                 }
+                setHasOptimized(true)
+            } else {
+                const errData = await res.json().catch(() => null)
+                setErrorMsg(
+                    typeof errData?.error === 'string' && errData.error.trim()
+                        ? errData.error
+                        : `Unable to review timing right now (HTTP ${res.status}).`
+                )
             }
-            setHasOptimized(true)
         } catch (err) {
             console.error('Timing optimizer error:', err)
+            setErrorMsg(
+                err instanceof Error && err.message
+                    ? err.message
+                    : 'Unable to review timing right now. Please try again.'
+            )
         } finally {
             setIsLoading(false)
         }
@@ -88,11 +107,11 @@ Include ALL supplements. No markdown, no backticks, just the JSON array.`
 
     return (
         <div className="w-full">
-            <div className="bg-white/[0.075] border border-white/14 rounded-[28px] p-5 text-white">
+            <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-[28px] p-5 text-[var(--hv-text)]">
                 <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center space-x-2">
-                        <Clock className="w-4 h-4 text-[#7ee8d0]" />
-                        <h3 className="font-semibold text-white text-sm">Timing Review</h3>
+                        <Clock className="w-4 h-4 text-[var(--hv-accent-ink)]" />
+                        <h3 className="font-semibold text-[var(--hv-text)] text-sm">Timing Review</h3>
                     </div>
                     <Button
                         size="sm"
@@ -105,12 +124,26 @@ Include ALL supplements. No markdown, no backticks, just the JSON array.`
                     </Button>
                 </div>
 
-                {!hasOptimized && !isLoading && (
-                    <p className="text-xs text-white/75">Review optimal absorption timing for your active schedule.</p>
+                {errorMsg && (
+                    <div
+                        role="alert"
+                        className="mt-2 mb-2 p-3 rounded-2xl bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 text-xs font-medium text-[var(--destructive-text)] flex items-start gap-2"
+                    >
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>{errorMsg}</span>
+                    </div>
                 )}
 
-                {hasOptimized && suggestions.length === 0 && (
-                    <p className="text-xs text-white/75">No schedules found. Add supplements and schedules first.</p>
+                {!hasOptimized && !isLoading && !errorMsg && (
+                    <p className="text-xs text-[var(--hv-mute)]">
+                        Review optimal absorption timing for your active schedule.
+                    </p>
+                )}
+
+                {hasOptimized && suggestions.length === 0 && !errorMsg && (
+                    <p className="text-xs text-[var(--hv-mute)]">
+                        No schedules found. Add supplements and schedules first.
+                    </p>
                 )}
 
                 {suggestions.length > 0 && (
@@ -118,24 +151,33 @@ Include ALL supplements. No markdown, no backticks, just the JSON array.`
                         {suggestions.map((s, i) => (
                             <div
                                 key={i}
-                                className="flex items-start space-x-3 p-3 rounded-2xl bg-white/[0.06] border border-white/12"
+                                className="flex items-start space-x-3 p-3 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)]"
                             >
-                                <div className="flex-shrink-0 w-7 h-7 rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 flex items-center justify-center mt-0.5">
-                                    <Clock className="w-3.5 h-3.5 text-[#7ee8d0]" />
+                                <div className="flex-shrink-0 w-7 h-7 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] flex items-center justify-center mt-0.5">
+                                    <Clock className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-semibold text-white">{s.supplement}</p>
-                                    <p className="text-[11px] text-[#e3fbb0] font-semibold mt-0.5">{s.suggested_time}</p>
-                                    <p className="text-[11px] text-white/75 mt-0.5 leading-relaxed">{s.reason}</p>
+                                    <p className="text-xs font-semibold text-[var(--hv-text)]">
+                                        {s.supplement}
+                                    </p>
+                                    <p className="text-[11px] text-[var(--hv-accent-warm)] font-semibold mt-0.5">
+                                        {s.suggested_time}
+                                    </p>
+                                    <p className="text-[11px] text-[var(--hv-mute)] mt-0.5 leading-relaxed">
+                                        {s.reason}
+                                    </p>
                                 </div>
                             </div>
                         ))}
                     </div>
                 )}
 
-                <p className="text-[11px] text-white/70 mt-3">
+                <p className="text-[11px] text-[var(--hv-mute)] mt-3">
                     Tracking guidance only.{' '}
-                    <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                    <Link
+                        href="/disclaimer"
+                        className="text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]"
+                    >
                         Health disclaimer
                     </Link>
                 </p>

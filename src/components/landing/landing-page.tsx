@@ -31,6 +31,8 @@ import {
 } from '@/components/haven/haven-controls'
 import { HavenShell } from '@/components/haven/haven-shell'
 import { useHavenShell } from '@/components/haven/haven-shell-context'
+import { useTheme } from '@/components/haven/theme-context'
+import type { ThemeMode } from '@/lib/theme'
 import { Footer } from '@/components/layout/footer'
 import { PublicHeader } from '@/components/layout/public-header'
 import { Button } from '@/components/ui/button'
@@ -61,10 +63,18 @@ const SLOT_TABS: Item[] = [
 
 export function LandingPage() {
   const { toast, showToast, dismissToast } = useHavenShell()
+  const { mode, setMode } = useTheme()
   const [takenMap, setTakenMap] = React.useState<Record<string, boolean>>(() =>
     createInitialDemoTakenMap()
   )
-  const [activeSlot, setActiveSlot] = React.useState<DayDialSlot | 'All'>('All')
+  const activeSlot = mode as DayDialSlot | 'All'
+  const setActiveSlot = React.useCallback(
+    (next: DayDialSlot | 'All' | ((prev: DayDialSlot | 'All') => DayDialSlot | 'All')) => {
+      const resolved = typeof next === 'function' ? next(mode as DayDialSlot | 'All') : next
+      setMode(resolved as ThemeMode)
+    },
+    [mode, setMode]
+  )
   const [energy, setEnergy] = React.useState(7)
   const [timeRanges, setTimeRanges] = React.useState<
     Record<string, 'W' | 'M' | 'Q' | 'Y' | 'ALL'>
@@ -186,16 +196,16 @@ export function LandingPage() {
             <div className="hv-col">
               <Card index={0} className="flex flex-col justify-between gap-5">
                 <div className="space-y-3">
-                  <span className="hv-chip text-[#8ef0d6]">
+                  <span className="hv-chip text-[var(--hv-accent-ink)]">
                     <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Supplement &amp; biomarker tracker</span>
                   </span>
 
-                  <h1 className="text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight text-white leading-[1.15]">
+                  <h1 className="font-display text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight text-[var(--hv-text)] leading-[1.15]">
                     Track daily supplements, dosing schedules, and lab markers in one place.
                   </h1>
 
-                  <p className="text-sm text-white/82 leading-relaxed max-w-xl">
+                  <p className="text-sm text-[var(--hv-mute)] leading-relaxed max-w-xl">
                     Organize morning, afternoon, evening, and night doses, follow 28-day consistency, record bloodwork reference ranges, and export your history anytime.
                   </p>
                 </div>
@@ -204,7 +214,7 @@ export function LandingPage() {
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                     <Link
                       href="/demo"
-                      className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-white hover:bg-[#e3fbb0] text-[#1b1d19] text-sm font-semibold transition-colors shadow-xs"
+                      className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-[var(--hv-btn-bg)] hover:opacity-90 text-[var(--hv-btn-ink)] text-sm font-semibold transition-opacity shadow-xs"
                     >
                       <span>Try the demo</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -215,7 +225,7 @@ export function LandingPage() {
                         type="submit"
                         variant="outline"
                         size="lg"
-                        className="w-full sm:w-auto h-11 px-5 rounded-full bg-white/16 hover:bg-white/24 border border-white/30 text-white cursor-pointer"
+                        className="w-full sm:w-auto h-11 px-5 rounded-full cursor-pointer"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -245,10 +255,10 @@ export function LandingPage() {
                     </form>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-white/80">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--hv-mute)]">
                     <Link
                       href="/login"
-                      className="font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-4 transition-colors"
+                      className="font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-4 transition-colors"
                     >
                       Sign in with email code
                     </Link>
@@ -273,7 +283,7 @@ export function LandingPage() {
                       <div className="hv-label">300 mg · 7:30 PM with dinner</div>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-white/82">
+                      <span className="text-xs font-medium text-[var(--hv-mute)]">
                         {magnesiumTaken ? 'Taken today' : 'Due this evening'}
                       </span>
                       <Toggle
@@ -314,13 +324,13 @@ export function LandingPage() {
             {/* Right column: Day Dial + Stack Coach preview */}
             <div className="hv-col">
               <div className="flex items-center justify-between gap-2 px-1">
-                <span className="text-xs font-medium text-white/85 tabular-nums">
+                <span className="text-xs font-medium text-[var(--hv-text)] tabular-nums">
                   Interactive sample stack ({takenCount}/{DEMO_DOSES.length} · {adherencePct}%)
                 </span>
                 <button
                   type="button"
                   onClick={handleResetSample}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/22 bg-white/10 hover:bg-white/18 px-3 py-1 text-xs font-semibold text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-card-hover)] px-3 py-1 text-xs font-semibold text-[var(--hv-text)] transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>Reset</span>
@@ -336,10 +346,10 @@ export function LandingPage() {
 
               <Card index={5} className="flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="hv-chip text-[#8ef0d6]">Stack coach</span>
+                  <span className="hv-chip text-[var(--hv-accent-ink)]">Stack coach</span>
                   <Link
                     href="/disclaimer"
-                    className="text-xs font-medium text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2"
+                    className="text-xs font-medium text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-2"
                   >
                     Medical disclaimer
                   </Link>
@@ -361,23 +371,23 @@ export function LandingPage() {
           <section aria-labelledby="landing-schedule-heading" className="space-y-5">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7ee8d0]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--hv-accent-ink)]">
                   <CalendarClock className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Daily schedule &amp; time slots</span>
                 </span>
                 <h2
                   id="landing-schedule-heading"
-                  className="text-2xl sm:text-[26px] font-bold tracking-tight text-white"
+                  className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--hv-text)]"
                 >
                   Structure every dose around real timing windows
                 </h2>
-                <p className="text-sm text-white/82 max-w-2xl">
+                <p className="text-sm text-[var(--hv-mute)] max-w-2xl">
                   Group supplements into four daily windows so fat-soluble vitamins, training compounds, and evening minerals stay separated cleanly.
                 </p>
               </div>
               <Link
                 href="/demo"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] transition-colors shrink-0"
               >
                 <span>Open full interactive demo</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -406,8 +416,8 @@ export function LandingPage() {
                     className={cn(
                       'rounded-[24px] border p-4 text-left transition-colors cursor-pointer',
                       isActive
-                        ? 'bg-white text-[#1b1d19] border-white'
-                        : 'bg-white/[0.075] border-white/14 text-white hover:bg-white/12'
+                        ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
+                        : 'bg-[var(--hv-card)] border-[var(--hv-line)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -422,7 +432,7 @@ export function LandingPage() {
                       <span
                         className={cn(
                           'text-xs font-bold tabular-nums',
-                          isActive ? 'text-[#1d3a35]' : 'text-[#7ee8d0]'
+                          isActive ? 'text-[var(--hv-btn-ink)]' : 'text-[var(--hv-accent-ink)]'
                         )}
                       >
                         {slotSummary.taken}/{slotSummary.total}
@@ -431,7 +441,7 @@ export function LandingPage() {
                     <p
                       className={cn(
                         'text-xs mt-1.5 leading-relaxed',
-                        isActive ? 'text-[#1b1d19]/80' : 'text-white/80'
+                        isActive ? 'opacity-85' : 'text-[var(--hv-mute)]'
                       )}
                     >
                       {meta.windowLabel} · {meta.summary}
@@ -447,7 +457,7 @@ export function LandingPage() {
                 return (
                   <div
                     key={dose.id}
-                    className="flex items-center justify-between gap-3 rounded-[24px] border border-white/14 bg-white/[0.075] px-4 py-3.5"
+                    className="flex items-center justify-between gap-3 rounded-[24px] border border-[var(--hv-line)] bg-[var(--hv-card)] px-4 py-3.5"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
@@ -459,16 +469,16 @@ export function LandingPage() {
                         <span
                           className={cn(
                             'text-sm font-semibold',
-                            isTaken ? 'line-through text-white/65' : 'text-white'
+                            isTaken ? 'line-through text-[var(--hv-mute)]' : 'text-[var(--hv-text)]'
                           )}
                         >
                           {dose.name}
                         </span>
-                        <span className="rounded-full bg-white/10 border border-white/16 px-2.5 py-0.5 text-[11px] font-medium text-white/90">
+                        <span className="rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--hv-text)]">
                           {dose.dosage}
                         </span>
                       </div>
-                      <p className="text-xs text-white/80 pl-4">
+                      <p className="text-xs text-[var(--hv-mute)] pl-4">
                         {dose.timingLabel} · {dose.note}
                       </p>
                     </div>
@@ -486,32 +496,32 @@ export function LandingPage() {
           {/* Section 2: Lab Markers & Reference Ranges */}
           <section
             aria-labelledby="landing-labs-heading"
-            className="space-y-5 pt-8 border-t border-white/14"
+            className="space-y-5 pt-8 border-t border-[var(--hv-line)]"
           >
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7ee8d0]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--hv-accent-ink)]">
                 <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Lab markers &amp; reference ranges</span>
               </span>
               <h2
                 id="landing-labs-heading"
-                className="text-2xl sm:text-[26px] font-bold tracking-tight text-white"
+                className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--hv-text)]"
               >
                 Visualize bloodwork trends alongside reference bounds
               </h2>
-              <p className="text-sm text-white/82 max-w-2xl">
+              <p className="text-sm text-[var(--hv-mute)] max-w-2xl">
                 Compare follow-up draws against baseline labs, keep your printed lab report bounds editable, and spot out-of-range markers clearly.
               </p>
             </div>
 
             <div
               role="note"
-              className="p-4 rounded-[24px] bg-white/[0.075] border border-white/16 flex items-start gap-3 text-xs text-white/85"
+              className="p-4 rounded-[24px] bg-[var(--hv-card)] border border-[var(--hv-line)] flex items-start gap-3 text-xs text-[var(--hv-mute)]"
             >
-              <ShieldAlert className="w-4 h-4 text-[#e3fbb0] shrink-0 mt-0.5" aria-hidden="true" />
+              <ShieldAlert className="w-4 h-4 text-[var(--hv-accent-warm)] shrink-0 mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed">
-                <strong className="font-semibold text-white">Informational tracking only:</strong> Sample reference ranges shown below are for personal recordkeeping demonstration and are not medical advice or diagnosis.{' '}
-                <Link href="/disclaimer" className="font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2">
+                <strong className="font-semibold text-[var(--hv-text)]">Informational tracking only:</strong> Sample reference ranges shown below are for personal recordkeeping demonstration and are not medical advice or diagnosis.{' '}
+                <Link href="/disclaimer" className="font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-2">
                   Read medical disclaimer
                 </Link>
               </p>
@@ -538,51 +548,51 @@ export function LandingPage() {
           {/* Section 3: Stack Coach & Interaction Checks */}
           <section
             aria-labelledby="landing-coach-heading"
-            className="space-y-5 pt-8 border-t border-white/14"
+            className="space-y-5 pt-8 border-t border-[var(--hv-line)]"
           >
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div className="space-y-1.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7ee8d0]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--hv-accent-ink)]">
                   <Brain className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Stack coach &amp; interaction checks</span>
                 </span>
                 <h2
                   id="landing-coach-heading"
-                  className="text-2xl sm:text-[26px] font-bold tracking-tight text-white"
+                  className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--hv-text)]"
                 >
                   Review timing, spacing, and ingredient overlap
                 </h2>
-                <p className="text-sm text-white/82 max-w-2xl">
+                <p className="text-sm text-[var(--hv-mute)] max-w-2xl">
                   Click a sample question below to inspect instant fixture guidance — zero network or AI calls are sent from this page.
                 </p>
               </div>
               <Link
                 href="/disclaimer"
-                className="text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2 shrink-0"
+                className="text-xs font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-2 shrink-0"
               >
                 Medical disclaimer
               </Link>
             </div>
 
             <Card className="p-0 overflow-hidden">
-              <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/14 bg-white/[0.04]">
+              <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--hv-line)] bg-[var(--hv-pill-bg)]">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 border border-white/16 text-[#7ee8d0]">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] text-[var(--hv-accent-ink)]">
                     <Brain className="w-4 h-4" aria-hidden="true" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-white">Stack Coach Preview</h3>
-                    <p className="text-xs text-white/80">
+                    <h3 className="font-display text-sm font-semibold text-[var(--hv-text)]">Stack Coach Preview</h3>
+                    <p className="text-xs text-[var(--hv-mute)]">
                       Sample context: {DEMO_DOSES.length} scheduled supplements · local fixture responses
                     </p>
                   </div>
                 </div>
-                <span className="hv-chip text-[#8ef0d6] shrink-0">Offline demo</span>
+                <span className="hv-chip text-[var(--hv-accent-ink)] shrink-0">Offline demo</span>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12">
-                <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-white/14 p-5 space-y-2.5">
-                  <p className="text-xs font-semibold text-white/80">Sample questions</p>
+                <div className="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-[var(--hv-line)] p-5 space-y-2.5">
+                  <p className="text-xs font-semibold text-[var(--hv-mute)]">Sample questions</p>
                   <div className="space-y-2">
                     {DEMO_COACH_QA.map((item) => {
                       const isSelected = selectedPromptId === item.id
@@ -595,16 +605,16 @@ export function LandingPage() {
                           className={cn(
                             'w-full rounded-2xl border p-3 text-left transition-colors cursor-pointer space-y-1',
                             isSelected
-                              ? 'bg-white text-[#1b1d19] border-white'
-                              : 'bg-white/[0.06] border-white/14 text-white hover:bg-white/12'
+                              ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
+                              : 'bg-[var(--hv-card)] border-[var(--hv-line)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                           )}
                         >
                           <span
                             className={cn(
                               'inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                               isSelected
-                                ? 'bg-[#1d3a35]/12 text-[#1d3a35]'
-                                : 'bg-white/10 text-[#7ee8d0]'
+                                ? 'bg-[#3cc4b4]/22 text-[var(--hv-btn-ink)]'
+                                : 'bg-[var(--hv-badge-bg)] text-[var(--hv-accent-ink)]'
                             )}
                           >
                             {item.badge}
@@ -623,14 +633,14 @@ export function LandingPage() {
                       className={cn(
                         'p-3.5 rounded-2xl max-w-[92%] text-xs leading-relaxed',
                         msg.sender === 'user'
-                          ? 'bg-white text-[#1b1d19] ml-auto font-medium'
-                          : 'bg-white/[0.08] border border-white/14 text-white mr-auto'
+                          ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] ml-auto font-medium'
+                          : 'bg-[var(--hv-card)] border border-[var(--hv-line)] text-[var(--hv-text)] mr-auto'
                       )}
                     >
                       <p
                         className={cn(
                           'font-semibold text-[11px] mb-1 flex items-center gap-1.5',
-                          msg.sender === 'user' ? 'text-[#1d3a35]' : 'text-[#7ee8d0]'
+                          msg.sender === 'user' ? 'opacity-85' : 'text-[var(--hv-accent-ink)]'
                         )}
                       >
                         {msg.sender === 'coach' && (

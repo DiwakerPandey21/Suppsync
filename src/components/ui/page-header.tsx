@@ -29,12 +29,12 @@ export function PageHeader({
     >
       <div className="min-w-0 space-y-1.5">
         {eyebrow ? (
-          <div className="text-[12.5px] font-medium text-white/80">
+          <div className="text-[12.5px] font-medium text-[var(--hv-mute)]">
             {eyebrow}
           </div>
         ) : null}
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-[26px] font-semibold tracking-tight text-white leading-tight">
+          <h1 className="font-display text-[26px] font-semibold tracking-tight text-[var(--hv-text)] leading-tight">
             {title}
           </h1>
           {badges ? (
@@ -42,7 +42,7 @@ export function PageHeader({
           ) : null}
         </div>
         {subtitle ? (
-          <p className="text-sm text-white/82 leading-relaxed max-w-2xl">
+          <p className="text-sm text-[var(--hv-mute)] leading-relaxed max-w-2xl">
             {subtitle}
           </p>
         ) : null}

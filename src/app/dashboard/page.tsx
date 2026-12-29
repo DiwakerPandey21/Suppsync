@@ -41,6 +41,8 @@ import {
     type Item as TabItem,
 } from '@/components/haven/haven-controls'
 import { useHavenShell } from '@/components/haven/haven-shell-context'
+import { useTheme } from '@/components/haven/theme-context'
+import type { ThemeMode } from '@/lib/theme'
 import { SectionCard } from '@/components/ui/section-card'
 import { StatTile } from '@/components/ui/stat-tile'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -238,9 +240,17 @@ const mapScheduleToLog = (
 export default function DashboardPage() {
     const supabase = createClient()
     const { setTabs, showToast } = useHavenShell()
+    const { mode, setMode } = useTheme()
 
     const [todayLogs, setTodayLogs] = useState<Log[]>([])
-    const [selectedSlot, setSelectedSlot] = useState<DayDialSlot | 'All'>('All')
+    const selectedSlot = mode as DayDialSlot | 'All'
+    const setSelectedSlot = useCallback(
+        (next: DayDialSlot | 'All' | ((prev: DayDialSlot | 'All') => DayDialSlot | 'All')) => {
+            const resolved = typeof next === 'function' ? next(mode as DayDialSlot | 'All') : next
+            setMode(resolved as ThemeMode)
+        },
+        [mode, setMode]
+    )
     const [lowStockAlerts, setLowStockAlerts] = useState<InventoryAlertItem[]>([])
     const [heatmapData, setHeatmapData] = useState<AdherenceData[]>([])
     const [correlationData, setCorrelationData] = useState<CorrelationData[]>([])
@@ -257,7 +267,7 @@ export default function DashboardPage() {
     const date = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })
     const todayStr = getLocalDateString()
 
-    // Register Haven PillTabs in shell header
+    // Register Haven PillTabs synced with global ThemeProvider + dose-slot filter
     useEffect(() => {
         setTabs(
             <PillTabs
@@ -265,9 +275,10 @@ export default function DashboardPage() {
                 items={DASHBOARD_TAB_ITEMS}
                 value={selectedSlot}
                 onChange={(id) => setSelectedSlot(id as DayDialSlot | 'All')}
-            />
+            />,
+            { includesThemeSwitcher: true }
         )
-    }, [selectedSlot, setTabs])
+    }, [selectedSlot, setSelectedSlot, setTabs])
 
     useEffect(() => {
         return () => setTabs(null)
@@ -529,7 +540,7 @@ export default function DashboardPage() {
 
     const handleSelectSlot = useCallback((slot: DayDialSlot) => {
         setSelectedSlot(prev => (prev === slot ? 'All' : slot))
-    }, [])
+    }, [setSelectedSlot])
 
     const toggleDoseWithUndo = useCallback(async (
         doseId: string,
@@ -741,8 +752,8 @@ export default function DashboardPage() {
                 {/* Top Header Bar */}
                 <header className="flex flex-wrap items-center justify-between gap-3 px-1">
                     <div>
-                        <p className="text-[12.5px] font-medium text-white/70">{date}</p>
-                        <h1 className="text-[26px] font-semibold tracking-tight text-white leading-tight">
+                        <p className="text-[12.5px] font-medium text-[var(--hv-mute)]">{date}</p>
+                        <h1 className="font-display text-[26px] font-semibold tracking-tight text-[var(--hv-text)] leading-tight">
                             Daily Overview
                         </h1>
                     </div>
@@ -751,31 +762,31 @@ export default function DashboardPage() {
                             className="hv-chip tabular-nums"
                             title="Current Streak"
                         >
-                            <Flame className="w-3.5 h-3.5 text-[#e3fbb0]" />
+                            <Flame className="w-3.5 h-3.5 text-[var(--hv-accent-warm)]" />
                             <span>{streak}d streak</span>
                         </span>
                         <Link
                             href="/analytics"
                             aria-label="Analytics"
-                            className="hv-chip hover:bg-white/18 transition-colors"
+                            className="hv-chip hover:bg-[var(--hv-card-hover)] transition-colors"
                         >
-                            <BarChart3 className="w-3.5 h-3.5 text-[#7ee8d0]" />
+                            <BarChart3 className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" />
                             <span className="hidden sm:inline">Analytics</span>
                         </Link>
                         <Link
                             href="/chat"
                             aria-label="Coach Chat"
-                            className="hv-chip hover:bg-white/18 transition-colors"
+                            className="hv-chip hover:bg-[var(--hv-card-hover)] transition-colors"
                         >
-                            <MessageCircle className="w-3.5 h-3.5 text-[#7ee8d0]" />
+                            <MessageCircle className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" />
                             <span className="hidden sm:inline">Coach</span>
                         </Link>
                         <Link
                             href="/goals"
                             aria-label="Goals"
-                            className="hv-chip hover:bg-white/18 transition-colors"
+                            className="hv-chip hover:bg-[var(--hv-card-hover)] transition-colors"
                         >
-                            <Target className="w-3.5 h-3.5 text-[#e3fbb0]" />
+                            <Target className="w-3.5 h-3.5 text-[var(--hv-accent-warm)]" />
                             <span className="hidden sm:inline">Goals</span>
                         </Link>
                     </div>
@@ -789,14 +800,14 @@ export default function DashboardPage() {
                             <div className="min-h-[212px] flex flex-col justify-between items-start gap-4">
                                 <div className="w-full flex items-center justify-between gap-2">
                                     <span className="hv-chip">
-                                        <span className="inline-block w-2 h-2 rounded-full bg-[#7ee8d0]" aria-hidden="true" />
+                                        <span className="inline-block w-2 h-2 rounded-full bg-[var(--hv-accent-ink)]" aria-hidden="true" />
                                         <span>Next dose</span>
                                     </span>
                                     {selectedSlot !== 'All' && (
                                         <button
                                             type="button"
                                             onClick={() => setSelectedSlot('All')}
-                                            className="hv-chip hover:bg-white/18 transition-colors"
+                                            className="hv-chip hover:bg-[var(--hv-card-hover)] transition-colors"
                                         >
                                             <span>{selectedSlot}</span>
                                             <X className="w-3 h-3" aria-hidden="true" />
@@ -847,7 +858,7 @@ export default function DashboardPage() {
                                         </div>
                                         <Link
                                             href="/library"
-                                            className="hv-chip hover:bg-white/18 transition-colors shrink-0"
+                                            className="hv-chip hover:bg-[var(--hv-card-hover)] transition-colors shrink-0"
                                         >
                                             <span>Manage stack</span>
                                             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -876,7 +887,7 @@ export default function DashboardPage() {
                                                     <span className="hv-chip">
                                                         {getLogTimeSlot(secondaryDose)}
                                                     </span>
-                                                    <span className="text-xs font-semibold text-white/75 tabular-nums">
+                                                    <span className="text-xs font-semibold text-[var(--hv-mute)] tabular-nums">
                                                         {secondaryDose.taken ? 'Taken' : 'Due'}
                                                     </span>
                                                 </div>
@@ -979,7 +990,7 @@ export default function DashboardPage() {
                                     <span className="hv-chip">Stack coach</span>
                                     <Link
                                         href="/disclaimer"
-                                        className="text-[11px] font-medium text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]"
+                                        className="text-[11px] font-medium text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]"
                                     >
                                         Health disclaimer
                                     </Link>
@@ -1003,7 +1014,7 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Below the fold: Summary Strip + Full Checklist + Timeline + Heatmap + AI + Secondary Tools */}
-                <div className="border-t border-white/14 pt-6 space-y-6">
+                <div className="border-t border-[var(--hv-line)] pt-6 space-y-6">
                     <section aria-label="Today's summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                         <StatTile
                             label="Today's Progress"
@@ -1052,7 +1063,7 @@ export default function DashboardPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => setSelectedSlot('All')}
-                                                className="inline-flex items-center gap-1 rounded-full bg-white text-[#1b1d19] px-2.5 py-1 text-[11px] font-semibold hover:bg-[#e3fbb0] transition-colors cursor-pointer"
+                                                className="inline-flex items-center gap-1 rounded-full bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] px-2.5 py-1 text-[11px] font-semibold hover:opacity-90 transition-opacity cursor-pointer"
                                             >
                                                 <span>{selectedSlot}</span>
                                                 <X className="size-3" aria-hidden="true" />
@@ -1085,7 +1096,7 @@ export default function DashboardPage() {
                                         />
                                     )}
 
-                                    <div className="pt-3 border-t border-white/12 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                                    <div className="pt-3 border-t border-[var(--hv-line)] flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                                         <div className="flex-1 min-w-0">
                                             <HandfulScanner onLogsCompleted={refreshLogs} />
                                         </div>
@@ -1097,9 +1108,9 @@ export default function DashboardPage() {
                                             <Link href="/library">Manage Stack</Link>
                                         </Button>
                                     </div>
-                                    <p className="text-[11px] text-white/70">
+                                    <p className="text-[11px] text-[var(--hv-mute)]">
                                         AI pill scanning helps match your stack.{' '}
-                                        <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                        <Link href="/disclaimer" className="text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]">
                                             Health disclaimer
                                         </Link>
                                     </p>
@@ -1131,7 +1142,7 @@ export default function DashboardPage() {
                                         </span>
                                     }
                                 >
-                                    <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
+                                    <p className="text-xs sm:text-sm text-[var(--hv-mute)] leading-relaxed">
                                         Your daily wellness check-in is complete. Scores feed directly into your Adherence vs. Wellness correlation chart.
                                     </p>
                                 </SectionCard>
@@ -1142,8 +1153,8 @@ export default function DashboardPage() {
                     {/* Alerts, Heatmap, Budget & AI Guidance */}
                     <section aria-label="Trends and alerts" className="space-y-6">
                         <div>
-                            <h2 className="text-[17.5px] font-semibold tracking-tight text-white">Trends, Alerts &amp; Budget</h2>
-                            <p className="text-xs text-white/75">28-day consistency, wellness correlations, stock alerts, and monthly stack spend.</p>
+                            <h2 className="font-display text-[17.5px] font-semibold tracking-tight text-[var(--hv-text)]">Trends, Alerts &amp; Budget</h2>
+                            <p className="text-xs text-[var(--hv-mute)]">28-day consistency, wellness correlations, stock alerts, and monthly stack spend.</p>
                         </div>
 
                         {lowStockAlerts.length > 0 && (
@@ -1192,7 +1203,7 @@ export default function DashboardPage() {
                                     action={
                                         <Link
                                             href="/disclaimer"
-                                            className="text-[11px] font-medium text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]"
+                                            className="text-[11px] font-medium text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]"
                                         >
                                             Disclaimer
                                         </Link>
@@ -1210,11 +1221,11 @@ export default function DashboardPage() {
                     {/* Secondary Tools & XP */}
                     <section
                         aria-label="Secondary tools and progress"
-                        className="rounded-[28px] border border-white/14 bg-white/[0.04] p-5 sm:p-6 space-y-5"
+                        className="rounded-[28px] border border-[var(--hv-line)] bg-[var(--hv-card)] p-5 sm:p-6 space-y-5"
                     >
                         <div>
-                            <h2 className="text-base font-semibold tracking-tight text-white">Tools, Progress &amp; Quick Logs</h2>
-                            <p className="text-xs text-white/75">Timing reviews, workout &amp; mood check-ins, XP progress, and streak protection.</p>
+                            <h2 className="font-display text-base font-semibold tracking-tight text-[var(--hv-text)]">Tools, Progress &amp; Quick Logs</h2>
+                            <p className="text-xs text-[var(--hv-mute)]">Timing reviews, workout &amp; mood check-ins, XP progress, and streak protection.</p>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">

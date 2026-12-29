@@ -72,22 +72,22 @@ export function ExpiryAlerts() {
                     key={alert.id}
                     className={`flex items-center justify-between p-3.5 rounded-2xl border ${
                         alert.days_left <= 0
-                            ? 'bg-[#e56b5e]/16 border-[#ffd0ca]/35'
+                            ? 'bg-[var(--hv-destructive-bg)] border-[var(--hv-destructive-border)]'
                             : alert.days_left <= 7
-                                ? 'bg-[#e3fbb0]/12 border-[#e3fbb0]/30'
-                                : 'bg-white/[0.075] border-white/14'
+                                ? 'bg-[var(--hv-warm-bg)] border-[var(--hv-warm-border)]'
+                                : 'bg-[var(--hv-card)] border-[var(--hv-line)]'
                     }`}
                 >
                     <div className="flex items-center space-x-2 min-w-0">
                         <AlertTriangle className={`w-4 h-4 shrink-0 ${
-                            alert.days_left <= 0 ? 'text-[#ffd0ca]' : alert.days_left <= 7 ? 'text-[#e3fbb0]' : 'text-white/80'
+                            alert.days_left <= 0 ? 'text-[var(--hv-destructive-text)]' : alert.days_left <= 7 ? 'text-[var(--hv-accent-warm)]' : 'text-[var(--hv-mute)]'
                         }`} />
-                        <span className="text-xs font-semibold text-white truncate">{alert.name}</span>
+                        <span className="text-xs font-semibold text-[var(--hv-text)] truncate">{alert.name}</span>
                     </div>
                     <div className="flex items-center space-x-1.5 shrink-0 ml-2">
-                        <Calendar className="w-3 h-3 text-white/70" />
+                        <Calendar className="w-3 h-3 text-[var(--hv-mute)]" />
                         <span className={`text-[11px] font-bold tabular-nums ${
-                            alert.days_left <= 0 ? 'text-[#ffd0ca]' : alert.days_left <= 7 ? 'text-[#e3fbb0]' : 'text-white/80'
+                            alert.days_left <= 0 ? 'text-[var(--hv-destructive-text)]' : alert.days_left <= 7 ? 'text-[var(--hv-accent-warm)]' : 'text-[var(--hv-mute)]'
                         }`}>
                             {alert.days_left <= 0 ? 'Expired' : `${alert.days_left}d left`}
                         </span>

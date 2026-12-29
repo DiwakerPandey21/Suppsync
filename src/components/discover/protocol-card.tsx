@@ -59,31 +59,31 @@ export function ProtocolCard({ protocol }: { protocol: Protocol }) {
         <Card className="p-6 space-y-4">
             <div className="flex justify-between items-start gap-3">
                 <div className="space-y-1 min-w-0">
-                    <h3 className="font-semibold text-xl text-white leading-tight">
+                    <h3 className="font-semibold text-xl text-[var(--hv-text)] leading-tight">
                         {protocol.title || 'Untitled Protocol'}
                     </h3>
-                    <p className="text-[#7ee8d0] text-xs font-semibold">
+                    <p className="text-[var(--hv-accent-ink)] text-xs font-semibold">
                         {protocol.author || 'Community'}
                     </p>
                 </div>
-                <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center border border-white/16 shrink-0">
-                    <User2 className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
+                <div className="w-9 h-9 rounded-full bg-[var(--hv-pill-bg)] flex items-center justify-center border border-[var(--hv-pill-border)] shrink-0">
+                    <User2 className="w-4 h-4 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                 </div>
             </div>
 
             {protocol.description && (
-                <p className="text-white/82 text-sm leading-relaxed">{protocol.description}</p>
+                <p className="text-[var(--hv-mute)] text-sm leading-relaxed">{protocol.description}</p>
             )}
 
             <div className="space-y-2">
-                <p className="text-xs font-semibold text-white/80">
+                <p className="text-xs font-semibold text-[var(--hv-mute)]">
                     Includes {supplements.length} {supplements.length === 1 ? 'supplement' : 'supplements'}
                 </p>
                 <div className="flex flex-wrap gap-2">
                     {supplements.map((s, idx) => (
                         <span
                             key={idx}
-                            className="bg-white/10 border border-white/16 text-white text-xs px-3 py-1 rounded-full font-medium flex items-center"
+                            className="bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] text-[var(--hv-text)] text-xs px-3 py-1 rounded-full font-medium flex items-center"
                         >
                             <span
                                 className="w-2 h-2 rounded-full mr-2 shrink-0"
@@ -95,10 +95,10 @@ export function ProtocolCard({ protocol }: { protocol: Protocol }) {
                             />
                             <span>{s?.name || 'Supplement'}</span>
                             {s?.brand && s.brand.trim() && s.brand.trim().toLowerCase() !== 'generic' ? (
-                                <span className="text-white/75 ml-1">({s.brand.trim()})</span>
+                                <span className="text-[var(--hv-mute)] ml-1">({s.brand.trim()})</span>
                             ) : null}
                             {s?.dosage_amount !== undefined && s?.dosage_amount !== null && (
-                                <span className="text-white/80 ml-1.5 tabular-nums">
+                                <span className="text-[var(--hv-mute)] ml-1.5 tabular-nums">
                                     {s.dosage_amount}
                                     {s.dosage_unit || ''}
                                 </span>
@@ -111,7 +111,7 @@ export function ProtocolCard({ protocol }: { protocol: Protocol }) {
             {errorMsg && (
                 <div
                     role="alert"
-                    className="p-3 rounded-2xl bg-[#e56b5e]/20 border border-[#ffd0ca]/35 text-[#ffd0ca] text-xs font-medium flex items-center gap-2"
+                    className="p-3 rounded-2xl bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] text-[var(--hv-destructive-text)] text-xs font-medium flex items-center gap-2"
                 >
                     <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{errorMsg}</span>

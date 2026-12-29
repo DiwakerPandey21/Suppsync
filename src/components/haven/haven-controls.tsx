@@ -224,10 +224,7 @@ export function PillSlider({
         style={{ width: `${Math.max(34, pct)}%` }}
       />
       <span className="hv-slider-name">{name}</span>
-      <span
-        className="hv-slider-value"
-        style={{ color: pct > 82 ? 'var(--hv-ink-grad)' : '#fff' }}
-      >
+      <span className="hv-slider-value">
         {clamped}/{max}
       </span>
       <input

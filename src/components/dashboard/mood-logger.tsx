@@ -95,8 +95,8 @@ export function MoodLogger() {
             <div className="w-full">
                 <GlassCard gradient="emerald">
                     <div className="flex items-center space-x-2">
-                        <Check className="w-4 h-4 text-[#e3fbb0]" />
-                        <p className="text-xs font-semibold text-white">Mood logged for today</p>
+                        <Check className="w-4 h-4 text-[var(--hv-accent-ink)]" />
+                        <p className="text-xs font-semibold text-[var(--hv-text)]">Mood logged for today</p>
                     </div>
                 </GlassCard>
             </div>
@@ -107,8 +107,8 @@ export function MoodLogger() {
         <div className="w-full">
             <GlassCard gradient="purple">
                 <div className="flex items-center space-x-2 mb-3">
-                    <SmilePlus className="w-4 h-4 text-[#7ee8d0]" />
-                    <p className="text-xs font-semibold text-white">How are you feeling?</p>
+                    <SmilePlus className="w-4 h-4 text-[var(--hv-accent-ink)]" />
+                    <p className="text-xs font-semibold text-[var(--hv-text)]">How are you feeling?</p>
                 </div>
 
                 <div className="grid grid-cols-5 gap-1.5 mb-4">
@@ -119,12 +119,12 @@ export function MoodLogger() {
                             onClick={() => setSelectedMood(mood.value)}
                             className={`flex flex-col items-center justify-center py-2 px-1 rounded-2xl border text-center transition-colors cursor-pointer ${
                                 selectedMood === mood.value
-                                    ? 'bg-white border-white text-[#1b1d19]'
-                                    : 'bg-white/[0.07] border-white/14 text-white hover:bg-white/[0.14]'
+                                    ? 'bg-[var(--hv-btn-bg)] border-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)]'
+                                    : 'bg-[var(--hv-pill-bg)] border-[var(--hv-line)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                             }`}
                         >
                             <span className="text-xs font-semibold">{mood.label}</span>
-                            <span className={`text-[10px] mt-0.5 tabular-nums ${selectedMood === mood.value ? 'text-[#1b1d19]/75' : 'text-white/70'}`}>{mood.score}</span>
+                            <span className={`text-[10px] mt-0.5 tabular-nums ${selectedMood === mood.value ? 'opacity-80' : 'text-[var(--hv-mute)]'}`}>{mood.score}</span>
                         </button>
                     ))}
                 </div>
@@ -136,7 +136,7 @@ export function MoodLogger() {
                             animate={{ opacity: 1, height: 'auto' }}
                             exit={{ opacity: 0, height: 0 }}
                         >
-                            <p className="text-[11px] text-white/75 font-semibold mb-2">Any symptoms?</p>
+                            <p className="text-[11px] text-[var(--hv-mute)] font-semibold mb-2">Any symptoms?</p>
                             <div className="flex flex-wrap gap-1.5 mb-3">
                                 {SYMPTOMS.map(s => (
                                     <button
@@ -146,7 +146,7 @@ export function MoodLogger() {
                                         className={`text-[11px] px-2.5 py-1 rounded-full border transition-colors cursor-pointer ${
                                             selectedSymptoms.includes(s)
                                                 ? 'bg-[#8ef0d6] text-[#1d3a35] border-[#8ef0d6] font-semibold'
-                                                : 'bg-white/[0.07] text-white border-white/16 hover:bg-white/[0.14]'
+                                                : 'bg-[var(--hv-pill-bg)] text-[var(--hv-text)] border-[var(--hv-pill-border)] hover:bg-[var(--hv-card-hover)]'
                                         }`}
                                     >
                                         {s}

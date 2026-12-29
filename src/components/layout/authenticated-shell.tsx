@@ -48,11 +48,12 @@ function matchesPrefix(pathname: string, prefixes: readonly string[]): boolean {
 }
 
 function SignedInHavenFrame({ children }: { children: React.ReactNode }) {
-    const { tabs, toast, dismissToast } = useHavenShell()
+    const { tabs, tabsIncludesThemeSwitcher, toast, dismissToast } = useHavenShell()
 
     return (
         <HavenShell
             tabs={tabs}
+            includesThemeTabs={tabsIncludesThemeSwitcher}
             rail={<AppNavRail />}
             toast={toast}
             onDismissToast={dismissToast}

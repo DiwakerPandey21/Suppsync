@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { createClient } from '@/utils/supabase/client'
 import { getLocalDateString } from '@/lib/stats-helpers'
 import { useHavenShell } from '@/components/haven/haven-shell-context'
+import { cn } from '@/lib/utils'
 
 const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -122,7 +123,11 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
 
             if (!res.ok) {
                 const errPayload = await res.json().catch(() => null)
-                throw new Error(errPayload?.error || 'Scan request failed')
+                throw new Error(
+                    typeof errPayload?.error === 'string' && errPayload.error.trim()
+                        ? errPayload.error
+                        : `Scan request failed (HTTP ${res.status})`
+                )
             }
 
             const data = await res.json()
@@ -174,6 +179,7 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
             onLogsCompleted()
         } catch (err) {
             console.error('Error logging handful:', err)
+            setScanError(err instanceof Error && err.message ? err.message : 'Unable to save scanned logs.')
         } finally {
             setIsScanning(false)
         }
@@ -203,26 +209,30 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                             role="dialog"
                             aria-modal="true"
                             aria-label="Handful Scanner"
-                            className="hv-glass hv-strong w-full max-w-md rounded-[28px] p-6 shadow-[var(--shadow-elevated)] relative overflow-hidden text-white"
+                            className="hv-glass hv-strong w-full max-w-md rounded-[28px] p-6 shadow-[var(--shadow-elevated)] relative overflow-hidden text-[var(--hv-text)]"
                             initial={{ scale: 0.97, y: 12 }}
                             animate={{ scale: 1, y: 0 }}
                             exit={{ scale: 0.97, y: 12 }}
                         >
                             <div className="flex items-center justify-between mb-5">
                                 <div className="flex items-center space-x-3 min-w-0">
-                                    <div className="w-10 h-10 bg-[#3cc4b4]/20 rounded-full flex items-center justify-center border border-[#7ee8d0]/30 shrink-0">
-                                        <ScanLine className="w-5 h-5 text-[#7ee8d0]" />
+                                    <div className="w-10 h-10 bg-[var(--hv-pill-bg)] rounded-full flex items-center justify-center border border-[var(--hv-pill-border)] shrink-0">
+                                        <ScanLine className="w-5 h-5 text-[var(--hv-accent-ink)]" />
                                     </div>
                                     <div className="min-w-0">
-                                        <h3 className="font-semibold text-white text-base leading-tight">Handful Scanner</h3>
-                                        <p className="text-xs text-white/80 truncate">Match and log multiple pills from a photo</p>
+                                        <h3 className="font-semibold text-[var(--hv-text)] text-base leading-tight">
+                                            Handful Scanner
+                                        </h3>
+                                        <p className="text-xs text-[var(--hv-mute)] truncate">
+                                            Match and log multiple pills from a photo
+                                        </p>
                                     </div>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => { setIsOpen(false); setPreview(null); setResults([]); setScanError(null) }}
                                     aria-label="Close scanner"
-                                    className="p-2 text-white/80 hover:text-white hover:bg-white/14 transition-colors bg-white/10 border border-white/16 rounded-full shrink-0 cursor-pointer"
+                                    className="p-2 text-[var(--hv-mute)] hover:text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)] transition-colors bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] rounded-full shrink-0 cursor-pointer"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
@@ -231,17 +241,19 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                             {!preview ? (
                                 <div className="space-y-3">
                                     {scanError && (
-                                        <div role="alert" className="p-3 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca] flex items-start gap-2">
-                                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#ffd0ca]" />
+                                        <div role="alert" className="p-3 rounded-2xl bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 text-xs font-medium text-[var(--destructive-text)] flex items-start gap-2">
+                                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[var(--destructive-text)]" />
                                             <span>{scanError}</span>
                                         </div>
                                     )}
-                                    <div className="text-center py-8 bg-white/[0.06] rounded-[24px] border border-dashed border-white/24 px-4">
-                                        <div className="w-16 h-16 rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 mx-auto mb-4 flex items-center justify-center">
-                                            <Camera className="w-7 h-7 text-[#7ee8d0]" />
+                                    <div className="text-center py-8 bg-[var(--hv-card)] rounded-[24px] border border-dashed border-[var(--hv-pill-border)] px-4">
+                                        <div className="w-16 h-16 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] mx-auto mb-4 flex items-center justify-center">
+                                            <Camera className="w-7 h-7 text-[var(--hv-accent-ink)]" />
                                         </div>
-                                        <h4 className="text-white font-semibold mb-1.5">Place supplements in your palm</h4>
-                                        <p className="text-xs text-white/80 mb-6 max-w-[240px] mx-auto">
+                                        <h4 className="text-[var(--hv-text)] font-semibold mb-1.5">
+                                            Place supplements in your palm
+                                        </h4>
+                                        <p className="text-xs text-[var(--hv-mute)] mb-6 max-w-[240px] mx-auto">
                                             Upload a clear PNG, JPEG, or WebP photo (max 5 MB) to match pills against your active schedule.
                                         </p>
 
@@ -264,7 +276,7 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                                 </div>
                             ) : (
                                 <div className="space-y-4">
-                                    <div className="relative rounded-2xl overflow-hidden border border-white/20 h-48">
+                                    <div className="relative rounded-2xl overflow-hidden border border-[var(--hv-line)] h-48">
                                         <Image src={preview} alt="Captured handful" fill className="object-cover" unoptimized />
                                         {isScanning && !results.length && (
                                             <div className="absolute inset-0 bg-[#1b1d19]/80 flex flex-col items-center justify-center">
@@ -275,28 +287,43 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                                     </div>
 
                                     {scanError && (
-                                        <div role="alert" className="p-3 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca] flex items-center justify-between gap-2">
+                                        <div role="alert" className="p-3 rounded-2xl bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 text-xs font-medium text-[var(--destructive-text)] flex items-center justify-between gap-2">
                                             <span className="flex items-center gap-2">
-                                                <AlertCircle className="w-4 h-4 shrink-0 text-[#ffd0ca]" />
+                                                <AlertCircle className="w-4 h-4 shrink-0 text-[var(--destructive-text)]" />
                                                 <span>{scanError}</span>
                                             </span>
-                                            <button type="button" onClick={() => { setPreview(null); setScanError(null) }} className="underline font-semibold shrink-0 cursor-pointer">Retry</button>
+                                            <button type="button" onClick={() => { setPreview(null); setScanError(null) }} className="underline font-semibold shrink-0 cursor-pointer">
+                                                Retry
+                                            </button>
                                         </div>
                                     )}
 
                                     {results.length > 0 && (
-                                        <div className="bg-white/[0.06] border border-white/14 rounded-2xl p-4 max-h-[250px] overflow-y-auto">
-                                            <h4 className="text-[11px] font-semibold text-white/80 mb-3">Identified ({results.length})</h4>
+                                        <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl p-4 max-h-[250px] overflow-y-auto">
+                                            <h4 className="text-[11px] font-semibold text-[var(--hv-mute)] mb-3">
+                                                Identified ({results.length})
+                                            </h4>
                                             <div className="space-y-2">
                                                 {results.map((pill, idx) => (
-                                                    <div key={idx} className="flex flex-col p-3 rounded-xl bg-white/[0.075] border border-white/12">
+                                                    <div key={idx} className="flex flex-col p-3 rounded-xl bg-[var(--hv-card)] border border-[var(--hv-line)]">
                                                         <div className="flex justify-between items-start gap-2 mb-1">
-                                                            <span className="text-sm font-semibold text-white truncate">{pill.name || 'Supplement'}</span>
-                                                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums ${pill.confidence > 80 ? 'bg-[#8ef0d6] text-[#1d3a35]' : 'bg-white/14 text-white'}`}>
+                                                            <span className="text-sm font-semibold text-[var(--hv-text)] truncate">
+                                                                {pill.name || 'Supplement'}
+                                                            </span>
+                                                            <span
+                                                                className={cn(
+                                                                    'text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 tabular-nums',
+                                                                    pill.confidence > 80
+                                                                        ? 'bg-[image:var(--hv-grad)] text-[var(--hv-ink-grad)]'
+                                                                        : 'bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] text-[var(--hv-text)]'
+                                                                )}
+                                                            >
                                                                 {pill.confidence}% Match
                                                             </span>
                                                         </div>
-                                                        <span className="text-xs text-white/75 truncate">{pill.reason}</span>
+                                                        <span className="text-xs text-[var(--hv-mute)] truncate">
+                                                            {pill.reason}
+                                                        </span>
                                                     </div>
                                                 ))}
                                             </div>
@@ -315,9 +342,12 @@ Respond with ONLY a JSON array of objects (no markdown, no backticks):
                                 </div>
                             )}
 
-                            <p className="text-[11px] text-white/75 mt-4 text-center">
+                            <p className="text-[11px] text-[var(--hv-mute)] mt-4 text-center">
                                 Verify pill identity before taking.{' '}
-                                <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                <Link
+                                    href="/disclaimer"
+                                    className="text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]"
+                                >
                                     Health disclaimer
                                 </Link>
                             </p>

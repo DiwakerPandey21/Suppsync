@@ -23,9 +23,14 @@ export interface HavenToastState {
   undoAction?: ToastUndoAction;
 }
 
+export interface SetTabsOptions {
+  includesThemeSwitcher?: boolean;
+}
+
 export interface HavenShellContextValue {
   tabs: ReactNode | null;
-  setTabs: (tabs: ReactNode | null) => void;
+  tabsIncludesThemeSwitcher: boolean;
+  setTabs: (tabs: ReactNode | null, options?: SetTabsOptions) => void;
   toast: HavenToastState | null;
   showToast: (message: string, undoAction?: ToastUndoAction) => void;
   dismissToast: () => void;
@@ -35,6 +40,7 @@ const noop = () => {};
 
 const DEFAULT_CONTEXT: HavenShellContextValue = {
   tabs: null,
+  tabsIncludesThemeSwitcher: false,
   setTabs: noop,
   toast: null,
   showToast: noop,
@@ -48,6 +54,7 @@ export function HavenShellProvider({ children }: { children: ReactNode }) {
   const [tabsEntry, setTabsEntry] = useState<{
     pathname: string;
     node: ReactNode;
+    includesThemeSwitcher: boolean;
   } | null>(null);
   const [toast, setToast] = useState<HavenToastState | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -81,8 +88,16 @@ export function HavenShellProvider({ children }: { children: ReactNode }) {
   );
 
   const setTabs = useCallback(
-    (nextTabs: ReactNode | null) => {
-      setTabsEntry(nextTabs ? { pathname, node: nextTabs } : null);
+    (nextTabs: ReactNode | null, options?: SetTabsOptions) => {
+      setTabsEntry(
+        nextTabs
+          ? {
+              pathname,
+              node: nextTabs,
+              includesThemeSwitcher: Boolean(options?.includesThemeSwitcher),
+            }
+          : null
+      );
     },
     [pathname]
   );
@@ -107,16 +122,19 @@ export function HavenShellProvider({ children }: { children: ReactNode }) {
 
   const activeTabs =
     tabsEntry && tabsEntry.pathname === pathname ? tabsEntry.node : null;
+  const activeIncludesThemeSwitcher =
+    Boolean(tabsEntry && tabsEntry.pathname === pathname && tabsEntry.includesThemeSwitcher);
 
   const value = useMemo<HavenShellContextValue>(
     () => ({
       tabs: activeTabs,
+      tabsIncludesThemeSwitcher: activeIncludesThemeSwitcher,
       setTabs,
       toast,
       showToast,
       dismissToast,
     }),
-    [activeTabs, setTabs, toast, showToast, dismissToast]
+    [activeTabs, activeIncludesThemeSwitcher, setTabs, toast, showToast, dismissToast]
   );
 
   return (

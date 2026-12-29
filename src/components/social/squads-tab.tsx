@@ -246,10 +246,10 @@ export function SquadsTab({
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/14">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--hv-line)]">
                 <div className="flex items-center space-x-2">
-                    <Users className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
-                    <h3 className="text-sm font-semibold text-white">
+                    <Users className="w-4 h-4 text-[var(--hv-accent-ink)]" aria-hidden="true" />
+                    <h3 className="text-sm font-semibold text-[var(--hv-text)]">
                         Squads ({squads.length})
                     </h3>
                 </div>
@@ -261,7 +261,7 @@ export function SquadsTab({
                                 setView('create')
                                 setErrorMsg('')
                             }}
-                            className="flex items-center space-x-1 text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] cursor-pointer"
+                            className="flex items-center space-x-1 text-xs font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] cursor-pointer"
                         >
                             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Create</span>
@@ -272,7 +272,7 @@ export function SquadsTab({
                                 setView('join')
                                 setErrorMsg('')
                             }}
-                            className="flex items-center space-x-1 text-xs font-semibold text-white/85 hover:text-white cursor-pointer"
+                            className="flex items-center space-x-1 text-xs font-semibold text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer"
                         >
                             <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Join</span>
@@ -287,41 +287,41 @@ export function SquadsTab({
                         <button
                             type="button"
                             onClick={() => setView('list')}
-                            className="text-xs font-medium text-white/80 hover:text-white cursor-pointer"
+                            className="text-xs font-medium text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer"
                         >
                             &larr; Back to list
                         </button>
                     </div>
 
-                    <div className="bg-[#3cc4b4]/16 border border-[#7ee8d0]/35 rounded-2xl p-4">
+                    <div className="bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] rounded-2xl p-4">
                         <div className="flex justify-between items-start gap-2">
                             <div className="min-w-0">
-                                <h4 className="text-sm font-semibold text-white">{activeSquad.name}</h4>
+                                <h4 className="text-sm font-semibold text-[var(--hv-text)]">{activeSquad.name}</h4>
                                 {activeSquad.description && (
-                                    <p className="text-xs text-white/80 mt-1">{activeSquad.description}</p>
+                                    <p className="text-xs text-[var(--hv-mute)] mt-1">{activeSquad.description}</p>
                                 )}
                             </div>
                             <button
                                 type="button"
                                 onClick={() => copyInviteCode(activeSquad.invite_code || '')}
-                                className="bg-white/10 border border-white/18 p-2 rounded-2xl text-center flex flex-col items-center justify-center min-w-[74px] cursor-pointer shrink-0 hover:bg-white/16"
+                                className="bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] p-2 rounded-2xl text-center flex flex-col items-center justify-center min-w-[74px] cursor-pointer shrink-0 hover:bg-[var(--hv-card-hover)]"
                             >
-                                <span className="text-[10px] text-white/75">Invite</span>
-                                <span className="text-xs font-bold text-[#e3fbb0] tracking-wider font-mono my-0.5">
+                                <span className="text-[10px] text-[var(--hv-mute)]">Invite</span>
+                                <span className="text-xs font-bold text-[var(--hv-accent-warm)] tracking-wider font-mono my-0.5">
                                     {activeSquad.invite_code || '—'}
                                 </span>
                                 {copied ? (
-                                    <ClipboardCheck className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                                    <ClipboardCheck className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                                 ) : (
-                                    <ClipboardCopy className="w-3.5 h-3.5 text-white/75" aria-hidden="true" />
+                                    <ClipboardCopy className="w-3.5 h-3.5 text-[var(--hv-mute)]" aria-hidden="true" />
                                 )}
                             </button>
                         </div>
                     </div>
 
                     <div>
-                        <h5 className="text-xs font-semibold text-white mb-3 flex items-center">
-                            <Trophy className="w-3.5 h-3.5 text-[#e3fbb0] mr-1.5" aria-hidden="true" />
+                        <h5 className="text-xs font-semibold text-[var(--hv-text)] mb-3 flex items-center">
+                            <Trophy className="w-3.5 h-3.5 text-[var(--hv-accent-warm)] mr-1.5" aria-hidden="true" />
                             <span>Standings</span>
                         </h5>
                         {isLoading ? (
@@ -331,7 +331,7 @@ export function SquadsTab({
                                 {leaderboard.map((lb, index) => (
                                     <div
                                         key={lb.user_id}
-                                        className="flex items-center justify-between bg-white/[0.06] p-3 rounded-2xl border border-white/14"
+                                        className="flex items-center justify-between bg-[var(--hv-card)] p-3 rounded-2xl border border-[var(--hv-line)]"
                                     >
                                         <div className="flex items-center space-x-2.5 min-w-0">
                                             <span
@@ -341,16 +341,16 @@ export function SquadsTab({
                                                         ? 'bg-[#e3fbb0] text-[#1d3a35]'
                                                         : index === 1
                                                         ? 'bg-[#7ee8d0] text-[#1d3a35]'
-                                                        : 'bg-white/12 text-white'
+                                                        : 'bg-[var(--hv-pill-bg)] text-[var(--hv-text)]'
                                                 )}
                                             >
                                                 #{index + 1}
                                             </span>
-                                            <span className="text-xs font-semibold text-white truncate">
+                                            <span className="text-xs font-semibold text-[var(--hv-text)] truncate">
                                                 {lb.username}
                                             </span>
                                         </div>
-                                        <span className="text-xs font-semibold text-[#7ee8d0] shrink-0 tabular-nums">
+                                        <span className="text-xs font-semibold text-[var(--hv-accent-ink)] shrink-0 tabular-nums">
                                             {lb.xp} XP
                                         </span>
                                     </div>
@@ -362,13 +362,13 @@ export function SquadsTab({
             )}
 
             {view === 'create' && (
-                <div className="bg-white/[0.06] border border-white/16 rounded-2xl p-4 space-y-3">
+                <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl p-4 space-y-3">
                     <div className="flex justify-between items-center">
-                        <h4 className="text-xs font-semibold text-white">Create Squad</h4>
+                        <h4 className="text-xs font-semibold text-[var(--hv-text)]">Create Squad</h4>
                         <button
                             type="button"
                             onClick={() => setView('list')}
-                            className="text-white/75 hover:text-white cursor-pointer"
+                            className="text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer"
                             aria-label="Close"
                         >
                             <X className="w-4 h-4" />
@@ -389,7 +389,7 @@ export function SquadsTab({
                     {errorMsg && (
                         <p
                             role="alert"
-                            className="text-xs text-[#ffd0ca] text-center bg-[#e56b5e]/16 border border-[#ffd0ca]/35 p-2 rounded-xl font-medium"
+                            className="text-xs text-[var(--hv-destructive-text)] text-center bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] p-2 rounded-xl font-medium"
                         >
                             {errorMsg}
                         </p>
@@ -406,13 +406,13 @@ export function SquadsTab({
             )}
 
             {view === 'join' && (
-                <div className="bg-white/[0.06] border border-white/16 rounded-2xl p-4 space-y-3">
+                <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl p-4 space-y-3">
                     <div className="flex justify-between items-center">
-                        <h4 className="text-xs font-semibold text-white">Join Squad</h4>
+                        <h4 className="text-xs font-semibold text-[var(--hv-text)]">Join Squad</h4>
                         <button
                             type="button"
                             onClick={() => setView('list')}
-                            className="text-white/75 hover:text-white cursor-pointer"
+                            className="text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer"
                             aria-label="Close"
                         >
                             <X className="w-4 h-4" />
@@ -428,7 +428,7 @@ export function SquadsTab({
                     {errorMsg && (
                         <p
                             role="alert"
-                            className="text-xs text-[#ffd0ca] text-center bg-[#e56b5e]/16 border border-[#ffd0ca]/35 p-2 rounded-xl font-medium"
+                            className="text-xs text-[var(--hv-destructive-text)] text-center bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] p-2 rounded-xl font-medium"
                         >
                             {errorMsg}
                         </p>
@@ -477,19 +477,19 @@ export function SquadsTab({
                                 key={squad.id}
                                 type="button"
                                 onClick={() => openSquad(squad)}
-                                className="w-full text-left p-3.5 bg-white/[0.06] border border-white/14 hover:border-white/28 rounded-2xl cursor-pointer transition-colors flex items-center justify-between gap-2"
+                                className="w-full text-left p-3.5 bg-[var(--hv-card)] border border-[var(--hv-line)] hover:border-[var(--hv-border-strong)] rounded-2xl cursor-pointer transition-colors flex items-center justify-between gap-2"
                             >
                                 <div className="min-w-0">
-                                    <h4 className="font-semibold text-white text-xs truncate">
+                                    <h4 className="font-semibold text-[var(--hv-text)] text-xs truncate">
                                         {squad.name || 'Squad'}
                                     </h4>
                                     {squad.description && (
-                                        <p className="text-[11px] text-white/78 truncate mt-0.5 max-w-[200px]">
+                                        <p className="text-[11px] text-[var(--hv-mute)] truncate mt-0.5 max-w-[200px]">
                                             {squad.description}
                                         </p>
                                     )}
                                 </div>
-                                <Users className="w-4 h-4 text-[#7ee8d0] shrink-0" aria-hidden="true" />
+                                <Users className="w-4 h-4 text-[var(--hv-accent-ink)] shrink-0" aria-hidden="true" />
                             </button>
                         ))
                     )}

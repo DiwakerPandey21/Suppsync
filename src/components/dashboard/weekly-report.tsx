@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 export function WeeklyReport() {
     const supabase = createClient()
     const [report, setReport] = useState('')
+    const [errorMsg, setErrorMsg] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(false)
     const [isOpen, setIsOpen] = useState(false)
     const [generated, setGenerated] = useState(false)
@@ -21,10 +22,14 @@ export function WeeklyReport() {
         }
         setIsLoading(true)
         setIsOpen(true)
+        setErrorMsg(null)
 
         try {
             const { data: { user } } = await supabase.auth.getUser()
-            if (!user) return
+            if (!user) {
+                setErrorMsg('Please sign in to generate your weekly summary.')
+                return
+            }
 
             const sevenDaysAgo = new Date()
             sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
@@ -64,11 +69,20 @@ Keep it under 100 words.`
                 setReport(data.response || 'No summary generated.')
                 setGenerated(true)
             } else {
-                setReport('Unable to generate weekly summary right now.')
+                const errData = await res.json().catch(() => null)
+                setErrorMsg(
+                    typeof errData?.error === 'string' && errData.error.trim()
+                        ? errData.error
+                        : `Unable to generate weekly summary right now (HTTP ${res.status}).`
+                )
             }
         } catch (err) {
             console.error('Weekly report error:', err)
-            setReport('Unable to generate weekly summary right now.')
+            setErrorMsg(
+                err instanceof Error && err.message
+                    ? err.message
+                    : 'Unable to generate weekly summary right now.'
+            )
         } finally {
             setIsLoading(false)
         }
@@ -79,33 +93,50 @@ Keep it under 100 words.`
             <button
                 type="button"
                 onClick={generate}
-                className="w-full flex items-center justify-between p-4 bg-white/[0.075] border border-white/14 rounded-2xl hover:bg-white/[0.12] transition-colors cursor-pointer text-white"
+                className="w-full flex items-center justify-between p-4 bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl hover:bg-[var(--hv-pill-bg)] transition-colors cursor-pointer text-[var(--hv-text)]"
             >
                 <div className="flex items-center space-x-2">
-                    <Brain className="w-4 h-4 text-[#7ee8d0]" />
-                    <span className="text-sm font-semibold text-white">Weekly Summary</span>
+                    <Brain className="w-4 h-4 text-[var(--hv-accent-ink)]" />
+                    <span className="text-sm font-semibold text-[var(--hv-text)]">Weekly Summary</span>
                 </div>
                 {isLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-[#7ee8d0]" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[var(--hv-accent-ink)]" />
                 ) : isOpen ? (
-                    <ChevronUp className="w-4 h-4 text-white/75" />
+                    <ChevronUp className="w-4 h-4 text-[var(--hv-mute)]" />
                 ) : (
-                    <ChevronDown className="w-4 h-4 text-white/75" />
+                    <ChevronDown className="w-4 h-4 text-[var(--hv-mute)]" />
                 )}
             </button>
 
             <AnimatePresence>
-                {isOpen && report && (
+                {isOpen && errorMsg && (
                     <motion.div
-                        className="mt-2 bg-white/[0.075] border border-white/14 rounded-2xl p-4 space-y-2.5"
+                        role="alert"
+                        className="mt-2 bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 rounded-2xl p-4 text-xs font-medium text-[var(--destructive-text)]"
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
                     >
-                        <p className="text-xs text-white/90 leading-relaxed whitespace-pre-wrap">{report}</p>
-                        <p className="text-[11px] text-white/70">
+                        {errorMsg}
+                    </motion.div>
+                )}
+
+                {isOpen && report && !errorMsg && (
+                    <motion.div
+                        className="mt-2 bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl p-4 space-y-2.5"
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                    >
+                        <p className="text-xs text-[var(--hv-text)] leading-relaxed whitespace-pre-wrap">
+                            {report}
+                        </p>
+                        <p className="text-[11px] text-[var(--hv-mute)]">
                             Informational summary only.{' '}
-                            <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                            <Link
+                                href="/disclaimer"
+                                className="text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]"
+                            >
                                 Health disclaimer
                             </Link>
                         </p>

@@ -29,7 +29,7 @@ function RegisterErrorBanner() {
     return (
         <div
             role="alert"
-            className="mb-5 rounded-[20px] border border-[#ffd0ca]/35 bg-[#e56b5e]/16 px-3.5 py-2.5 text-xs font-medium text-[#ffd0ca]"
+            className="mb-5 rounded-[20px] border border-[var(--hv-destructive-border)] bg-[var(--hv-destructive-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--hv-destructive-text)]"
         >
             {errorMessage}
         </div>
@@ -52,10 +52,10 @@ export default function RegisterPage() {
                                 <div className="inline-flex items-center justify-center rounded-2xl bg-[#ECE6DC]/95 px-4 py-3 mb-1">
                                     <LogoStacked className="h-24 w-24" />
                                 </div>
-                                <h1 className="text-2xl font-bold text-white mt-3">
+                                <h1 className="text-2xl font-bold text-[var(--hv-text)] mt-3">
                                     Create your account
                                 </h1>
-                                <p className="text-sm text-white/82 mt-2 leading-relaxed max-w-xs">
+                                <p className="text-sm text-[var(--hv-mute)] mt-2 leading-relaxed max-w-xs">
                                     Sign up with Google or email to save your supplement stack, daily routines, and goals.
                                 </p>
                             </div>
@@ -97,36 +97,36 @@ export default function RegisterPage() {
                             </form>
 
                             <div className="my-5 flex items-center gap-3">
-                                <div className="h-px flex-1 bg-white/16" />
-                                <span className="text-xs font-medium text-white/80">
+                                <div className="h-px flex-1 bg-[var(--hv-line)]" />
+                                <span className="text-xs font-medium text-[var(--hv-mute)]">
                                     or continue with email
                                 </span>
-                                <div className="h-px flex-1 bg-white/16" />
+                                <div className="h-px flex-1 bg-[var(--hv-line)]" />
                             </div>
 
                             <EmailOtpForm mode="register" />
 
-                            <div className="mt-6 text-center text-xs text-white/82">
+                            <div className="mt-6 text-center text-xs text-[var(--hv-mute)]">
                                 Already have an account?{' '}
                                 <Link
                                     href="/login"
-                                    className="font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-4"
+                                    className="font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-4"
                                 >
                                     Sign in
                                 </Link>
                             </div>
                         </Card>
 
-                        <div className="flex items-center justify-center gap-4 text-xs text-white/80">
-                            <Link href="/privacy" className="hover:text-white transition-colors">
+                        <div className="flex items-center justify-center gap-4 text-xs text-[var(--hv-mute)]">
+                            <Link href="/privacy" className="hover:text-[var(--hv-text)] transition-colors">
                                 Privacy
                             </Link>
                             <span>·</span>
-                            <Link href="/terms" className="hover:text-white transition-colors">
+                            <Link href="/terms" className="hover:text-[var(--hv-text)] transition-colors">
                                 Terms
                             </Link>
                             <span>·</span>
-                            <Link href="/disclaimer" className="hover:text-white transition-colors">
+                            <Link href="/disclaimer" className="hover:text-[var(--hv-text)] transition-colors">
                                 Disclaimer
                             </Link>
                         </div>

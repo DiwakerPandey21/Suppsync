@@ -68,11 +68,11 @@ export function DailyCheckIn({
     if (submitted) {
         return (
             <div className="hv-card text-center py-6 space-y-2">
-                <div className="w-11 h-11 bg-[#3cc4b4]/20 border border-[#7ee8d0]/35 rounded-full flex items-center justify-center mx-auto">
-                    <Check className="w-5 h-5 text-[#e3fbb0]" />
+                <div className="w-11 h-11 bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] rounded-full flex items-center justify-center mx-auto">
+                    <Check className="w-5 h-5 text-[var(--hv-accent-ink)]" />
                 </div>
-                <h3 className="text-white font-semibold text-base">Check-in Complete</h3>
-                <p className="text-white/75 text-xs">Scores saved to track trends over time.</p>
+                <h3 className="font-display text-[var(--hv-text)] font-semibold text-base">Check-in Complete</h3>
+                <p className="text-[var(--hv-mute)] text-xs">Scores saved to track trends over time.</p>
             </div>
         )
     }
@@ -81,11 +81,11 @@ export function DailyCheckIn({
         <div className="hv-card space-y-3.5">
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                    <span className="inline-flex size-8 items-center justify-center rounded-full bg-white/10 border border-white/16 text-[#7ee8d0]">
+                    <span className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] text-[var(--hv-accent-ink)]">
                         <ClipboardCheck className="w-4 h-4" />
                     </span>
                     <div>
-                        <h2 className="hv-title text-white">Daily Check-in</h2>
+                        <h2 className="hv-title">Daily Check-in</h2>
                         <p className="hv-label">Rate today&apos;s energy, focus, and sleep</p>
                     </div>
                 </div>
@@ -110,7 +110,7 @@ export function DailyCheckIn({
             </div>
 
             {errorMsg && (
-                <p role="alert" className="text-xs font-medium text-[#ffd0ca]">
+                <p role="alert" className="text-xs font-medium text-[var(--hv-destructive-text)]">
                     {errorMsg}
                 </p>
             )}

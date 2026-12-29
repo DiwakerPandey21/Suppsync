@@ -150,14 +150,14 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                         className="w-full mt-3 flex items-center justify-center space-x-2"
                         onClick={() => setIsScanning(true)}
                     >
-                        <ScanLine className="w-4 h-4 text-[#7ee8d0]" />
+                        <ScanLine className="w-4 h-4 text-[var(--hv-accent-ink)]" />
                         <span className="font-semibold">Scan Barcode Quick Add</span>
                     </Button>
                 )}
 
                 <form onSubmit={handleSubmit} className="space-y-4 mt-4">
                     <div className="space-y-1.5">
-                        <Label htmlFor="name" className="text-white font-semibold">
+                        <Label htmlFor="name" className="text-[var(--hv-text)] font-semibold">
                             Name
                         </Label>
                         <Input
@@ -170,7 +170,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="brand" className="text-white font-semibold">
+                        <Label htmlFor="brand" className="text-[var(--hv-text)] font-semibold">
                             Brand (Optional)
                         </Label>
                         <Input
@@ -183,7 +183,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="category" className="text-white font-semibold">
+                            <Label htmlFor="category" className="text-[var(--hv-text)] font-semibold">
                                 Category
                             </Label>
                             <Input
@@ -195,7 +195,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label className="text-white font-semibold">Form</Label>
+                            <Label className="text-[var(--hv-text)] font-semibold">Form</Label>
                             <Select value={form} onValueChange={setForm}>
                                 <SelectTrigger className="w-full">
                                     <SelectValue placeholder="Select form" />
@@ -211,7 +211,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="color" className="text-white font-semibold">
+                        <Label htmlFor="color" className="text-[var(--hv-text)] font-semibold">
                             Accent Color
                         </Label>
                         <div className="flex items-center flex-wrap gap-2">
@@ -231,19 +231,19 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                                         onClick={() => setColor(swatch)}
                                         className={`w-6 h-6 rounded-full border-2 transition-transform cursor-pointer ${
                                             color.toLowerCase() === swatch.toLowerCase()
-                                                ? 'border-white scale-110 ring-2 ring-[#e3fbb0]'
-                                                : 'border-white/30'
+                                                ? 'border-[var(--hv-text)] scale-110 ring-2 ring-[var(--hv-ring)]'
+                                                : 'border-[var(--hv-border-strong)]'
                                         }`}
                                         style={{ backgroundColor: swatch }}
                                     />
                                 ))}
                             </div>
-                            <span className="text-xs font-mono text-white/80 ml-auto">{color}</span>
+                            <span className="text-xs font-mono text-[var(--hv-mute)] ml-auto">{color}</span>
                         </div>
                     </div>
 
-                    <div className="space-y-1.5 pt-3 border-t border-white/14">
-                        <Label htmlFor="reorderUrl" className="text-white font-semibold">
+                    <div className="space-y-1.5 pt-3 border-t border-[var(--hv-line)]">
+                        <Label htmlFor="reorderUrl" className="text-[var(--hv-text)] font-semibold">
                             Reorder URL (Optional)
                         </Label>
                         <Input
@@ -257,7 +257,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="totalCapacity" className="text-white font-semibold">
+                            <Label htmlFor="totalCapacity" className="text-[var(--hv-text)] font-semibold">
                                 Total Capacity
                             </Label>
                             <Input
@@ -271,7 +271,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                             />
                         </div>
                         <div className="space-y-1.5">
-                            <Label htmlFor="unit" className="text-white font-semibold">
+                            <Label htmlFor="unit" className="text-[var(--hv-text)] font-semibold">
                                 Serving Unit
                             </Label>
                             <Input
@@ -286,7 +286,7 @@ export function AddSupplementDialog({ onSuccess }: AddSupplementDialogProps) {
                     {errorMsg && (
                         <div
                             role="alert"
-                            className="p-3 bg-[#e56b5e]/16 border border-[#ffd0ca]/35 rounded-2xl text-[#ffd0ca] text-xs font-semibold"
+                            className="p-3 bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] rounded-2xl text-[var(--hv-destructive-text)] text-xs font-semibold"
                         >
                             {errorMsg}
                         </div>

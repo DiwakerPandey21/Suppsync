@@ -65,10 +65,10 @@ export default function BugsPage() {
 
     return (
         <Window strong>
-            <PageContainer className="max-w-2xl space-y-6 text-white">
+            <PageContainer className="max-w-2xl space-y-6 text-[var(--hv-text)]">
                 <Link
                     href="/"
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-[#e3fbb0] transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--hv-mute)] hover:text-[var(--hv-accent-warm)] transition-colors"
                 >
                     <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Back to SuppSync</span>
@@ -83,7 +83,7 @@ export default function BugsPage() {
                                 Prepare a bug report below to send directly to{' '}
                                 <a
                                     href={`mailto:${supportEmail}`}
-                                    className="font-medium text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2"
+                                    className="font-medium text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-2"
                                 >
                                     {supportEmail}
                                 </a>{' '}
@@ -98,11 +98,11 @@ export default function BugsPage() {
                 <SectionCard
                     title="Issue Details"
                     subtitle="Include the route and reproduction steps so we can trace the issue quickly."
-                    icon={<Bug className="w-4 h-4 text-[#ffd0ca]" aria-hidden="true" />}
+                    icon={<Bug className="w-4 h-4 text-[var(--hv-destructive-text)]" aria-hidden="true" />}
                 >
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div className="space-y-1.5">
-                            <label htmlFor="bug-page" className="text-xs font-medium text-white block">
+                            <label htmlFor="bug-page" className="text-xs font-medium text-[var(--hv-text)] block">
                                 Affected Page or Route (optional)
                             </label>
                             <Input
@@ -116,7 +116,7 @@ export default function BugsPage() {
                         </div>
 
                         <div className="space-y-1.5">
-                            <label htmlFor="bug-desc" className="text-xs font-medium text-white block">
+                            <label htmlFor="bug-desc" className="text-xs font-medium text-[var(--hv-text)] block">
                                 Issue Description
                             </label>
                             <textarea
@@ -125,12 +125,12 @@ export default function BugsPage() {
                                 onChange={(e) => setDesc(e.target.value)}
                                 required
                                 placeholder="Describe what happened, expected behavior, and steps to reproduce..."
-                                className="w-full rounded-[var(--radius-card)] border border-white/28 bg-white/10 p-3.5 text-sm text-white placeholder:text-white/65 min-h-[130px] shadow-xs outline-none [color-scheme:dark] focus-visible:border-[#e3fbb0] focus-visible:bg-white/14 focus-visible:ring-[3px] focus-visible:ring-[#e3fbb0]/40"
+                                className="w-full rounded-[var(--radius-card)] border border-[var(--hv-input-border)] bg-[var(--hv-input-bg)] p-3.5 text-sm text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] min-h-[130px] shadow-xs outline-none focus-visible:border-[var(--hv-ring)] focus-visible:bg-[var(--hv-card-hover)] focus-visible:ring-[3px] focus-visible:ring-[var(--hv-ring)]/35"
                             />
                         </div>
 
                         {error && (
-                            <p className="text-xs font-medium text-[#ffd0ca]" role="alert">
+                            <p className="text-xs font-medium text-[var(--hv-destructive-text)]" role="alert">
                                 {error}
                             </p>
                         )}
@@ -149,7 +149,7 @@ export default function BugsPage() {
                                 className={supportEmail ? 'h-10 px-4 text-xs cursor-pointer' : 'flex-1 h-10 text-xs font-semibold cursor-pointer'}
                             >
                                 {copied ? (
-                                    <Check className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
+                                    <Check className="w-4 h-4 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                                 ) : (
                                     <Copy className="w-4 h-4" aria-hidden="true" />
                                 )}

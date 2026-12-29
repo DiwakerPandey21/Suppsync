@@ -35,22 +35,22 @@ const GUIDES = [
 export default function DocsPage() {
     return (
         <Window strong>
-            <div className="max-w-4xl mx-auto px-2 sm:px-4 py-6 sm:py-8 space-y-8 text-white">
+            <div className="max-w-4xl mx-auto px-2 sm:px-4 py-6 sm:py-8 space-y-8 text-[var(--hv-text)]">
                 <Link
                     href="/"
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80 hover:text-[#e3fbb0] transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--hv-mute)] hover:text-[var(--hv-accent-warm)] transition-colors"
                 >
                     <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Back to SuppSync</span>
                 </Link>
 
                 <div className="space-y-3">
-                    <div className="hv-chip text-[#8ef0d6]">
+                    <div className="hv-chip text-[var(--hv-accent-ink)]">
                         <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>User guide</span>
                     </div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Documentation</h1>
-                    <p className="text-sm text-white/82 max-w-2xl">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-[var(--hv-text)] tracking-tight">Documentation</h1>
+                    <p className="text-sm text-[var(--hv-mute)] max-w-2xl">
                         Overview of SuppSync features, daily logging workflows, and data export options.
                     </p>
                 </div>
@@ -60,26 +60,26 @@ export default function DocsPage() {
                         const Icon = guide.icon
                         return (
                             <Card key={guide.title} index={idx} className="space-y-3">
-                                <div className="flex items-center gap-2.5 text-white">
-                                    <span className="inline-flex size-8 items-center justify-center rounded-full bg-white/10 border border-white/16 text-[#7ee8d0]">
+                                <div className="flex items-center gap-2.5 text-[var(--hv-text)]">
+                                    <span className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] text-[var(--hv-accent-ink)]">
                                         <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                                     </span>
                                     <h2 className="text-sm font-semibold">{guide.title}</h2>
                                 </div>
-                                <p className="text-xs text-white/82 leading-relaxed">{guide.description}</p>
+                                <p className="text-xs text-[var(--hv-mute)] leading-relaxed">{guide.description}</p>
                             </Card>
                         )
                     })}
                 </div>
 
                 <Card index={4} className="space-y-3" >
-                    <div id="api" className="flex items-center gap-2.5 text-white">
-                        <span className="inline-flex size-8 items-center justify-center rounded-full bg-white/10 border border-white/16 text-[#e3fbb0]">
+                    <div id="api" className="flex items-center gap-2.5 text-[var(--hv-text)]">
+                        <span className="inline-flex size-8 items-center justify-center rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] text-[var(--hv-accent-warm)]">
                             <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
                         </span>
                         <h2 className="text-sm font-semibold">Data Portability &amp; Exports</h2>
                     </div>
-                    <p className="text-xs text-white/82 leading-relaxed">
+                    <p className="text-xs text-[var(--hv-mute)] leading-relaxed">
                         SuppSync does not expose an external public REST API. Authenticated users can export their supplement logs, schedules, and biomarker records directly as CSV files from the Settings page at any time.
                     </p>
                 </Card>

@@ -23,11 +23,11 @@ export default async function DiscoverPage() {
 
     return (
         <Window strong>
-            <div className="max-w-3xl mx-auto px-1 sm:px-3 py-4 sm:py-6 space-y-6 text-white">
+            <div className="max-w-3xl mx-auto px-1 sm:px-3 py-4 sm:py-6 space-y-6 text-[var(--hv-text)]">
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Discover</h1>
-                        <p className="text-white/82 text-sm mt-1">
+                        <h1 className="text-2xl sm:text-3xl font-bold text-[var(--hv-text)] tracking-tight">Discover</h1>
+                        <p className="text-[var(--hv-mute)] text-sm mt-1">
                             Browse and adopt curated supplement protocols.
                         </p>
                     </div>
@@ -42,18 +42,18 @@ export default async function DiscoverPage() {
                         protocols.map((protocol) => <ProtocolCard key={protocol.id} protocol={protocol} />)
                     ) : (
                         <Card className="p-10 text-center space-y-2">
-                            <Layers className="w-8 h-8 text-[#7ee8d0] mx-auto" aria-hidden="true" />
-                            <h2 className="text-sm font-semibold text-white">No Protocols Available</h2>
-                            <p className="text-xs text-white/82 max-w-sm mx-auto">
+                            <Layers className="w-8 h-8 text-[var(--hv-accent-ink)] mx-auto" aria-hidden="true" />
+                            <h2 className="text-sm font-semibold text-[var(--hv-text)]">No Protocols Available</h2>
+                            <p className="text-xs text-[var(--hv-mute)] max-w-sm mx-auto">
                                 Sign in to browse community protocols or create your own template above.
                             </p>
                         </Card>
                     )}
                 </div>
 
-                <p className="text-xs text-white/80 text-center pt-2">
+                <p className="text-xs text-[var(--hv-mute)] text-center pt-2">
                     Informational protocols only — not medical advice.{' '}
-                    <Link href="/disclaimer" className="text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2">
+                    <Link href="/disclaimer" className="text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-2">
                         Read medical disclaimer
                     </Link>
                 </p>

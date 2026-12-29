@@ -13,13 +13,13 @@ export function ProgressRing({ completed, total }: ProgressRingProps) {
     const isPerfect = total > 0 && percentage === 100
 
     return (
-        <div className="bg-white/[0.075] border border-white/14 rounded-[28px] p-6 flex flex-col items-center justify-center">
+        <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-[28px] p-6 flex flex-col items-center justify-center">
             <div className="relative flex items-center justify-center">
-                <div className="absolute w-[164px] h-[164px] rounded-full border border-white/12 bg-white/[0.04] pointer-events-none" />
+                <div className="absolute w-[164px] h-[164px] rounded-full border border-[var(--hv-line)] bg-[var(--hv-pill-bg)] pointer-events-none" />
 
                 <div className="absolute flex flex-col items-center justify-center">
                     <motion.span
-                        className={`text-4xl font-semibold tracking-tight tabular-nums ${isPerfect ? 'text-[#e3fbb0]' : 'text-white'}`}
+                        className={`font-display text-4xl font-semibold tracking-tight tabular-nums ${isPerfect ? 'text-[var(--hv-accent-warm)]' : 'text-[var(--hv-text)]'}`}
                         key={completed}
                         initial={{ scale: 1.08, opacity: 0.7 }}
                         animate={{ scale: 1, opacity: 1 }}
@@ -27,7 +27,7 @@ export function ProgressRing({ completed, total }: ProgressRingProps) {
                     >
                         {Math.round(percentage)}%
                     </motion.span>
-                    <span className="text-[11px] text-white/75 font-medium mt-1 tabular-nums">
+                    <span className="text-[11px] text-[var(--hv-mute)] font-medium mt-1 tabular-nums">
                         {completed} of {total} Taken
                     </span>
                 </div>
@@ -41,9 +41,8 @@ export function ProgressRing({ completed, total }: ProgressRingProps) {
                         </linearGradient>
                     </defs>
                     <circle
-                        className="text-white/15"
+                        stroke="var(--hv-track)"
                         strokeWidth="8"
-                        stroke="currentColor"
                         fill="transparent"
                         r={radius}
                         cx="88"

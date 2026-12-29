@@ -26,24 +26,42 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
         setErrorMsg(null)
 
         try {
+            const payload = {
+                supplements: supplements.slice(0, 50).map((s) => ({
+                    name: s.name,
+                    brand: s.brand ?? null,
+                    form: s.form ?? null,
+                    category: s.category ?? null,
+                })),
+                goals,
+            }
+
             const response = await fetch('/api/analyze-stack', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ supplements, goals }),
+                body: JSON.stringify(payload),
             })
 
-            const data = await response.json()
+            const data = await response.json().catch(() => null)
 
             if (!response.ok) {
-                throw new Error(data.error || 'Failed to analyze stack')
+                throw new Error(
+                    typeof data?.error === 'string' && data.error.trim()
+                        ? data.error
+                        : `Failed to analyze stack (HTTP ${response.status})`
+                )
             }
 
-            setAnalysis(data.result || 'No analysis returned.')
+            setAnalysis(data?.result || 'No analysis returned.')
         } catch (error: unknown) {
             console.error(error)
-            setErrorMsg('An error occurred while analyzing your stack. Please try again later.')
+            setErrorMsg(
+                error instanceof Error && error.message
+                    ? error.message
+                    : 'An error occurred while analyzing your stack. Please try again later.'
+            )
         } finally {
             setIsLoading(false)
         }
@@ -65,7 +83,7 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
             <DialogContent className="sm:max-w-[600px] h-[80vh] flex flex-col">
                 <DialogHeader>
                     <DialogTitle className="flex items-center">
-                        <Sparkles className="w-5 h-5 mr-2 text-[#e3fbb0]" />
+                        <Sparkles className="w-5 h-5 mr-2 text-[var(--hv-accent-warm)]" />
                         SuppSync AI Analysis
                     </DialogTitle>
                 </DialogHeader>
@@ -73,12 +91,14 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
                 <div className="flex-1 overflow-hidden flex flex-col mt-3">
                     {!analysis && !isLoading ? (
                         <div className="flex flex-col items-center justify-center h-full text-center space-y-5 px-2">
-                            <div className="w-16 h-16 rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 flex items-center justify-center">
-                                <Sparkles className="w-8 h-8 text-[#7ee8d0]" />
+                            <div className="w-16 h-16 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] flex items-center justify-center">
+                                <Sparkles className="w-8 h-8 text-[var(--hv-accent-ink)]" />
                             </div>
                             <div className="space-y-2 max-w-sm">
-                                <h3 className="font-semibold text-lg text-white">Analyze Your Stack</h3>
-                                <p className="text-sm text-white/82">
+                                <h3 className="font-semibold text-lg text-[var(--hv-text)]">
+                                    Analyze Your Stack
+                                </h3>
+                                <p className="text-sm text-[var(--hv-mute)]">
                                     Review the {supplements.length} supplements in your library for potential interactions, optimal timings, and missing staples based on your goals.
                                 </p>
                             </div>
@@ -86,7 +106,7 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
                             <div className="w-full max-w-xs space-y-2 text-left">
                                 <label
                                     htmlFor="ai-goal-input"
-                                    className="text-xs text-white/85 font-semibold block"
+                                    className="text-xs text-[var(--hv-mute)] font-semibold block"
                                 >
                                     Primary Goal
                                 </label>
@@ -101,7 +121,7 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
                             {errorMsg && (
                                 <div
                                     role="alert"
-                                    className="w-full max-w-xs p-3 bg-[#e56b5e]/16 border border-[#ffd0ca]/35 rounded-2xl text-[#ffd0ca] text-xs font-semibold"
+                                    className="w-full max-w-xs p-3 bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 rounded-2xl text-[var(--destructive-text)] text-xs font-semibold"
                                 >
                                     {errorMsg}
                                 </div>
@@ -114,23 +134,26 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
                                 Generate Report
                             </Button>
 
-                            <p className="text-[11px] text-white/75">
+                            <p className="text-[11px] text-[var(--hv-mute)]">
                                 Informational only, not medical advice.{' '}
-                                <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                <Link
+                                    href="/disclaimer"
+                                    className="text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]"
+                                >
                                     Read health disclaimer
                                 </Link>
                             </p>
                         </div>
                     ) : isLoading ? (
                         <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
-                            <Loader2 className="w-10 h-10 text-[#7ee8d0] animate-spin" />
-                            <p className="text-white/82 text-sm font-medium animate-pulse">
+                            <Loader2 className="w-10 h-10 text-[var(--hv-accent-ink)] animate-spin" />
+                            <p className="text-[var(--hv-mute)] text-sm font-medium animate-pulse">
                                 Analyzing interactions and timings...
                             </p>
                         </div>
                     ) : (
                         <ScrollArea className="flex-1 pr-4">
-                            <div className="prose prose-invert max-w-none text-sm leading-relaxed text-white/90 prose-headings:text-white prose-p:text-white/90 prose-li:text-white/90 prose-a:text-[#7ee8d0] prose-strong:text-white pb-6">
+                            <div className="prose max-w-none text-sm leading-relaxed text-[var(--hv-text)] prose-headings:text-[var(--hv-text)] prose-p:text-[var(--hv-text)] prose-li:text-[var(--hv-text)] prose-a:text-[var(--hv-accent-ink)] prose-strong:text-[var(--hv-text)] pb-6">
                                 <ReactMarkdown>{analysis || ''}</ReactMarkdown>
                             </div>
                         </ScrollArea>
@@ -138,10 +161,13 @@ export function AiAnalysisDialog({ supplements }: AiAnalysisDialogProps) {
                 </div>
 
                 {analysis && !isLoading && (
-                    <div className="pt-4 border-t border-white/14 flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-[11px] text-white/75">
+                    <div className="pt-4 border-t border-[var(--hv-line)] flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-[11px] text-[var(--hv-mute)]">
                             Not medical advice.{' '}
-                            <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                            <Link
+                                href="/disclaimer"
+                                className="text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]"
+                            >
                                 Health disclaimer
                             </Link>
                         </p>

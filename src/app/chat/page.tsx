@@ -29,6 +29,7 @@ import { Window } from '@/components/haven/haven-controls'
 import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
 import { resolveProfileIdentity } from '@/lib/profile-helpers'
+import { buildChatPagePayload } from '@/lib/gemini'
 import { cn } from '@/lib/utils'
 
 type Message = {
@@ -36,6 +37,7 @@ type Message = {
     role: 'user' | 'assistant'
     content: string
     timestamp: string
+    isError?: boolean
 }
 
 type BiomarkerSummary = {
@@ -378,22 +380,22 @@ export default function ChatPage() {
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         }
 
+        const snapshotMessages = messages
         setMessages((prev) => [...prev, userMsg])
         setInput('')
         setLiveTranscript('')
         setThinkingStep(0)
         setIsLoading(true)
 
-        const payload = {
-            messages: [...messages, userMsg],
-            context: {
-                supplements: userContext.stack.map((s) => ({ name: s })),
-                recentScores: userContext.scores,
-                biomarkers: userContext.biomarkers,
-                goals: userContext.goals,
-                genotypes: userContext.genotypes,
-            },
-        }
+        const payload = buildChatPagePayload({
+            messages: snapshotMessages,
+            userMessage: userMsg,
+            stack: userContext.stack,
+            scores: userContext.scores,
+            biomarkers: userContext.biomarkers,
+            goals: userContext.goals,
+            genotypes: userContext.genotypes,
+        })
 
         try {
             const res = await fetch('/api/chat', {
@@ -402,8 +404,8 @@ export default function ChatPage() {
                 body: JSON.stringify(payload),
             })
 
-            if (res.ok) {
-                const reader = res.body?.getReader()
+            if (res.ok && res.body) {
+                const reader = res.body.getReader()
                 const decoder = new TextDecoder()
                 let responseText = ''
 
@@ -421,33 +423,50 @@ export default function ChatPage() {
                     },
                 ])
 
-                if (reader) {
-                    while (true) {
-                        const { done, value } = await reader.read()
-                        if (done) break
+                while (true) {
+                    const { done, value } = await reader.read()
+                    if (done) break
 
-                        const chunk = decoder.decode(value, { stream: true })
-                        responseText += chunk
+                    const chunk = decoder.decode(value, { stream: true })
+                    responseText += chunk
 
-                        setMessages((prev) =>
-                            prev.map((m) =>
-                                m.id === assistantMsgId ? { ...m, content: responseText } : m
-                            )
+                    setMessages((prev) =>
+                        prev.map((m) =>
+                            m.id === assistantMsgId ? { ...m, content: responseText } : m
                         )
-                    }
+                    )
+                }
+                const tail = decoder.decode()
+                if (tail) {
+                    responseText += tail
+                    setMessages((prev) =>
+                        prev.map((m) =>
+                            m.id === assistantMsgId ? { ...m, content: responseText } : m
+                        )
+                    )
+                }
 
-                    if (shouldAutoSpeak && responseText) {
-                        speakText(responseText, assistantMsgId)
-                    }
+                if (!responseText.trim()) {
+                    setMessages((prev) =>
+                        prev.map((m) =>
+                            m.id === assistantMsgId
+                                ? {
+                                      ...m,
+                                      content: 'Stack Coach returned an empty response. Please try again.',
+                                      isError: true,
+                                  }
+                                : m
+                        )
+                    )
+                } else if (shouldAutoSpeak) {
+                    speakText(responseText, assistantMsgId)
                 }
             } else {
-                let errorMsg = 'Unable to complete the request. Please try again.'
-                try {
-                    const errObj = await res.json()
-                    if (errObj.error) errorMsg = `Error: ${errObj.error}`
-                } catch {
-                    // ignore JSON parse error
-                }
+                const errObj = await res.json().catch(() => null)
+                const errorMsg =
+                    typeof errObj?.error === 'string' && errObj.error.trim()
+                        ? errObj.error
+                        : `Unable to complete the request (HTTP ${res.status}).`
                 setMessages((prev) => [
                     ...prev,
                     {
@@ -458,6 +477,7 @@ export default function ChatPage() {
                             hour: '2-digit',
                             minute: '2-digit',
                         }),
+                        isError: true,
                     },
                 ])
             }
@@ -473,6 +493,7 @@ export default function ChatPage() {
                         hour: '2-digit',
                         minute: '2-digit',
                     }),
+                    isError: true,
                 },
             ])
         } finally {
@@ -569,16 +590,16 @@ export default function ChatPage() {
     const latestScore = userContext.scores[0]
 
     return (
-        <Window strong className="flex h-full w-full p-0 overflow-hidden text-white relative">
+        <Window strong className="flex h-full w-full p-0 overflow-hidden text-[var(--hv-text)] relative">
             {/* Left Context Sidebar */}
             {showLeftSidebar && (
-                <aside className="hidden lg:flex w-[280px] flex-col border-r border-white/14 bg-white/[0.04] shrink-0 h-full">
-                    <div className="p-4 border-b border-white/14 flex items-center justify-between">
+                <aside className="hidden lg:flex w-[280px] flex-col border-r border-[var(--hv-line)] bg-[var(--hv-card)] shrink-0 h-full">
+                    <div className="p-4 border-b border-[var(--hv-line)] flex items-center justify-between">
                         <div className="flex items-center space-x-2">
-                            <Activity className="w-4 h-4 text-[#7ee8d0]" aria-hidden="true" />
-                            <span className="text-xs font-semibold text-white">Your Context</span>
+                            <Activity className="w-4 h-4 text-[var(--hv-accent-ink)]" aria-hidden="true" />
+                            <span className="text-xs font-semibold text-[var(--hv-text)]">Your Context</span>
                         </div>
-                        <span className="text-[11px] text-[#7ee8d0] font-medium">
+                        <span className="text-[11px] text-[var(--hv-accent-ink)] font-medium">
                             {isContextLoading ? 'Loading...' : 'Synced'}
                         </span>
                     </div>
@@ -591,39 +612,39 @@ export default function ChatPage() {
                         ) : (
                             <>
                                 {/* Latest Subjective Scores */}
-                                <div className="p-3.5 rounded-2xl bg-white/[0.06] border border-white/14 space-y-2">
-                                    <span className="text-[11px] font-semibold text-white/80 block">
+                                <div className="p-3.5 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] space-y-2">
+                                    <span className="text-[11px] font-semibold text-[var(--hv-mute)] block">
                                         Latest Check-in
                                     </span>
                                     {latestScore ? (
                                         <div className="grid grid-cols-3 gap-2 text-center pt-1">
                                             <div>
-                                                <span className="text-[10px] text-white/75 block">
+                                                <span className="text-[10px] text-[var(--hv-mute)] block">
                                                     Energy
                                                 </span>
-                                                <span className="text-sm font-bold text-[#e3fbb0] tabular-nums">
+                                                <span className="text-sm font-bold text-[var(--hv-accent-warm)] tabular-nums">
                                                     {latestScore.energy_score ?? '—'}
                                                 </span>
                                             </div>
                                             <div>
-                                                <span className="text-[10px] text-white/75 block">
+                                                <span className="text-[10px] text-[var(--hv-mute)] block">
                                                     Focus
                                                 </span>
-                                                <span className="text-sm font-bold text-[#7ee8d0] tabular-nums">
+                                                <span className="text-sm font-bold text-[var(--hv-accent-ink)] tabular-nums">
                                                     {latestScore.focus_score ?? '—'}
                                                 </span>
                                             </div>
                                             <div>
-                                                <span className="text-[10px] text-white/75 block">
+                                                <span className="text-[10px] text-[var(--hv-mute)] block">
                                                     Sleep
                                                 </span>
-                                                <span className="text-sm font-bold text-white tabular-nums">
+                                                <span className="text-sm font-bold text-[var(--hv-text)] tabular-nums">
                                                     {latestScore.sleep_score ?? '—'}
                                                 </span>
                                             </div>
                                         </div>
                                     ) : (
-                                        <p className="text-xs text-white/75">
+                                        <p className="text-xs text-[var(--hv-mute)]">
                                             No check-ins logged yet.
                                         </p>
                                     )}
@@ -631,23 +652,23 @@ export default function ChatPage() {
 
                                 {/* Active Supplement Stack */}
                                 <div className="space-y-2">
-                                    <div className="flex justify-between items-center text-white/80 text-[11px] font-semibold">
+                                    <div className="flex justify-between items-center text-[var(--hv-mute)] text-[11px] font-semibold">
                                         <span>Active Stack ({userContext.stack.length})</span>
-                                        <Pill className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                                        <Pill className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                                     </div>
                                     <div className="space-y-1.5">
                                         {userContext.stack.length === 0 ? (
-                                            <div className="p-3 rounded-2xl bg-white/[0.06] border border-white/14 text-white/75 text-xs">
+                                            <div className="p-3 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] text-[var(--hv-mute)] text-xs">
                                                 No supplements logged yet.
                                             </div>
                                         ) : (
                                             userContext.stack.map((supp, idx) => (
                                                 <div
                                                     key={idx}
-                                                    className="p-2.5 rounded-2xl bg-white/[0.06] border border-white/14 flex items-center justify-between text-white text-xs font-medium"
+                                                    className="p-2.5 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] flex items-center justify-between text-[var(--hv-text)] text-xs font-medium"
                                                 >
                                                     <span className="truncate max-w-[180px]">{supp}</span>
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#7ee8d0] shrink-0" />
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-[#3cc4b4] shrink-0" />
                                                 </div>
                                             ))
                                         )}
@@ -656,25 +677,25 @@ export default function ChatPage() {
 
                                 {/* Recent Biomarkers */}
                                 <div className="space-y-2">
-                                    <div className="flex justify-between items-center text-white/80 text-[11px] font-semibold">
+                                    <div className="flex justify-between items-center text-[var(--hv-mute)] text-[11px] font-semibold">
                                         <span>Recent Biomarkers</span>
-                                        <FlaskConical className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                                        <FlaskConical className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                                     </div>
                                     <div className="space-y-1.5">
                                         {userContext.biomarkers.length === 0 ? (
-                                            <div className="p-3 bg-white/[0.06] border border-white/14 rounded-2xl text-white/75 text-xs">
+                                            <div className="p-3 bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl text-[var(--hv-mute)] text-xs">
                                                 No biomarkers logged yet.
                                             </div>
                                         ) : (
                                             userContext.biomarkers.map((b, idx) => (
                                                 <div
                                                     key={idx}
-                                                    className="p-2.5 rounded-2xl bg-white/[0.06] border border-white/14 flex justify-between items-center gap-2"
+                                                    className="p-2.5 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] flex justify-between items-center gap-2"
                                                 >
-                                                    <span className="text-white truncate max-w-[130px]">
+                                                    <span className="text-[var(--hv-text)] truncate max-w-[130px]">
                                                         {b?.name || 'Marker'}
                                                     </span>
-                                                    <span className="text-[#7ee8d0] font-semibold shrink-0 tabular-nums">
+                                                    <span className="text-[var(--hv-accent-ink)] font-semibold shrink-0 tabular-nums">
                                                         {b?.value ?? '—'} {b?.unit || ''}
                                                     </span>
                                                 </div>
@@ -685,12 +706,12 @@ export default function ChatPage() {
 
                                 {/* Genotypes */}
                                 <div className="space-y-2">
-                                    <div className="flex justify-between items-center text-white/80 text-[11px] font-semibold">
+                                    <div className="flex justify-between items-center text-[var(--hv-mute)] text-[11px] font-semibold">
                                         <span>Genotypes</span>
-                                        <Dna className="w-3.5 h-3.5 text-[#e3fbb0]" aria-hidden="true" />
+                                        <Dna className="w-3.5 h-3.5 text-[var(--hv-accent-warm)]" aria-hidden="true" />
                                     </div>
                                     {userContext.genotypes.length === 0 ? (
-                                        <div className="p-3 bg-white/[0.06] border border-white/14 rounded-2xl text-white/75 text-xs">
+                                        <div className="p-3 bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl text-[var(--hv-mute)] text-xs">
                                             No DNA markers logged.
                                         </div>
                                     ) : (
@@ -698,12 +719,12 @@ export default function ChatPage() {
                                             {userContext.genotypes.map((g, idx) => (
                                                 <div
                                                     key={idx}
-                                                    className="p-2.5 rounded-2xl bg-white/[0.06] border border-white/14 flex justify-between items-center gap-2"
+                                                    className="p-2.5 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] flex justify-between items-center gap-2"
                                                 >
-                                                    <span className="text-white font-medium truncate">
+                                                    <span className="text-[var(--hv-text)] font-medium truncate">
                                                         {g?.marker_name || 'Marker'}
                                                     </span>
-                                                    <span className="text-[11px] text-[#e3fbb0] font-medium shrink-0">
+                                                    <span className="text-[11px] text-[var(--hv-accent-warm)] font-medium shrink-0">
                                                         {g?.status || '—'}
                                                     </span>
                                                 </div>
@@ -715,11 +736,11 @@ export default function ChatPage() {
                         )}
                     </div>
 
-                    <div className="p-3.5 border-t border-white/14 bg-white/[0.04] text-[11px] text-white/78 leading-relaxed">
+                    <div className="p-3.5 border-t border-[var(--hv-line)] bg-[var(--hv-card)] text-[11px] text-[var(--hv-mute)] leading-relaxed">
                         Educational supplement guidance only.{' '}
                         <Link
                             href="/disclaimer"
-                            className="text-[#e3fbb0] underline underline-offset-4 font-semibold"
+                            className="text-[var(--hv-accent-warm)] underline underline-offset-4 font-semibold"
                         >
                             Medical disclaimer
                         </Link>
@@ -729,11 +750,11 @@ export default function ChatPage() {
 
             {/* Main Chat Column */}
             <div className="flex-1 flex flex-col h-full min-w-0 relative overflow-hidden">
-                <header className="h-14 sm:h-16 px-3 sm:px-6 border-b border-white/14 flex items-center justify-between shrink-0 gap-2">
+                <header className="h-14 sm:h-16 px-3 sm:px-6 border-b border-[var(--hv-line)] flex items-center justify-between shrink-0 gap-2">
                     <div className="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
                         <Link
                             href="/dashboard"
-                            className="p-2 rounded-full bg-white/10 border border-white/16 text-white hover:bg-white/18 shrink-0"
+                            className="p-2 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:border-[var(--hv-accent-ink)] shrink-0"
                             aria-label="Back to dashboard"
                         >
                             <ArrowLeft className="w-4 h-4" />
@@ -741,20 +762,20 @@ export default function ChatPage() {
                         <button
                             type="button"
                             onClick={() => setShowLeftSidebar(!showLeftSidebar)}
-                            className="hidden lg:flex w-8 h-8 rounded-full bg-white/10 border border-white/16 hover:bg-white/18 items-center justify-center text-white cursor-pointer shrink-0"
+                            className="hidden lg:flex w-8 h-8 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] hover:border-[var(--hv-accent-ink)] items-center justify-center text-[var(--hv-text)] cursor-pointer shrink-0"
                             title="Toggle Context Sidebar"
                             aria-label="Toggle Context Sidebar"
                         >
                             <Sliders className="w-4 h-4" />
                         </button>
 
-                        <div className="w-9 h-9 rounded-full bg-[image:var(--hv-grad)] flex items-center justify-center shrink-0 text-[#1d3a35]">
+                        <div className="w-9 h-9 rounded-full bg-[image:var(--hv-grad)] flex items-center justify-center shrink-0 text-[var(--hv-ink-grad)]">
                             <Bot className="w-5 h-5" aria-hidden="true" />
                         </div>
 
                         <div className="min-w-0">
-                            <h1 className="text-sm font-semibold text-white truncate">Stack Coach</h1>
-                            <p className="text-[11px] text-white/78 truncate">
+                            <h1 className="text-sm font-semibold text-[var(--hv-text)] truncate">Stack Coach</h1>
+                            <p className="text-[11px] text-[var(--hv-mute)] truncate">
                                 Supplement &amp; routine assistant
                             </p>
                         </div>
@@ -763,7 +784,7 @@ export default function ChatPage() {
                     <div className="flex items-center space-x-2 shrink-0">
                         <Link
                             href="/disclaimer"
-                            className="hidden sm:inline text-xs font-medium text-[#e3fbb0] hover:text-white underline underline-offset-4 mr-1"
+                            className="hidden sm:inline text-xs font-medium text-[var(--hv-accent-warm)] hover:text-[var(--hv-text)] underline underline-offset-4 mr-1"
                         >
                             Disclaimer
                         </Link>
@@ -773,8 +794,8 @@ export default function ChatPage() {
                             className={cn(
                                 'px-3 py-1.5 rounded-full border text-xs font-semibold flex items-center space-x-1.5 cursor-pointer transition-colors',
                                 isVoiceOpen || isSpeaking
-                                    ? 'bg-white text-[#1b1d19] border-white'
-                                    : 'bg-white/10 border-white/18 hover:bg-white/18 text-white'
+                                    ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
+                                    : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] hover:border-[var(--hv-accent-ink)] text-[var(--hv-text)]'
                             )}
                         >
                             <Mic className="w-3.5 h-3.5" aria-hidden="true" />
@@ -784,7 +805,7 @@ export default function ChatPage() {
                         <button
                             type="button"
                             onClick={() => setMessages([])}
-                            className="w-8 h-8 rounded-full bg-white/10 border border-white/18 hover:bg-white/18 flex items-center justify-center text-white cursor-pointer"
+                            className="w-8 h-8 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] hover:border-[var(--hv-accent-ink)] flex items-center justify-center text-[var(--hv-text)] cursor-pointer"
                             title="Clear Chat"
                             aria-label="Clear chat"
                         >
@@ -798,18 +819,18 @@ export default function ChatPage() {
                     {messages.length === 0 && (
                         <div className="max-w-3xl mx-auto py-4 sm:py-6 space-y-6">
                             <div className="flex flex-col items-center text-center space-y-3">
-                                <div className="w-14 h-14 rounded-full bg-[image:var(--hv-grad)] flex items-center justify-center text-[#1d3a35]">
+                                <div className="w-14 h-14 rounded-full bg-[image:var(--hv-grad)] flex items-center justify-center text-[var(--hv-ink-grad)]">
                                     <Bot className="w-7 h-7" aria-hidden="true" />
                                 </div>
                                 <div>
-                                    <h2 className="text-lg font-semibold text-white">
+                                    <h2 className="text-lg font-semibold text-[var(--hv-text)]">
                                         Supplement Stack Coach
                                     </h2>
-                                    <p className="text-xs text-white/80 max-w-md mt-1 leading-relaxed">
+                                    <p className="text-xs text-[var(--hv-mute)] max-w-md mt-1 leading-relaxed">
                                         Ask questions about supplement timing, interactions, label doses, or how your logged stack aligns with your goals.{' '}
                                         <Link
                                             href="/disclaimer"
-                                            className="text-[#e3fbb0] underline underline-offset-4"
+                                            className="text-[var(--hv-accent-warm)] underline underline-offset-4"
                                         >
                                             Medical disclaimer
                                         </Link>
@@ -818,7 +839,7 @@ export default function ChatPage() {
                             </div>
 
                             <div className="space-y-3">
-                                <span className="text-xs font-semibold text-white/78 block text-center">
+                                <span className="text-xs font-semibold text-[var(--hv-mute)] block text-center">
                                     Suggested Prompts
                                 </span>
 
@@ -830,16 +851,16 @@ export default function ChatPage() {
                                                 type="button"
                                                 key={idx}
                                                 onClick={() => sendMessage(chip.prompt)}
-                                                className="p-3.5 rounded-2xl bg-white/[0.06] border border-white/14 hover:border-white/28 hover:bg-white/[0.11] transition-colors text-left group flex flex-col justify-between space-y-3 cursor-pointer"
+                                                className="p-3.5 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] hover:border-[var(--hv-accent-ink)] hover:bg-[var(--hv-pill-bg)] transition-colors text-left group flex flex-col justify-between space-y-3 cursor-pointer"
                                             >
-                                                <div className="w-7 h-7 rounded-xl bg-white/10 border border-white/16 flex items-center justify-center text-[#7ee8d0]">
+                                                <div className="w-7 h-7 rounded-xl bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] flex items-center justify-center text-[var(--hv-accent-ink)]">
                                                     <ChipIcon className="w-3.5 h-3.5" aria-hidden="true" />
                                                 </div>
                                                 <div>
-                                                    <span className="text-xs font-semibold text-white block">
+                                                    <span className="text-xs font-semibold text-[var(--hv-text)] block">
                                                         {chip.label}
                                                     </span>
-                                                    <span className="text-[11px] text-white/75 block mt-0.5 line-clamp-2">
+                                                    <span className="text-[11px] text-[var(--hv-mute)] block mt-0.5 line-clamp-2">
                                                         {chip.prompt}
                                                     </span>
                                                 </div>
@@ -859,7 +880,7 @@ export default function ChatPage() {
                                 msg.role === 'user' ? 'items-end' : 'items-start'
                             )}
                         >
-                            <div className="flex items-center space-x-2 text-[11px] text-white/75 px-1">
+                            <div className="flex items-center space-x-2 text-[11px] text-[var(--hv-mute)] px-1">
                                 <span>
                                     {msg.role === 'user' ? userContext.profileName : 'Stack Coach'}
                                 </span>
@@ -871,8 +892,10 @@ export default function ChatPage() {
                                 className={cn(
                                     'rounded-2xl p-4 sm:p-5',
                                     msg.role === 'user'
-                                        ? 'bg-white text-[#1b1d19] rounded-tr-sm max-w-[85%]'
-                                        : 'bg-white/[0.08] border border-white/16 text-white rounded-tl-sm w-full'
+                                        ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] rounded-tr-sm max-w-[85%]'
+                                        : msg.isError
+                                        ? 'bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 text-[var(--destructive-text)] rounded-tl-sm w-full'
+                                        : 'bg-[var(--hv-card)] border border-[var(--hv-line)] text-[var(--hv-text)] rounded-tl-sm w-full'
                                 )}
                             >
                                 {msg.role === 'user' ? (
@@ -885,53 +908,53 @@ export default function ChatPage() {
                                             components={{
                                                 h1: (props) => (
                                                     <h1
-                                                        className="text-sm font-bold text-white mt-4 mb-2 border-b border-white/16 pb-1"
+                                                        className="text-sm font-bold text-[var(--hv-text)] mt-4 mb-2 border-b border-[var(--hv-line)] pb-1"
                                                         {...props}
                                                     />
                                                 ),
                                                 h2: (props) => (
                                                     <h2
-                                                        className="text-xs font-bold text-white mt-3 mb-1.5"
+                                                        className="text-xs font-bold text-[var(--hv-text)] mt-3 mb-1.5"
                                                         {...props}
                                                     />
                                                 ),
                                                 h3: (props) => (
                                                     <h3
-                                                        className="text-xs font-semibold text-[#7ee8d0] mt-2 mb-1"
+                                                        className="text-xs font-semibold text-[var(--hv-accent-ink)] mt-2 mb-1"
                                                         {...props}
                                                     />
                                                 ),
                                                 p: (props) => (
                                                     <p
-                                                        className="text-white/92 leading-relaxed my-1.5"
+                                                        className="leading-relaxed my-1.5"
                                                         {...props}
                                                     />
                                                 ),
                                                 ul: (props) => (
                                                     <ul
-                                                        className="list-disc list-inside space-y-1 my-2 text-white/92 pl-2"
+                                                        className="list-disc list-inside space-y-1 my-2 pl-2"
                                                         {...props}
                                                     />
                                                 ),
                                                 ol: (props) => (
                                                     <ol
-                                                        className="list-decimal list-inside space-y-1 my-2 text-white/92 pl-2"
+                                                        className="list-decimal list-inside space-y-1 my-2 pl-2"
                                                         {...props}
                                                     />
                                                 ),
                                                 li: (props) => <li className="my-0.5" {...props} />,
                                                 strong: (props) => (
-                                                    <strong className="font-semibold text-[#e3fbb0]" {...props} />
+                                                    <strong className="font-semibold text-[var(--hv-accent-warm)]" {...props} />
                                                 ),
                                                 blockquote: (props) => (
                                                     <blockquote
-                                                        className="border-l-2 border-[#7ee8d0] pl-3 italic text-white/85 bg-white/[0.06] py-1.5 rounded-r-xl my-2"
+                                                        className="border-l-2 border-[var(--hv-accent-ink)] pl-3 italic text-[var(--hv-mute)] bg-[var(--hv-card)] py-1.5 rounded-r-xl my-2"
                                                         {...props}
                                                     />
                                                 ),
                                                 code: (props) => (
                                                     <code
-                                                        className="bg-white/12 px-1.5 py-0.5 rounded border border-white/16 text-[#e3fbb0] font-mono text-[11px]"
+                                                        className="bg-[var(--hv-pill-bg)] px-1.5 py-0.5 rounded border border-[var(--hv-pill-border)] text-[var(--hv-accent-warm)] font-mono text-[11px]"
                                                         {...props}
                                                     />
                                                 ),
@@ -940,8 +963,8 @@ export default function ChatPage() {
                                             {msg.content}
                                         </ReactMarkdown>
 
-                                        {msg.content && (
-                                            <div className="pt-3 border-t border-white/12 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                        {msg.content && !msg.isError && (
+                                            <div className="pt-3 border-t border-[var(--hv-line)] flex flex-wrap items-center justify-between gap-2 text-[11px]">
                                                 <div className="flex flex-wrap gap-2">
                                                     <button
                                                         type="button"
@@ -949,14 +972,14 @@ export default function ChatPage() {
                                                         className={cn(
                                                             'px-3 py-1.5 rounded-full border transition-colors flex items-center space-x-1.5 cursor-pointer font-medium',
                                                             currentlySpeakingId === msg.id && isSpeaking
-                                                                ? 'bg-white text-[#1b1d19] border-white'
-                                                                : 'bg-white/10 border-white/16 hover:bg-white/18 text-white'
+                                                                ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
+                                                                : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] hover:border-[var(--hv-accent-ink)] text-[var(--hv-text)]'
                                                         )}
                                                     >
                                                         {currentlySpeakingId === msg.id && isSpeaking ? (
                                                             <VolumeX className="w-3.5 h-3.5" />
                                                         ) : (
-                                                            <Volume2 className="w-3.5 h-3.5 text-[#7ee8d0]" />
+                                                            <Volume2 className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" />
                                                         )}
                                                         <span>
                                                             {currentlySpeakingId === msg.id && isSpeaking
@@ -968,9 +991,9 @@ export default function ChatPage() {
                                                     <button
                                                         type="button"
                                                         onClick={() => copyResponse(msg.content)}
-                                                        className="px-3 py-1.5 rounded-full bg-white/10 border border-white/16 hover:bg-white/18 text-white flex items-center space-x-1.5 cursor-pointer font-medium"
+                                                        className="px-3 py-1.5 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] hover:border-[var(--hv-accent-ink)] text-[var(--hv-text)] flex items-center space-x-1.5 cursor-pointer font-medium"
                                                     >
-                                                        <Copy className="w-3.5 h-3.5 text-[#7ee8d0]" />
+                                                        <Copy className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" />
                                                         <span>Copy</span>
                                                     </button>
 
@@ -981,15 +1004,15 @@ export default function ChatPage() {
                                                                 'Explain the practical timing and product-label guidance for this.'
                                                             )
                                                         }
-                                                        className="px-3 py-1.5 rounded-full bg-white/10 border border-white/16 hover:bg-white/18 text-white flex items-center space-x-1.5 cursor-pointer font-medium"
+                                                        className="px-3 py-1.5 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] hover:border-[var(--hv-accent-ink)] text-[var(--hv-text)] flex items-center space-x-1.5 cursor-pointer font-medium"
                                                     >
-                                                        <Brain className="w-3.5 h-3.5 text-[#e3fbb0]" />
+                                                        <Brain className="w-3.5 h-3.5 text-[var(--hv-accent-warm)]" />
                                                         <span>Follow-up</span>
                                                     </button>
                                                 </div>
                                                 <Link
                                                     href="/disclaimer"
-                                                    className="text-[11px] font-medium text-white/75 hover:text-[#e3fbb0] underline underline-offset-4"
+                                                    className="text-[11px] font-medium text-[var(--hv-mute)] hover:text-[var(--hv-accent-warm)] underline underline-offset-4"
                                                 >
                                                     Medical disclaimer
                                                 </Link>
@@ -1002,17 +1025,17 @@ export default function ChatPage() {
                     ))}
 
                     {isLoading && (
-                        <div className="max-w-4xl mx-auto p-4 rounded-2xl bg-white/[0.06] border border-white/16 flex items-center space-x-3 text-xs">
-                            <RefreshCw className="w-4 h-4 text-[#7ee8d0] animate-spin shrink-0" />
-                            <p className="text-white font-medium">{THINKING_STEPS[thinkingStep]}</p>
+                        <div className="max-w-4xl mx-auto p-4 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] flex items-center space-x-3 text-xs">
+                            <RefreshCw className="w-4 h-4 text-[var(--hv-accent-ink)] animate-spin shrink-0" />
+                            <p className="text-[var(--hv-text)] font-medium">{THINKING_STEPS[thinkingStep]}</p>
                         </div>
                     )}
                 </div>
 
                 {/* Input Bar */}
-                <div className="p-3 sm:p-4 border-t border-white/14 shrink-0">
+                <div className="p-3 sm:p-4 border-t border-[var(--hv-line)] shrink-0">
                     <div className="max-w-4xl mx-auto">
-                        <div className="p-2 rounded-[24px] bg-white/10 border border-white/24 focus-within:border-[#e3fbb0] focus-within:ring-2 focus-within:ring-[#e3fbb0]/30 space-y-1.5">
+                        <div className="p-2 rounded-[24px] bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] focus-within:border-[var(--hv-accent-ink)] focus-within:ring-2 focus-within:ring-[var(--hv-accent-ink)]/25 space-y-1.5">
                             <textarea
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
@@ -1023,19 +1046,19 @@ export default function ChatPage() {
                                     }
                                 }}
                                 placeholder="Ask a question about your supplement stack, timing, or lab results..."
-                                className="w-full bg-transparent text-xs text-white placeholder:text-white/60 focus:outline-none resize-none min-h-[40px] max-h-[120px] px-2.5 py-1"
+                                className="w-full bg-transparent text-xs text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] focus:outline-none resize-none min-h-[40px] max-h-[120px] px-2.5 py-1"
                                 rows={2}
                             />
 
-                            <div className="flex items-center justify-between border-t border-white/12 pt-1.5 px-1">
+                            <div className="flex items-center justify-between border-t border-[var(--hv-line)] pt-1.5 px-1">
                                 <button
                                     type="button"
                                     onClick={startVoiceRecognition}
                                     className={cn(
                                         'p-1.5 rounded-full transition-colors cursor-pointer',
                                         isVoiceOpen
-                                            ? 'text-[#1d3a35] bg-[#7ee8d0]'
-                                            : 'text-white/78 hover:text-white'
+                                            ? 'bg-[image:var(--hv-grad)] text-[var(--hv-ink-grad)]'
+                                            : 'text-[var(--hv-mute)] hover:text-[var(--hv-text)]'
                                     )}
                                     title="Voice input"
                                     aria-label="Voice input"
@@ -1043,13 +1066,13 @@ export default function ChatPage() {
                                     <Mic className="w-4 h-4" />
                                 </button>
 
-                                <div className="flex items-center space-x-3 text-xs text-white/75">
+                                <div className="flex items-center space-x-3 text-xs text-[var(--hv-mute)]">
                                     <span className="tabular-nums">{input.length} / 2000</span>
                                     <button
                                         type="button"
                                         onClick={() => sendMessage()}
                                         disabled={!input.trim() || isLoading}
-                                        className="h-9 px-4 bg-white hover:bg-[#e3fbb0] text-[#1b1d19] rounded-full font-semibold text-xs disabled:opacity-40 disabled:pointer-events-none flex items-center space-x-1.5 cursor-pointer transition-colors"
+                                        className="h-9 px-4 bg-[var(--hv-btn-bg)] hover:opacity-90 text-[var(--hv-btn-ink)] rounded-full font-semibold text-xs disabled:opacity-40 disabled:pointer-events-none flex items-center space-x-1.5 cursor-pointer transition-opacity"
                                     >
                                         <span>Send</span>
                                         <Send className="w-3.5 h-3.5" />
@@ -1063,27 +1086,27 @@ export default function ChatPage() {
 
             {/* Voice Mode Modal */}
             {isVoiceOpen && (
-                <div className="fixed inset-0 bg-[#1b1d19]/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+                <div className="fixed inset-0 bg-[#1b1d19]/65 z-50 flex items-center justify-center p-4">
                     <div
                         role="dialog"
                         aria-modal="true"
                         aria-label="Voice input"
-                        className="hv-glass hv-strong max-w-md w-full p-7 rounded-[28px] text-center space-y-5 relative text-white"
+                        className="hv-glass hv-strong max-w-md w-full p-7 rounded-[28px] text-center space-y-5 relative text-[var(--hv-text)]"
                     >
                         <button
                             type="button"
                             onClick={cancelVoice}
-                            className="absolute right-4 top-4 text-white/75 hover:text-white p-1 rounded-full cursor-pointer"
+                            className="absolute right-4 top-4 text-[var(--hv-mute)] hover:text-[var(--hv-text)] p-1 rounded-full cursor-pointer"
                             aria-label="Close voice input"
                         >
                             <X className="w-4 h-4" />
                         </button>
 
                         <div className="space-y-1">
-                            <span className="text-xs font-semibold text-[#7ee8d0] block">
+                            <span className="text-xs font-semibold text-[var(--hv-accent-ink)] block">
                                 Voice Input
                             </span>
-                            <h3 className="text-sm font-bold text-white">
+                            <h3 className="text-sm font-bold text-[var(--hv-text)]">
                                 {voiceState === 'listening'
                                     ? 'Listening...'
                                     : voiceState === 'transcribing'
@@ -1092,9 +1115,9 @@ export default function ChatPage() {
                             </h3>
                         </div>
 
-                        <div className="p-4 rounded-2xl bg-white/[0.06] border border-white/14 text-left space-y-1 min-h-[72px]">
-                            <span className="text-[11px] text-white/75 block">Transcript</span>
-                            <p className="text-xs text-white leading-relaxed">
+                        <div className="p-4 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] text-left space-y-1 min-h-[72px]">
+                            <span className="text-[11px] text-[var(--hv-mute)] block">Transcript</span>
+                            <p className="text-xs text-[var(--hv-text)] leading-relaxed">
                                 {liveTranscript || input || 'Speak into your microphone...'}
                             </p>
                         </div>
@@ -1103,14 +1126,14 @@ export default function ChatPage() {
                             <button
                                 type="button"
                                 onClick={cancelVoice}
-                                className="flex-1 h-10 border border-white/24 hover:bg-white/14 text-white rounded-full cursor-pointer"
+                                className="flex-1 h-10 border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] hover:border-[var(--hv-accent-ink)] text-[var(--hv-text)] rounded-full cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="button"
                                 onClick={stopVoiceAndSend}
-                                className="flex-1 h-10 bg-white hover:bg-[#e3fbb0] text-[#1b1d19] rounded-full cursor-pointer"
+                                className="flex-1 h-10 bg-[var(--hv-btn-bg)] hover:opacity-90 text-[var(--hv-btn-ink)] rounded-full cursor-pointer"
                             >
                                 Send
                             </button>

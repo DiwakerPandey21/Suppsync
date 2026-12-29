@@ -12,21 +12,21 @@ export function DashboardSkeleton() {
             >
                 <div className="hv-grid">
                     <div className="hv-col">
-                        <div className="h-[228px] rounded-[28px] bg-white/[0.075] border border-white/14" />
+                        <div className="h-[228px] rounded-[28px] bg-[var(--hv-card)] border border-[var(--hv-line)]" />
                         <div className="hv-split">
                             <div className="hv-col">
-                                <div className="h-[70px] rounded-[40px] bg-white/[0.075] border border-white/14" />
-                                <div className="h-[180px] rounded-[28px] bg-white/[0.075] border border-white/14" />
+                                <div className="h-[70px] rounded-[40px] bg-[var(--hv-card)] border border-[var(--hv-line)]" />
+                                <div className="h-[180px] rounded-[28px] bg-[var(--hv-card)] border border-[var(--hv-line)]" />
                             </div>
                             <div className="hv-col">
-                                <div className="h-[224px] rounded-[28px] bg-white/[0.075] border border-white/14" />
-                                <div className="h-[70px] rounded-[40px] bg-white/[0.075] border border-white/14" />
+                                <div className="h-[224px] rounded-[28px] bg-[var(--hv-card)] border border-[var(--hv-line)]" />
+                                <div className="h-[70px] rounded-[40px] bg-[var(--hv-card)] border border-[var(--hv-line)]" />
                             </div>
                         </div>
                     </div>
                     <div className="hv-col">
-                        <div className="h-[402px] rounded-[28px] bg-white/[0.075] border border-white/14" />
-                        <div className="h-[140px] rounded-[28px] bg-white/[0.075] border border-white/14" />
+                        <div className="h-[402px] rounded-[28px] bg-[var(--hv-card)] border border-[var(--hv-line)]" />
+                        <div className="h-[140px] rounded-[28px] bg-[var(--hv-card)] border border-[var(--hv-line)]" />
                     </div>
                 </div>
                 <span className="sr-only">Loading dashboard...</span>

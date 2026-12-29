@@ -209,10 +209,10 @@ export function CommunityChallenges({
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/14">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--hv-line)]">
                 <div className="flex items-center space-x-2">
-                    <Trophy className="w-4 h-4 text-[#e3fbb0]" aria-hidden="true" />
-                    <h3 className="text-sm font-semibold text-white">
+                    <Trophy className="w-4 h-4 text-[var(--hv-accent-warm)]" aria-hidden="true" />
+                    <h3 className="text-sm font-semibold text-[var(--hv-text)]">
                         Challenges ({challenges.length})
                     </h3>
                 </div>
@@ -222,7 +222,7 @@ export function CommunityChallenges({
                         setShowCreate(!showCreate)
                         setErrorMsg('')
                     }}
-                    className="inline-flex items-center space-x-1 text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] cursor-pointer"
+                    className="inline-flex items-center space-x-1 text-xs font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] cursor-pointer"
                 >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Create</span>
@@ -230,13 +230,13 @@ export function CommunityChallenges({
             </div>
 
             {showCreate && (
-                <div className="bg-white/[0.06] border border-white/16 rounded-2xl p-4 space-y-3">
+                <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl p-4 space-y-3">
                     <div className="flex justify-between items-center">
-                        <h4 className="text-xs font-semibold text-white">New Challenge</h4>
+                        <h4 className="text-xs font-semibold text-[var(--hv-text)]">New Challenge</h4>
                         <button
                             type="button"
                             onClick={() => setShowCreate(false)}
-                            className="text-white/75 hover:text-white cursor-pointer"
+                            className="text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer"
                             aria-label="Close"
                         >
                             <X className="w-4 h-4" />
@@ -256,22 +256,22 @@ export function CommunityChallenges({
                         className="h-9 text-xs"
                     />
                     <div className="flex items-center justify-between text-xs">
-                        <span className="text-white/80 font-medium">Duration</span>
+                        <span className="text-[var(--hv-mute)] font-medium">Duration</span>
                         <select
                             value={newDays}
                             onChange={(e) => setNewDays(parseInt(e.target.value, 10))}
-                            className="bg-white/10 border border-white/24 rounded-full px-3 py-1.5 text-xs text-white [color-scheme:dark] focus:outline-none focus:border-[#e3fbb0]"
+                            className="bg-[var(--hv-input-bg)] border border-[var(--hv-input-border)] rounded-full px-3 py-1.5 text-xs text-[var(--hv-text)] focus:outline-none focus:border-[var(--hv-ring)]"
                         >
-                            <option value={3} className="bg-[#2c2f29]">3 days</option>
-                            <option value={7} className="bg-[#2c2f29]">7 days</option>
-                            <option value={14} className="bg-[#2c2f29]">14 days</option>
-                            <option value={30} className="bg-[#2c2f29]">30 days</option>
+                            <option value={3} className="bg-[var(--popover)] text-[var(--popover-foreground)]">3 days</option>
+                            <option value={7} className="bg-[var(--popover)] text-[var(--popover-foreground)]">7 days</option>
+                            <option value={14} className="bg-[var(--popover)] text-[var(--popover-foreground)]">14 days</option>
+                            <option value={30} className="bg-[var(--popover)] text-[var(--popover-foreground)]">30 days</option>
                         </select>
                     </div>
                     {errorMsg && (
                         <p
                             role="alert"
-                            className="text-xs text-[#ffd0ca] text-center bg-[#e56b5e]/16 border border-[#ffd0ca]/35 p-2 rounded-xl font-medium"
+                            className="text-xs text-[var(--hv-destructive-text)] text-center bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] p-2 rounded-xl font-medium"
                         >
                             {errorMsg}
                         </p>
@@ -322,24 +322,24 @@ export function CommunityChallenges({
                                 className={cn(
                                     'p-4 rounded-2xl border transition-colors relative overflow-hidden',
                                     c.joined
-                                        ? 'bg-[#3cc4b4]/14 border-[#7ee8d0]/35'
-                                        : 'bg-white/[0.06] border-white/14 hover:border-white/28'
+                                        ? 'bg-[var(--hv-badge-bg)] border-[var(--hv-badge-border)]'
+                                        : 'bg-[var(--hv-card)] border-[var(--hv-line)] hover:border-[var(--hv-border-strong)]'
                                 )}
                             >
                                 <div className="flex justify-between items-start mb-3 gap-2">
                                     <div className="min-w-0">
-                                        <h4 className="text-sm font-semibold text-white leading-tight">
+                                        <h4 className="text-sm font-semibold text-[var(--hv-text)] leading-tight">
                                             {c.title || 'Challenge'}
                                         </h4>
                                         {c.description && (
-                                            <p className="text-xs text-white/80 mt-1 line-clamp-2">
+                                            <p className="text-xs text-[var(--hv-mute)] mt-1 line-clamp-2">
                                                 {c.description}
                                             </p>
                                         )}
                                     </div>
-                                    <div className="flex items-center space-x-1 bg-white/10 border border-white/16 px-2.5 py-0.5 rounded-full shrink-0">
-                                        <Clock className="w-3 h-3 text-[#7ee8d0]" aria-hidden="true" />
-                                        <span className="text-[11px] text-white font-medium tabular-nums">
+                                    <div className="flex items-center space-x-1 bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] px-2.5 py-0.5 rounded-full shrink-0">
+                                        <Clock className="w-3 h-3 text-[var(--hv-accent-ink)]" aria-hidden="true" />
+                                        <span className="text-[11px] text-[var(--hv-text)] font-medium tabular-nums">
                                             {days}d left
                                         </span>
                                     </div>
@@ -347,16 +347,16 @@ export function CommunityChallenges({
 
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center space-x-1.5">
-                                        <Users className="w-3.5 h-3.5 text-white/78" aria-hidden="true" />
-                                        <span className="text-xs text-white/80 tabular-nums">
+                                        <Users className="w-3.5 h-3.5 text-[var(--hv-mute)]" aria-hidden="true" />
+                                        <span className="text-xs text-[var(--hv-mute)] tabular-nums">
                                             {c.participant_count} joined
                                         </span>
                                     </div>
 
                                     {c.joined ? (
-                                        <div className="flex items-center space-x-1 bg-[#3cc4b4]/20 border border-[#7ee8d0]/35 px-2.5 py-1 rounded-full">
-                                            <Check className="w-3 h-3 text-[#e3fbb0]" aria-hidden="true" />
-                                            <span className="text-[11px] font-semibold text-[#e3fbb0]">
+                                        <div className="flex items-center space-x-1 bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] px-2.5 py-1 rounded-full">
+                                            <Check className="w-3 h-3 text-[var(--hv-accent-ink)]" aria-hidden="true" />
+                                            <span className="text-[11px] font-semibold text-[var(--hv-accent-ink)]">
                                                 Joined
                                             </span>
                                         </div>
@@ -364,7 +364,7 @@ export function CommunityChallenges({
                                         <button
                                             type="button"
                                             onClick={() => join(c.id)}
-                                            className="bg-white hover:bg-[#e3fbb0] text-[#1b1d19] text-xs font-semibold px-3.5 py-1.5 rounded-full cursor-pointer transition-colors"
+                                            className="bg-[var(--hv-btn-bg)] hover:opacity-90 text-[var(--hv-btn-ink)] text-xs font-semibold px-3.5 py-1.5 rounded-full cursor-pointer transition-opacity"
                                         >
                                             Join
                                         </button>
@@ -377,11 +377,11 @@ export function CommunityChallenges({
             )}
 
             {!isLoading && pastChallenges.length > 0 && (
-                <div className="pt-3 border-t border-white/14 space-y-2.5">
+                <div className="pt-3 border-t border-[var(--hv-line)] space-y-2.5">
                     <button
                         type="button"
                         onClick={() => setShowPast((prev) => !prev)}
-                        className="flex items-center justify-between w-full text-xs font-semibold text-white/80 hover:text-white cursor-pointer"
+                        className="flex items-center justify-between w-full text-xs font-semibold text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer"
                     >
                         <span className="flex items-center gap-1.5">
                             <History className="w-3.5 h-3.5" aria-hidden="true" />
@@ -395,17 +395,17 @@ export function CommunityChallenges({
                             {pastChallenges.map((c) => (
                                 <div
                                     key={c.id}
-                                    className="p-3 rounded-2xl border border-white/12 bg-white/[0.05] flex items-center justify-between gap-2"
+                                    className="p-3 rounded-2xl border border-[var(--hv-line)] bg-[var(--hv-card)] flex items-center justify-between gap-2"
                                 >
                                     <div className="min-w-0">
-                                        <p className="text-xs font-semibold text-white truncate">
+                                        <p className="text-xs font-semibold text-[var(--hv-text)] truncate">
                                             {c.title || 'Challenge'}
                                         </p>
-                                        <p className="text-[11px] text-white/75">
+                                        <p className="text-[11px] text-[var(--hv-mute)]">
                                             Ended {c.end_date}
                                         </p>
                                     </div>
-                                    <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 border border-white/16 text-white/80 shrink-0">
+                                    <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] text-[var(--hv-mute)] shrink-0">
                                         Ended
                                     </span>
                                 </div>

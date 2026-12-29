@@ -122,18 +122,18 @@ export function AuthPreview() {
         >
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                 <div className="inline-flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/35 px-3 py-1 text-xs font-semibold text-[#e3fbb0]">
-                        <Sparkles className="size-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] px-3 py-1 text-xs font-semibold text-[var(--hv-accent-ink)]">
+                        <Sparkles className="size-3.5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                         Interactive Preview
                     </span>
-                    <span className="text-xs font-medium text-white/82">
+                    <span className="text-xs font-medium text-[var(--hv-mute)]">
                         Sample daily protocol
                     </span>
                 </div>
                 <button
                     type="button"
                     onClick={handleReset}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/22 bg-white/10 hover:bg-white/18 px-3 py-1 text-xs font-semibold text-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-card-hover)] px-3 py-1 text-xs font-semibold text-[var(--hv-text)] transition-colors cursor-pointer"
                 >
                     <RotateCcw className="size-3" aria-hidden="true" />
                     Reset sample
@@ -148,8 +148,8 @@ export function AuthPreview() {
                     className={cn(
                         'px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer',
                         activeSlot === 'All'
-                            ? 'bg-white text-[#1b1d19]'
-                            : 'bg-white/10 text-white/82 hover:bg-white/16 border border-white/14'
+                            ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)]'
+                            : 'bg-[var(--hv-pill-bg)] text-[var(--hv-mute)] hover:bg-[var(--hv-card-hover)] hover:text-[var(--hv-text)] border border-[var(--hv-pill-border)]'
                     )}
                 >
                     All day
@@ -163,8 +163,8 @@ export function AuthPreview() {
                         className={cn(
                             'px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer',
                             activeSlot === slot
-                                ? 'bg-white text-[#1b1d19]'
-                                : 'bg-white/10 text-white/82 hover:bg-white/16 border border-white/14'
+                                ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)]'
+                                : 'bg-[var(--hv-pill-bg)] text-[var(--hv-mute)] hover:bg-[var(--hv-card-hover)] hover:text-[var(--hv-text)] border border-[var(--hv-pill-border)]'
                         )}
                     >
                         {slot}
@@ -182,16 +182,16 @@ export function AuthPreview() {
             <Card index={1} className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                     <div>
-                        <h2 className="text-[17.5px] font-semibold text-white tracking-tight">
+                        <h2 className="text-[17.5px] font-semibold text-[var(--hv-text)] tracking-tight">
                             Today&apos;s Stack Preview
                         </h2>
-                        <p className="text-xs text-white/82 mt-0.5">
+                        <p className="text-xs text-[var(--hv-mute)] mt-0.5">
                             {activeSlot === 'All'
                                 ? 'Toggle any dose to preview daily adherence'
                                 : `Filtered to ${activeSlot} slot`}
                         </p>
                     </div>
-                    <span className="hv-chip text-white border border-white/16 tabular-nums">
+                    <span className="hv-chip text-[var(--hv-text)] border border-[var(--hv-pill-border)] tabular-nums">
                         {takenCount}/{doses.length} taken
                     </span>
                 </div>
@@ -203,8 +203,8 @@ export function AuthPreview() {
                             className={cn(
                                 'w-full flex items-center justify-between gap-3 rounded-[20px] border px-4 py-2.5 relative overflow-hidden transition-colors',
                                 dose.taken
-                                    ? 'bg-white/[0.04] border-white/10'
-                                    : 'bg-white/[0.08] border-white/16'
+                                    ? 'bg-[var(--hv-card)] border-[var(--hv-line)] opacity-80'
+                                    : 'bg-[var(--hv-card)] border-[var(--hv-pill-border)]'
                             )}
                         >
                             <span
@@ -217,13 +217,13 @@ export function AuthPreview() {
                                     className={cn(
                                         'text-xs font-semibold truncate',
                                         dose.taken
-                                            ? 'text-white/65 line-through'
-                                            : 'text-white'
+                                            ? 'text-[var(--hv-mute)] line-through'
+                                            : 'text-[var(--hv-text)]'
                                     )}
                                 >
                                     {dose.name}
                                 </p>
-                                <p className="text-[11px] text-white/80">
+                                <p className="text-[11px] text-[var(--hv-mute)]">
                                     {dose.dosage} · {dose.slot}
                                 </p>
                             </div>

@@ -78,14 +78,14 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
     if (!isMounted) {
         return (
             <div className="w-full h-full flex items-center justify-center">
-                <div className="w-full h-24 rounded-2xl bg-white/[0.06] border border-white/12 animate-pulse" />
+                <div className="w-full h-24 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] animate-pulse" />
             </div>
         )
     }
 
     if (chartData.length === 0) {
         return (
-            <div className="w-full h-full flex items-center justify-center text-white/80 text-xs font-medium">
+            <div className="w-full h-full flex items-center justify-center text-[var(--hv-mute)] text-xs font-medium">
                 No logs in this range.
             </div>
         )
@@ -93,7 +93,7 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
 
     if (chartData.length < 2) {
         return (
-            <div className="w-full h-full flex items-center justify-center text-white/80 text-xs font-medium text-center p-4">
+            <div className="w-full h-full flex items-center justify-center text-[var(--hv-mute)] text-xs font-medium text-center p-4">
                 Log one more result to see a trend.
             </div>
         )
@@ -114,18 +114,18 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
                             <stop offset="95%" stopColor="#3cc4b4" stopOpacity={0.02} />
                         </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.10)" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(128, 128, 128, 0.22)" vertical={false} />
                     <XAxis
                         dataKey="formattedDate"
-                        stroke="#9fb8ad"
-                        tick={{ fill: 'rgba(255, 255, 255, 0.78)', fontSize: 10 }}
+                        stroke="var(--hv-mute)"
+                        tick={{ fill: 'var(--hv-mute)', fontSize: 10 }}
                         tickLine={false}
                         axisLine={false}
                         dy={6}
                     />
                     <YAxis
-                        stroke="#9fb8ad"
-                        tick={{ fill: 'rgba(255, 255, 255, 0.78)', fontSize: 10 }}
+                        stroke="var(--hv-mute)"
+                        tick={{ fill: 'var(--hv-mute)', fontSize: 10 }}
                         tickLine={false}
                         axisLine={false}
                         domain={[Math.max(0, min - padding), max + padding]}
@@ -136,18 +136,18 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
                             if (active && payload && payload.length) {
                                 const d = payload[0].payload as (typeof chartData)[0]
                                 return (
-                                    <div className="rounded-2xl bg-[#2c2f29]/95 border border-white/22 p-3 shadow-lg outline-none">
-                                        <p className="text-[10px] font-semibold text-white/80 mb-1">{d.formattedDate}</p>
+                                    <div className="hv-glass hv-strong rounded-2xl border border-[var(--hv-glass-border)] p-3 shadow-lg outline-none text-[var(--hv-text)]">
+                                        <p className="text-[10px] font-semibold text-[var(--hv-mute)] mb-1">{d.formattedDate}</p>
                                         <div className="flex items-baseline space-x-1.5">
-                                            <span className="text-lg font-bold text-white leading-none tabular-nums">
+                                            <span className="text-lg font-bold text-[var(--hv-text)] leading-none tabular-nums">
                                                 {d.value}
                                             </span>
-                                            <span className="text-[10px] font-semibold text-[#7ee8d0]">
+                                            <span className="text-[10px] font-semibold text-[var(--hv-accent-ink)]">
                                                 {d.unit}
                                             </span>
                                         </div>
                                         {d.notes && (
-                                            <p className="text-[10px] text-white/80 mt-1.5 max-w-[160px] leading-normal border-t border-white/14 pt-1.5">
+                                            <p className="text-[10px] text-[var(--hv-mute)] mt-1.5 max-w-[160px] leading-normal border-t border-[var(--hv-line)] pt-1.5">
                                                 {d.notes}
                                             </p>
                                         )}
@@ -160,12 +160,12 @@ export function BiomarkerChart({ data, timeRange }: BiomarkerChartProps) {
                     <Area
                         type="monotone"
                         dataKey="value"
-                        stroke="#7ee8d0"
+                        stroke="var(--hv-accent-ink)"
                         strokeWidth={2.25}
                         fillOpacity={1}
                         fill="url(#havenBiomarkerGlow)"
-                        dot={{ r: 3, fill: '#2c2f29', stroke: '#e3fbb0', strokeWidth: 1.5 }}
-                        activeDot={{ r: 5, fill: '#e3fbb0', stroke: '#1d3a35', strokeWidth: 1.5 }}
+                        dot={{ r: 3, fill: 'var(--hv-glass-strong)', stroke: 'var(--hv-accent-warm)', strokeWidth: 1.5 }}
+                        activeDot={{ r: 5, fill: 'var(--hv-accent-warm)', stroke: 'var(--hv-btn-ink)', strokeWidth: 1.5 }}
                     />
                 </AreaChart>
             </ResponsiveContainer>

@@ -55,10 +55,10 @@ export function StreakFreeze({ currentStreak, userId }: { currentStreak: number;
     if (used) {
         return (
             <div className="w-full">
-                <div className="bg-[#3cc4b4]/16 border border-[#7ee8d0]/35 rounded-[24px] p-4 text-center">
-                    <Snowflake className="w-6 h-6 text-[#e3fbb0] mx-auto mb-2" />
-                    <p className="text-sm font-semibold text-white">Streak Frozen</p>
-                    <p className="text-xs text-white/80 mt-1">Your {currentStreak}-day streak is protected for today.</p>
+                <div className="bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] rounded-[24px] p-4 text-center">
+                    <Snowflake className="w-6 h-6 text-[var(--hv-accent-ink)] mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-[var(--hv-text)]">Streak Frozen</p>
+                    <p className="text-xs text-[var(--hv-mute)] mt-1">Your {currentStreak}-day streak is protected for today.</p>
                 </div>
             </div>
         )
@@ -68,13 +68,13 @@ export function StreakFreeze({ currentStreak, userId }: { currentStreak: number;
 
     return (
         <div className="w-full">
-            <div className="bg-white/[0.075] border border-white/14 rounded-[24px] p-4">
+            <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-[24px] p-4">
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center space-x-2.5 min-w-0">
-                        <Shield className="w-5 h-5 text-[#7ee8d0] shrink-0" />
+                        <Shield className="w-5 h-5 text-[var(--hv-accent-ink)] shrink-0" />
                         <div className="min-w-0">
-                            <p className="text-xs font-semibold text-white">Streak Protection</p>
-                            <p className="text-[11px] text-white/75 tabular-nums">{freezeCount} freeze{freezeCount !== 1 ? 's' : ''} available</p>
+                            <p className="text-xs font-semibold text-[var(--hv-text)]">Streak Protection</p>
+                            <p className="text-[11px] text-[var(--hv-mute)] tabular-nums">{freezeCount} freeze{freezeCount !== 1 ? 's' : ''} available</p>
                         </div>
                     </div>
                     <Button

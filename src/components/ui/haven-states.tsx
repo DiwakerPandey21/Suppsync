@@ -17,12 +17,12 @@ export function LoadingSkeleton({
       aria-label="Loading content"
       className={cn("space-y-4", className)}
     >
-      <div className="h-24 rounded-[28px] bg-white/[0.075] border border-white/14 animate-pulse" />
+      <div className="h-24 rounded-[28px] bg-[var(--hv-card)] border border-[var(--hv-line)] animate-pulse" />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {Array.from({ length: Math.max(1, rows) }, (_, i) => (
           <div
             key={i}
-            className="h-32 rounded-[28px] bg-white/[0.075] border border-white/14 animate-pulse"
+            className="h-32 rounded-[28px] bg-[var(--hv-card)] border border-[var(--hv-line)] animate-pulse"
           />
         ))}
       </div>
@@ -49,18 +49,18 @@ export function ErrorState({
       data-slot="error-state"
       role="alert"
       className={cn(
-        "rounded-[28px] border border-[#ffd0ca]/30 bg-[#e56b5e]/12 p-6 text-center flex flex-col items-center justify-center gap-3 text-white",
+        "rounded-[28px] border border-[var(--hv-destructive-border)] bg-[var(--hv-destructive-bg)] p-6 text-center flex flex-col items-center justify-center gap-3 text-[var(--hv-text)]",
         className
       )}
     >
-      <div className="flex size-11 items-center justify-center rounded-full bg-[#e56b5e]/20 border border-[#ffd0ca]/30 text-[#ffd0ca]">
+      <div className="flex size-11 items-center justify-center rounded-full bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] text-[var(--hv-destructive-text)]">
         <AlertTriangle className="size-5" aria-hidden="true" />
       </div>
       <div className="max-w-md space-y-1">
-        <h3 className="text-[17.5px] font-semibold tracking-tight text-white">
+        <h3 className="font-display text-[17.5px] font-semibold tracking-tight text-[var(--hv-text)]">
           {title}
         </h3>
-        <p className="text-sm text-[#ffd0ca] leading-relaxed">{message}</p>
+        <p className="text-sm text-[var(--hv-destructive-text)] leading-relaxed">{message}</p>
       </div>
       {onRetry ? (
         <Button

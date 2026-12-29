@@ -186,8 +186,8 @@ export function Leaderboard() {
     if (entries.length === 0) {
         return (
             <div className="text-center py-12">
-                <Trophy className="w-10 h-10 text-[#7ee8d0] mx-auto mb-3" aria-hidden="true" />
-                <p className="text-sm text-white/80">
+                <Trophy className="w-10 h-10 text-[var(--hv-accent-ink)] mx-auto mb-3" aria-hidden="true" />
+                <p className="text-sm text-[var(--hv-mute)]">
                     Leaderboard is empty. Start logging to earn XP.
                 </p>
             </div>
@@ -205,9 +205,9 @@ export function Leaderboard() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center space-x-2 pb-3 border-b border-white/14">
-                <Trophy className="w-4 h-4 text-[#e3fbb0]" aria-hidden="true" />
-                <h3 className="text-sm font-semibold text-white">Leaderboard</h3>
+            <div className="flex items-center space-x-2 pb-3 border-b border-[var(--hv-line)]">
+                <Trophy className="w-4 h-4 text-[var(--hv-accent-warm)]" aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-[var(--hv-text)]">Leaderboard</h3>
             </div>
 
             <div className="grid grid-cols-3 gap-2 pt-4 items-end justify-center min-h-[150px] px-1">
@@ -231,8 +231,8 @@ export function Leaderboard() {
                                         isFirst
                                             ? 'bg-[image:var(--hv-grad)] text-[#1d3a35] border-[#e3fbb0] scale-110'
                                             : isSecond
-                                            ? 'bg-white text-[#1b1d19] border-[#7ee8d0]'
-                                            : 'bg-white/14 text-white border-white/30'
+                                            ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-accent-ink)]'
+                                            : 'bg-[var(--hv-pill-bg)] text-[var(--hv-text)] border-[var(--hv-pill-border)]'
                                     )}
                                 >
                                     {safeName.charAt(0).toUpperCase() || '?'}
@@ -244,17 +244,17 @@ export function Leaderboard() {
                                             ? 'bg-[#e3fbb0] border-[#1d3a35] text-[#1d3a35]'
                                             : isSecond
                                             ? 'bg-[#7ee8d0] border-[#1d3a35] text-[#1d3a35]'
-                                            : 'bg-white/20 border-white/30 text-white'
+                                            : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)]'
                                     )}
                                 >
                                     {user.rank}
                                 </span>
                             </div>
 
-                            <p className="text-[11px] font-semibold text-white text-center max-w-[90px] truncate leading-none mb-1">
+                            <p className="text-[11px] font-semibold text-[var(--hv-text)] text-center max-w-[90px] truncate leading-none mb-1">
                                 {safeName}
                             </p>
-                            <p className="text-[10.5px] text-white/80 mb-2 tabular-nums">
+                            <p className="text-[10.5px] text-[var(--hv-mute)] mb-2 tabular-nums">
                                 {user.xp ?? 0} XP &bull; Lv.{computeLevelFromXp(user.xp ?? 0).level}
                             </p>
 
@@ -262,20 +262,20 @@ export function Leaderboard() {
                                 className={cn(
                                     'w-full rounded-t-2xl border-t border-x flex flex-col justify-end items-center pb-2',
                                     isFirst
-                                        ? 'h-16 bg-[#3cc4b4]/25 border-[#7ee8d0]/40'
+                                        ? 'h-16 bg-[var(--hv-badge-bg)] border-[var(--hv-badge-border)]'
                                         : isSecond
-                                        ? 'h-12 bg-white/12 border-white/22'
-                                        : 'h-9 bg-white/[0.06] border-white/14'
+                                        ? 'h-12 bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)]'
+                                        : 'h-9 bg-[var(--hv-card)] border-[var(--hv-line)]'
                                 )}
                             >
                                 <Medal
                                     className={cn(
                                         'w-3.5 h-3.5',
                                         isFirst
-                                            ? 'text-[#e3fbb0]'
+                                            ? 'text-[var(--hv-accent-warm)]'
                                             : isSecond
-                                            ? 'text-[#7ee8d0]'
-                                            : 'text-white/80'
+                                            ? 'text-[var(--hv-accent-ink)]'
+                                            : 'text-[var(--hv-mute)]'
                                     )}
                                     aria-hidden="true"
                                 />
@@ -295,34 +295,34 @@ export function Leaderboard() {
                             className={cn(
                                 'flex items-center justify-between p-3 rounded-2xl border transition-colors',
                                 isMe
-                                    ? 'bg-[#3cc4b4]/16 border-[#7ee8d0]/35'
-                                    : 'bg-white/[0.06] border-white/14 hover:border-white/28'
+                                    ? 'bg-[var(--hv-badge-bg)] border-[var(--hv-badge-border)]'
+                                    : 'bg-[var(--hv-card)] border-[var(--hv-line)] hover:border-[var(--hv-border-strong)]'
                             )}
                         >
                             <div className="flex items-center space-x-3 min-w-0">
-                                <span className="text-xs text-white/75 font-semibold w-5 text-center shrink-0 tabular-nums">
+                                <span className="text-xs text-[var(--hv-mute)] font-semibold w-5 text-center shrink-0 tabular-nums">
                                     #{idx + 4}
                                 </span>
-                                <div className="w-7 h-7 rounded-full bg-white/14 flex items-center justify-center text-xs font-bold text-white shrink-0">
+                                <div className="w-7 h-7 rounded-full bg-[var(--hv-pill-bg)] flex items-center justify-center text-xs font-bold text-[var(--hv-text)] shrink-0">
                                     {safeName.charAt(0).toUpperCase() || '?'}
                                 </div>
-                                <p className="text-xs font-semibold text-white truncate">
+                                <p className="text-xs font-semibold text-[var(--hv-text)] truncate">
                                     {safeName}
                                     {isMe && (
-                                        <span className="text-[#e3fbb0] text-[10px] ml-1.5">(You)</span>
+                                        <span className="text-[var(--hv-accent-ink)] text-[10px] ml-1.5">(You)</span>
                                     )}
                                 </p>
                             </div>
                             <div className="flex items-center space-x-2.5 shrink-0">
                                 <div className="flex items-center space-x-1">
-                                    <Flame className="w-3 h-3 text-[#e3fbb0]" aria-hidden="true" />
-                                    <span className="text-[11px] text-white/82 tabular-nums">
+                                    <Flame className="w-3 h-3 text-[var(--hv-accent-warm)]" aria-hidden="true" />
+                                    <span className="text-[11px] text-[var(--hv-mute)] tabular-nums">
                                         {entry.streak ?? 0}
                                     </span>
                                 </div>
-                                <div className="flex items-center space-x-1 bg-white/10 border border-white/16 px-2 py-0.5 rounded-full">
-                                    <Zap className="w-3 h-3 text-[#7ee8d0]" aria-hidden="true" />
-                                    <span className="text-[10.5px] font-semibold text-white tabular-nums">
+                                <div className="flex items-center space-x-1 bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] px-2 py-0.5 rounded-full">
+                                    <Zap className="w-3 h-3 text-[var(--hv-accent-ink)]" aria-hidden="true" />
+                                    <span className="text-[10.5px] font-semibold text-[var(--hv-text)] tabular-nums">
                                         {entry.xp ?? 0}
                                     </span>
                                 </div>

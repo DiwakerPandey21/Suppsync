@@ -85,41 +85,41 @@ export function ConsistencyHeatmap({ data }: ConsistencyHeatmapProps) {
     }, [safeData])
 
     const getColorClass = (percentage: number) => {
-        if (percentage === 0) return 'bg-white/[0.06] border border-white/12'
-        if (percentage < 33) return 'bg-[#3cc4b4]/25 border border-[#3cc4b4]/40'
-        if (percentage < 66) return 'bg-[#3cc4b4]/55 border border-[#7ee8d0]/55'
-        if (percentage < 100) return 'bg-[#7ee8d0]/85 border border-[#8ef0d6]'
-        return 'bg-[#e3fbb0] border border-[#e3fbb0]'
+        if (percentage === 0) return 'bg-[var(--hv-pill-bg)] border border-[var(--hv-line)]'
+        if (percentage < 33) return 'bg-[#3cc4b4]/25 border border-[#3cc4b4]/45'
+        if (percentage < 66) return 'bg-[#3cc4b4]/55 border border-[#3cc4b4]/75'
+        if (percentage < 100) return 'bg-[#7ee8d0]/85 border border-[#3cc4b4]'
+        return 'bg-[#e3fbb0] border border-[#7E9172]'
     }
 
     const weekCount = Math.max(4, Math.ceil(calendarCells.length / 7))
 
     return (
         <div className="w-full">
-            <div className="bg-white/[0.075] border border-white/14 rounded-[28px] p-5 text-white">
+            <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-[28px] p-5 text-[var(--hv-text)]">
                 <div className="flex justify-between items-end mb-5">
                     <div>
-                        <h2 className="text-[12.5px] font-semibold text-white/75 flex items-center gap-1.5">
-                            <TrendingUp className="w-4 h-4 text-[#7ee8d0]" />
+                        <h2 className="text-[12.5px] font-semibold text-[var(--hv-mute)] flex items-center gap-1.5">
+                            <TrendingUp className="w-4 h-4 text-[var(--hv-accent-ink)]" />
                             <span>Consistency</span>
                         </h2>
                         <div className="flex items-baseline space-x-1.5 mt-1">
-                            <span className="text-3xl font-bold text-white tabular-nums">{averageAdherence}%</span>
-                            <span className="text-xs text-white/70 font-medium">28d Avg</span>
+                            <span className="font-display text-3xl font-bold text-[var(--hv-text)] tabular-nums">{averageAdherence}%</span>
+                            <span className="text-xs text-[var(--hv-mute)] font-medium">28d Avg</span>
                         </div>
                     </div>
 
                     <div className="text-right">
-                        <div className="flex items-center justify-end text-[#e3fbb0] space-x-1 mb-0.5">
+                        <div className="flex items-center justify-end text-[var(--hv-accent-warm)] space-x-1 mb-0.5">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span className="text-sm font-bold tabular-nums">{perfectDays}</span>
                         </div>
-                        <span className="text-[11px] text-white/70 font-medium">Perfect Days</span>
+                        <span className="text-[11px] text-[var(--hv-mute)] font-medium">Perfect Days</span>
                     </div>
                 </div>
 
                 <div className="flex items-stretch gap-2" data-days-count={days.length}>
-                    <div className="grid grid-rows-7 gap-1.5 text-[10px] text-white/75 font-semibold pr-1 select-none">
+                    <div className="grid grid-rows-7 gap-1.5 text-[10px] text-[var(--hv-mute)] font-semibold pr-1 select-none">
                         {WEEKDAY_LABELS.map((label, rowIdx) => (
                             <div key={rowIdx} className="flex items-center justify-end h-full leading-none">
                                 {label}
@@ -141,7 +141,7 @@ export function ConsistencyHeatmap({ data }: ConsistencyHeatmapProps) {
                                     className={cn(
                                         'w-full aspect-square max-h-7 rounded-[6px] relative transition-all duration-200 hover:brightness-110 cursor-help',
                                         getColorClass(day.percentage),
-                                        day.isToday && 'ring-2 ring-[#e3fbb0] ring-offset-1 ring-offset-[#2c2f29]'
+                                        day.isToday && 'ring-2 ring-[var(--hv-ring)] ring-offset-1 ring-offset-transparent'
                                     )}
                                 />
                             ) : (
@@ -155,13 +155,13 @@ export function ConsistencyHeatmap({ data }: ConsistencyHeatmapProps) {
                     </div>
                 </div>
 
-                <div className="flex items-center justify-end mt-4 space-x-1.5 text-[11px] text-white/75 font-medium">
+                <div className="flex items-center justify-end mt-4 space-x-1.5 text-[11px] text-[var(--hv-mute)] font-medium">
                     <span>Less</span>
-                    <div className="w-2.5 h-2.5 rounded-[3px] bg-white/[0.06] border border-white/16" />
-                    <div className="w-2.5 h-2.5 rounded-[3px] bg-[#3cc4b4]/25 border border-[#3cc4b4]/40" />
-                    <div className="w-2.5 h-2.5 rounded-[3px] bg-[#3cc4b4]/55 border border-[#7ee8d0]/55" />
-                    <div className="w-2.5 h-2.5 rounded-[3px] bg-[#7ee8d0]/85 border border-[#8ef0d6]" />
-                    <div className="w-2.5 h-2.5 rounded-[3px] bg-[#e3fbb0] border border-[#e3fbb0]" />
+                    <div className="w-2.5 h-2.5 rounded-[3px] bg-[var(--hv-pill-bg)] border border-[var(--hv-line)]" />
+                    <div className="w-2.5 h-2.5 rounded-[3px] bg-[#3cc4b4]/25 border border-[#3cc4b4]/45" />
+                    <div className="w-2.5 h-2.5 rounded-[3px] bg-[#3cc4b4]/55 border border-[#3cc4b4]/75" />
+                    <div className="w-2.5 h-2.5 rounded-[3px] bg-[#7ee8d0]/85 border border-[#3cc4b4]" />
+                    <div className="w-2.5 h-2.5 rounded-[3px] bg-[#e3fbb0] border border-[#7E9172]" />
                     <span>More</span>
                 </div>
             </div>

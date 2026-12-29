@@ -35,6 +35,8 @@ import {
 } from '@/components/haven/haven-controls'
 import { HavenShell } from '@/components/haven/haven-shell'
 import { useHavenShell } from '@/components/haven/haven-shell-context'
+import { useTheme } from '@/components/haven/theme-context'
+import type { ThemeMode } from '@/lib/theme'
 import { Footer } from '@/components/layout/footer'
 import { PublicHeader } from '@/components/layout/public-header'
 import { Button } from '@/components/ui/button'
@@ -68,10 +70,18 @@ const SLOT_TABS: Item[] = [
 
 export default function DemoPage() {
   const { toast, showToast, dismissToast } = useHavenShell()
+  const { mode, setMode } = useTheme()
   const [takenMap, setTakenMap] = React.useState<Record<string, boolean>>(() =>
     createInitialDemoTakenMap()
   )
-  const [activeSlot, setActiveSlot] = React.useState<DayDialSlot | 'All'>('All')
+  const activeSlot = mode as DayDialSlot | 'All'
+  const setActiveSlot = React.useCallback(
+    (next: DayDialSlot | 'All' | ((prev: DayDialSlot | 'All') => DayDialSlot | 'All')) => {
+      const resolved = typeof next === 'function' ? next(mode as DayDialSlot | 'All') : next
+      setMode(resolved as ThemeMode)
+    },
+    [mode, setMode]
+  )
   const [energy, setEnergy] = React.useState(8)
   const [focus, setFocus] = React.useState(7)
   const [timeRanges, setTimeRanges] = React.useState<
@@ -192,6 +202,7 @@ export default function DemoPage() {
 
   return (
     <HavenShell
+      includesThemeTabs
       toast={toast}
       onDismissToast={dismissToast}
     >
@@ -213,22 +224,22 @@ export default function DemoPage() {
           <div
             role="region"
             aria-label="Demo mode notice"
-            className="rounded-[24px] border border-white/16 bg-white/[0.08] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+            className="rounded-[24px] border border-[var(--hv-line)] bg-[var(--hv-card)] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
           >
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="hv-chip text-[#e3fbb0]">
+                <span className="hv-chip text-[var(--hv-accent-warm)]">
                   <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Read-only interactive demo</span>
                 </span>
-                <span className="text-xs font-medium text-white/80">
+                <span className="text-xs font-medium text-[var(--hv-mute)]">
                   Local fixture mode · Zero database or AI calls
                 </span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white pt-1">
+              <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[var(--hv-text)] pt-1">
                 SuppSync Demo Workspace
               </h1>
-              <p className="text-xs text-white/82 leading-relaxed">
+              <p className="text-xs text-[var(--hv-mute)] leading-relaxed">
                 Tap doses below to see the 24-hour Day Dial, adherence stats, and today&apos;s consistency heatmap update live in local state.
               </p>
             </div>
@@ -236,7 +247,7 @@ export default function DemoPage() {
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link
                 href="/"
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full border border-white/24 bg-white/10 hover:bg-white/18 text-xs font-semibold text-white transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-card-hover)] text-xs font-semibold text-[var(--hv-text)] transition-colors"
               >
                 <Home className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Home</span>
@@ -245,7 +256,7 @@ export default function DemoPage() {
               <button
                 type="button"
                 onClick={handleResetDemo}
-                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full border border-white/24 bg-white/10 hover:bg-white/18 text-xs font-semibold text-white transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-full border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-card-hover)] text-xs font-semibold text-[var(--hv-text)] transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Reset Demo</span>
@@ -291,7 +302,7 @@ export default function DemoPage() {
             <div className="hv-col">
               <Card index={0} className="min-h-[190px] flex flex-col justify-between gap-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="hv-chip text-[#8ef0d6]">Next dose</span>
+                  <span className="hv-chip text-[var(--hv-accent-ink)]">Next dose</span>
                   {nextPendingDose ? (
                     <Button
                       type="button"
@@ -302,7 +313,7 @@ export default function DemoPage() {
                       Log dose
                     </Button>
                   ) : (
-                    <span className="text-xs font-semibold text-[#e3fbb0]">All caught up</span>
+                    <span className="text-xs font-semibold text-[var(--hv-accent-warm)]">All caught up</span>
                   )}
                 </div>
                 <div>
@@ -335,7 +346,7 @@ export default function DemoPage() {
                       <div className="hv-label">300 mg · 7:30 PM with dinner</div>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-white/82 font-medium">
+                      <span className="text-xs text-[var(--hv-mute)] font-medium">
                         {magnesiumTaken ? 'Logged' : 'Due'}
                       </span>
                       <Toggle
@@ -407,8 +418,8 @@ export default function DemoPage() {
             <Card className="lg:col-span-7 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-lg font-semibold text-white">Today&apos;s Stack</h2>
-                  <p className="text-xs text-white/80">
+                  <h2 className="font-display text-lg font-semibold text-[var(--hv-text)]">Today&apos;s Stack</h2>
+                  <p className="text-xs text-[var(--hv-mute)]">
                     {activeSlot === 'All'
                       ? 'Tap any supplement toggle to log or undo in local state.'
                       : `Showing ${activeSlot} window (${visibleDoses.length} items).`}
@@ -425,7 +436,7 @@ export default function DemoPage() {
                   return (
                     <div
                       key={dose.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/14 bg-white/[0.06] px-4 py-3"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--hv-line)] bg-[var(--hv-card)] px-4 py-3"
                     >
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -437,19 +448,19 @@ export default function DemoPage() {
                           <span
                             className={cn(
                               'text-sm font-semibold',
-                              isTaken ? 'line-through text-white/65' : 'text-white'
+                              isTaken ? 'line-through text-[var(--hv-mute)]' : 'text-[var(--hv-text)]'
                             )}
                           >
                             {dose.name}
                           </span>
-                          <span className="rounded-full bg-white/10 border border-white/14 px-2 py-0.5 text-[11px] font-medium text-white/90">
+                          <span className="rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] px-2 py-0.5 text-[11px] font-medium text-[var(--hv-text)]">
                             {dose.dosage}
                           </span>
-                          <span className="rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 px-2 py-0.5 text-[11px] font-medium text-[#7ee8d0]">
+                          <span className="rounded-full bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] px-2 py-0.5 text-[11px] font-medium text-[var(--hv-accent-ink)]">
                             {dose.slot}
                           </span>
                         </div>
-                        <p className="text-xs text-white/80 pl-4">
+                        <p className="text-xs text-[var(--hv-mute)] pl-4">
                           {dose.timingLabel} · {dose.note}
                         </p>
                       </div>
@@ -471,23 +482,23 @@ export default function DemoPage() {
           </div>
 
           {/* Sample Lab Markers */}
-          <section aria-labelledby="demo-labs-heading" className="space-y-4 pt-6 border-t border-white/14">
+          <section aria-labelledby="demo-labs-heading" className="space-y-4 pt-6 border-t border-[var(--hv-line)]">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
                 <h2
                   id="demo-labs-heading"
-                  className="text-xl font-bold tracking-tight text-white flex items-center gap-2"
+                  className="font-display text-xl font-bold tracking-tight text-[var(--hv-text)] flex items-center gap-2"
                 >
-                  <FlaskConical className="w-5 h-5 text-[#7ee8d0]" aria-hidden="true" />
+                  <FlaskConical className="w-5 h-5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                   <span>Sample Lab Markers &amp; Reference Ranges</span>
                 </h2>
-                <p className="text-xs sm:text-sm text-white/80">
+                <p className="text-xs sm:text-sm text-[var(--hv-mute)]">
                   Switch time scales (W / M / Q / Y / ALL) on each card to inspect trend history.
                 </p>
               </div>
               <Link
                 href="/disclaimer"
-                className="text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2 shrink-0"
+                className="text-xs font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-2 shrink-0"
               >
                 Medical disclaimer
               </Link>
@@ -495,11 +506,11 @@ export default function DemoPage() {
 
             <div
               role="note"
-              className="p-3.5 rounded-2xl bg-white/[0.06] border border-white/16 flex items-start gap-2.5 text-xs text-white/85"
+              className="p-3.5 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] flex items-start gap-2.5 text-xs text-[var(--hv-mute)]"
             >
-              <ShieldAlert className="w-4 h-4 text-[#e3fbb0] shrink-0 mt-0.5" aria-hidden="true" />
+              <ShieldAlert className="w-4 h-4 text-[var(--hv-accent-warm)] shrink-0 mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed">
-                <strong className="font-semibold text-white">Informational tracking only:</strong> Sample biomarker readings and reference ranges are fixture data for demonstration and not medical advice.
+                <strong className="font-semibold text-[var(--hv-text)]">Informational tracking only:</strong> Sample biomarker readings and reference ranges are fixture data for demonstration and not medical advice.
               </p>
             </div>
 
@@ -525,14 +536,14 @@ export default function DemoPage() {
           <Card className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <span className="inline-flex size-9 items-center justify-center rounded-full bg-white/10 border border-white/16 text-[#7ee8d0]">
+                <span className="inline-flex size-9 items-center justify-center rounded-full bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] text-[var(--hv-accent-ink)]">
                   <Brain className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <div>
-                  <h2 className="text-base font-semibold text-white">
+                  <h2 className="font-display text-base font-semibold text-[var(--hv-text)]">
                     Interactive Stack Coach (Local Fixture Mode)
                   </h2>
-                  <p className="text-xs text-white/80">
+                  <p className="text-xs text-[var(--hv-mute)]">
                     Choose a preset prompt or ask about timing, zinc/magnesium spacing, creatine, or sleep overlap.
                   </p>
                 </div>
@@ -540,11 +551,11 @@ export default function DemoPage() {
               <div className="flex items-center gap-3 shrink-0">
                 <Link
                   href="/disclaimer"
-                  className="text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-2"
+                  className="text-xs font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-2"
                 >
                   Medical disclaimer
                 </Link>
-                <span className="hv-chip text-[#8ef0d6]">Zero AI network calls</span>
+                <span className="hv-chip text-[var(--hv-accent-ink)]">Zero AI network calls</span>
               </div>
             </div>
 
@@ -554,28 +565,28 @@ export default function DemoPage() {
                   key={item.id}
                   type="button"
                   onClick={() => handleCoachSubmit(item)}
-                  className="rounded-full border border-white/18 bg-white/10 hover:bg-white/18 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer"
+                  className="rounded-full border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-card-hover)] px-3.5 py-1.5 text-xs font-semibold text-[var(--hv-text)] transition-colors cursor-pointer"
                 >
                   {item.prompt}
                 </button>
               ))}
             </div>
 
-            <div className="rounded-2xl border border-white/14 bg-white/[0.05] p-4 space-y-3 max-h-72 overflow-y-auto">
+            <div className="rounded-2xl border border-[var(--hv-line)] bg-[var(--hv-card)] p-4 space-y-3 max-h-72 overflow-y-auto">
               {coachMessages.map((msg) => (
                 <div
                   key={msg.id}
                   className={cn(
                     'p-3.5 rounded-2xl max-w-[90%] text-xs leading-relaxed',
                     msg.sender === 'user'
-                      ? 'bg-white text-[#1b1d19] ml-auto font-medium'
-                      : 'bg-white/[0.08] border border-white/14 text-white mr-auto'
+                      ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] ml-auto font-medium'
+                      : 'bg-[var(--hv-pill-bg)] border border-[var(--hv-line)] text-[var(--hv-text)] mr-auto'
                   )}
                 >
                   <p
                     className={cn(
                       'font-semibold text-[11px] mb-1 flex items-center gap-1',
-                      msg.sender === 'user' ? 'text-[#1d3a35]' : 'text-[#7ee8d0]'
+                      msg.sender === 'user' ? 'opacity-85' : 'text-[var(--hv-accent-ink)]'
                     )}
                   >
                     {msg.sender === 'coach' && (
@@ -621,7 +632,7 @@ export default function DemoPage() {
             <div className="pt-2 flex justify-end">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Back to landing page</span>

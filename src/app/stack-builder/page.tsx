@@ -90,7 +90,12 @@ No markdown, no backticks, just the JSON array.`
             })
 
             if (!res.ok) {
-                throw new Error('Failed to generate recommendations.')
+                const errData = await res.json().catch(() => null)
+                throw new Error(
+                    typeof errData?.error === 'string' && errData.error.trim()
+                        ? errData.error
+                        : `Failed to generate recommendations (HTTP ${res.status}).`
+                )
             }
 
             const data = await res.json()
@@ -107,7 +112,11 @@ No markdown, no backticks, just the JSON array.`
             }
         } catch (err) {
             console.error('Stack builder error:', err)
-            setErrorMsg('Unable to generate stack right now. Please try again.')
+            setErrorMsg(
+                err instanceof Error && err.message
+                    ? err.message
+                    : 'Unable to generate stack right now. Please try again.'
+            )
         } finally {
             setIsLoading(false)
         }
@@ -150,32 +159,40 @@ No markdown, no backticks, just the JSON array.`
 
     return (
         <Window strong>
-            <div className="flex flex-col space-y-6 text-white">
+            <div className="flex flex-col space-y-6 text-[var(--hv-text)]">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/14 pb-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--hv-line)] pb-5">
                     <div>
-                        <Link href="/dashboard" className="text-white/75 text-xs font-semibold inline-flex items-center mb-2.5 hover:text-white transition-colors">
+                        <Link
+                            href="/dashboard"
+                            className="text-[var(--hv-mute)] text-xs font-semibold inline-flex items-center mb-2.5 hover:text-[var(--hv-text)] transition-colors"
+                        >
                             <ArrowLeft className="w-3.5 h-3.5 mr-1.5" /> Back to Dashboard
                         </Link>
                         <div className="flex items-center space-x-2.5">
-                            <Layers className="w-6 h-6 text-[#7ee8d0]" />
-                            <h1 className="text-[26px] font-semibold text-white tracking-tight">Stack Builder</h1>
+                            <Layers className="w-6 h-6 text-[var(--hv-accent-ink)]" />
+                            <h1 className="text-[26px] font-semibold text-[var(--hv-text)] tracking-tight">
+                                Stack Builder
+                            </h1>
                         </div>
-                        <p className="text-white/80 text-sm mt-1">
+                        <p className="text-[var(--hv-mute)] text-sm mt-1">
                             Select your health and training priorities to draft a tailored supplement list.
                         </p>
                     </div>
 
                     <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
                         <Link href="/library" className="inline-flex items-center space-x-2">
-                            <Library className="w-4 h-4 text-[#7ee8d0]" />
+                            <Library className="w-4 h-4 text-[var(--hv-accent-ink)]" />
                             <span>Open Library</span>
                         </Link>
                     </Button>
                 </div>
 
                 {errorMsg && (
-                    <div role="alert" className="p-3.5 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca]">
+                    <div
+                        role="alert"
+                        className="p-3.5 rounded-2xl bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 text-xs font-medium text-[var(--destructive-text)]"
+                    >
                         {errorMsg}
                     </div>
                 )}
@@ -183,10 +200,17 @@ No markdown, no backticks, just the JSON array.`
                 {/* Goal Picker */}
                 <AnimatePresence>
                     {recommendations.length === 0 && (
-                        <motion.div exit={{ opacity: 0, height: 0 }} className="bg-white/[0.06] border border-white/14 rounded-[28px] p-6 sm:p-8 space-y-6">
+                        <motion.div
+                            exit={{ opacity: 0, height: 0 }}
+                            className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-[28px] p-6 sm:p-8 space-y-6"
+                        >
                             <div>
-                                <h2 className="text-base font-semibold text-white">1. Choose your priorities</h2>
-                                <p className="text-xs text-white/75 mt-1">Pick one or more areas to focus on.</p>
+                                <h2 className="text-base font-semibold text-[var(--hv-text)]">
+                                    1. Choose your priorities
+                                </h2>
+                                <p className="text-xs text-[var(--hv-mute)] mt-1">
+                                    Pick one or more areas to focus on.
+                                </p>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -202,8 +226,8 @@ No markdown, no backticks, just the JSON array.`
                                             className={cn(
                                                 'flex items-center space-x-3 px-4 py-3.5 rounded-2xl border text-sm font-semibold transition-colors text-left cursor-pointer',
                                                 selected
-                                                    ? 'bg-[#8ef0d6] border-[#8ef0d6] text-[#1d3a35]'
-                                                    : 'bg-white/[0.06] border-white/14 text-white hover:border-white/28 hover:bg-white/[0.11]'
+                                                    ? 'bg-[image:var(--hv-grad)] border-transparent text-[var(--hv-ink-grad)]'
+                                                    : 'bg-[var(--hv-card)] border-[var(--hv-line)] text-[var(--hv-text)] hover:border-[var(--hv-accent-ink)] hover:bg-[var(--hv-pill-bg)]'
                                             )}
                                         >
                                             <Icon className="w-4 h-4 shrink-0" />
@@ -229,9 +253,12 @@ No markdown, no backticks, just the JSON array.`
                                     )}
                                 </Button>
 
-                                <p className="text-[11px] text-white/75">
+                                <p className="text-[11px] text-[var(--hv-mute)]">
                                     AI-assisted ideas, not medical advice.{' '}
-                                    <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                    <Link
+                                        href="/disclaimer"
+                                        className="text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]"
+                                    >
                                         Health disclaimer
                                     </Link>
                                 </p>
@@ -245,10 +272,15 @@ No markdown, no backticks, just the JSON array.`
                     <div className="space-y-6">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <h2 className="text-xl font-semibold text-white">Suggested Stack</h2>
-                                <p className="text-xs text-white/75 mt-0.5">
+                                <h2 className="text-xl font-semibold text-[var(--hv-text)]">
+                                    Suggested Stack
+                                </h2>
+                                <p className="text-xs text-[var(--hv-mute)] mt-0.5">
                                     Add items directly to your library, then configure schedules there.{' '}
-                                    <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                    <Link
+                                        href="/disclaimer"
+                                        className="text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]"
+                                    >
                                         Health disclaimer
                                     </Link>
                                 </p>
@@ -275,7 +307,7 @@ No markdown, no backticks, just the JSON array.`
                                 return (
                                     <motion.div
                                         key={rec.name}
-                                        className="bg-white/[0.06] border border-white/14 rounded-[24px] p-5 flex flex-col justify-between space-y-4"
+                                        className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-[24px] p-5 flex flex-col justify-between space-y-4"
                                         initial={{ opacity: 0, y: 12 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         transition={{ delay: i * 0.05 }}
@@ -283,15 +315,23 @@ No markdown, no backticks, just the JSON array.`
                                         <div>
                                             <div className="flex items-start justify-between gap-3 mb-2">
                                                 <div>
-                                                    <h3 className="font-semibold text-white text-base">{rec.name}</h3>
+                                                    <h3 className="font-semibold text-[var(--hv-text)] text-base">
+                                                        {rec.name}
+                                                    </h3>
                                                     <div className="flex flex-wrap items-center gap-2 mt-1">
-                                                        <span className="text-xs text-[#7ee8d0] font-semibold">{rec.dosage}</span>
-                                                        <span className="text-xs text-white/50">•</span>
-                                                        <span className="text-xs text-[#e3fbb0] font-semibold">{rec.timing}</span>
+                                                        <span className="text-xs text-[var(--hv-accent-ink)] font-semibold">
+                                                            {rec.dosage}
+                                                        </span>
+                                                        <span className="text-xs text-[var(--hv-mute)]">&bull;</span>
+                                                        <span className="text-xs text-[var(--hv-accent-warm)] font-semibold">
+                                                            {rec.timing}
+                                                        </span>
                                                         {rec.form && (
                                                             <>
-                                                                <span className="text-xs text-white/50">•</span>
-                                                                <span className="text-xs text-white/75 font-medium">{rec.form}</span>
+                                                                <span className="text-xs text-[var(--hv-mute)]">&bull;</span>
+                                                                <span className="text-xs text-[var(--hv-mute)] font-medium">
+                                                                    {rec.form}
+                                                                </span>
                                                             </>
                                                         )}
                                                     </div>
@@ -313,7 +353,9 @@ No markdown, no backticks, just the JSON array.`
                                                     )}
                                                 </Button>
                                             </div>
-                                            <p className="text-xs text-white/80 leading-relaxed">{rec.reason}</p>
+                                            <p className="text-xs text-[var(--hv-mute)] leading-relaxed">
+                                                {rec.reason}
+                                            </p>
                                         </div>
                                     </motion.div>
                                 )

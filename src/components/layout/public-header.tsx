@@ -20,7 +20,7 @@ export function PublicHeader() {
         <header className="hv-glass hv-strong sticky top-3 z-30 w-full rounded-[32px] px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
             <Link
                 href="/"
-                className="inline-flex items-center rounded-full bg-[#ECE6DC]/95 px-2 sm:px-3 py-1 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3fbb0]"
+                className="inline-flex items-center rounded-full bg-[#ECE6DC]/95 px-2 sm:px-3 py-1 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hv-ring)]"
             >
                 <LogoHorizontal className="h-7 sm:h-8 w-auto" />
             </Link>
@@ -35,8 +35,8 @@ export function PublicHeader() {
                             aria-current={active ? 'page' : undefined}
                             className={
                                 active
-                                    ? 'rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold text-[#1b1d19] transition-colors'
-                                    : 'rounded-full px-3.5 py-1.5 text-sm font-medium text-white/85 hover:bg-white/12 hover:text-white transition-colors'
+                                    ? 'rounded-full bg-[var(--hv-btn-bg)] px-3.5 py-1.5 text-sm font-semibold text-[var(--hv-btn-ink)] transition-colors'
+                                    : 'rounded-full px-3.5 py-1.5 text-sm font-medium text-[var(--hv-mute)] hover:bg-[var(--hv-pill-bg)] hover:text-[var(--hv-text)] transition-colors'
                             }
                         >
                             {link.name}
@@ -48,19 +48,19 @@ export function PublicHeader() {
             <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <Link
                     href="/demo"
-                    className="lg:hidden inline-flex items-center justify-center rounded-full border border-white/22 bg-white/10 hover:bg-white/18 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                    className="lg:hidden inline-flex items-center justify-center rounded-full border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-card-hover)] px-3 py-1.5 text-xs font-semibold text-[var(--hv-text)] transition-colors"
                 >
                     Demo
                 </Link>
                 <Link
                     href="/login"
-                    className="inline-flex items-center justify-center rounded-full border border-white/22 bg-white/10 hover:bg-white/18 px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-white transition-colors"
+                    className="inline-flex items-center justify-center rounded-full border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-card-hover)] px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[var(--hv-text)] transition-colors"
                 >
                     Sign in
                 </Link>
                 <Link
                     href="/register"
-                    className="inline-flex items-center justify-center rounded-full bg-white hover:bg-[#e3fbb0] px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[#1b1d19] transition-colors shadow-xs"
+                    className="inline-flex items-center justify-center rounded-full bg-[var(--hv-btn-bg)] hover:opacity-90 px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-[var(--hv-btn-ink)] transition-opacity shadow-xs"
                 >
                     Try free
                 </Link>

@@ -74,21 +74,21 @@ export function DailyChallenge() {
             <div
                 className={`border rounded-[24px] p-4 transition-colors ${
                     completed
-                        ? 'bg-[#3cc4b4]/16 border-[#7ee8d0]/35'
-                        : 'bg-white/[0.075] border-white/14'
+                        ? 'bg-[var(--hv-badge-bg)] border-[var(--hv-badge-border)]'
+                        : 'bg-[var(--hv-card)] border-[var(--hv-line)]'
                 }`}
             >
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center space-x-3 min-w-0">
-                        <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${completed ? 'bg-[#8ef0d6] text-[#1d3a35]' : 'bg-white/10 text-[#7ee8d0]'}`}>
+                        <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${completed ? 'bg-[#8ef0d6] text-[#1d3a35]' : 'bg-[var(--hv-badge-bg)] text-[var(--hv-accent-ink)]'}`}>
                             <Icon className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
                             <div className="flex items-center space-x-1.5">
-                                <Target className={`w-3.5 h-3.5 shrink-0 ${completed ? 'text-[#e3fbb0]' : 'text-[#7ee8d0]'}`} />
-                                <p className={`text-[11px] font-semibold ${completed ? 'text-[#e3fbb0]' : 'text-white/75'}`}>Daily Challenge</p>
+                                <Target className={`w-3.5 h-3.5 shrink-0 ${completed ? 'text-[var(--hv-accent-warm)]' : 'text-[var(--hv-accent-ink)]'}`} />
+                                <p className={`text-[11px] font-semibold ${completed ? 'text-[var(--hv-accent-warm)]' : 'text-[var(--hv-mute)]'}`}>Daily Challenge</p>
                             </div>
-                            <p className="text-xs text-white font-medium mt-0.5 truncate">{challenge.text}</p>
+                            <p className="text-xs text-[var(--hv-text)] font-medium mt-0.5 truncate">{challenge.text}</p>
                         </div>
                     </div>
 
@@ -101,7 +101,7 @@ export function DailyChallenge() {
                         <button
                             type="button"
                             onClick={complete}
-                            className="flex items-center space-x-1 bg-white hover:bg-[#e3fbb0] text-[#1b1d19] px-3 py-1.5 rounded-full transition-colors shrink-0 cursor-pointer"
+                            className="flex items-center space-x-1 bg-[var(--hv-btn-bg)] hover:opacity-90 text-[var(--hv-btn-ink)] px-3 py-1.5 rounded-full transition-opacity shrink-0 cursor-pointer"
                         >
                             <Gift className="w-3 h-3" />
                             <span className="text-[11px] font-bold tabular-nums">+{challenge.xp} XP</span>

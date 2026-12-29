@@ -130,7 +130,7 @@ export function ArcDial({
           <path
             d={arc(-135, 135)}
             fill="none"
-            stroke="rgba(40,42,38,.45)"
+            stroke="var(--hv-track)"
             strokeWidth="22"
             strokeLinecap="round"
           />
@@ -163,15 +163,15 @@ export function ArcDial({
                 y2={y2}
                 stroke={
                   i / 30 <= f
-                    ? 'rgba(255,255,255,.95)'
-                    : 'rgba(255,255,255,.35)'
+                    ? 'var(--hv-text)'
+                    : 'var(--hv-line)'
                 }
                 strokeWidth={i % 5 ? 1.4 : 2}
                 strokeLinecap="round"
               />
             );
           })}
-          <circle cx={kx} cy={ky} r="9" fill="#fff" stroke="rgba(0,0,0,.15)" />
+          <circle cx={kx} cy={ky} r="9" fill="#fff" stroke="rgba(0,0,0,.22)" />
         </svg>
         <button
           type="button"

@@ -173,7 +173,7 @@ export function DayDial({
         value={`${displayTaken}/${displayTotal}`}
         caption={activeSummary ? `${activeSummary.slot} doses` : 'Doses taken'}
         actionLabel={actionLabel}
-        actionIcon={<Check className="size-6 text-white" aria-hidden="true" />}
+        actionIcon={<Check className="size-6 text-[var(--hv-text)]" aria-hidden="true" />}
         actionDisabled={!canQuickLog}
         onAction={() => {
           if (nextPendingDose && onQuickLog) {

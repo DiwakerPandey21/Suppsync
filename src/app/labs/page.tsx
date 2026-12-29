@@ -377,7 +377,12 @@ export default function LabsPage() {
             })
 
             if (!res.ok) {
-                throw new Error('Could not extract biomarkers from image right now.')
+                const errData = await res.json().catch(() => null)
+                throw new Error(
+                    typeof errData?.error === 'string' && errData.error.trim()
+                        ? errData.error
+                        : `Could not extract biomarkers from image right now (HTTP ${res.status}).`
+                )
             }
 
             const data = await res.json()
@@ -549,7 +554,7 @@ export default function LabsPage() {
             <PageHeader
                 title={
                     <span className="inline-flex items-center gap-2.5">
-                        <FlaskConical className="w-6 h-6 text-[#7ee8d0]" aria-hidden="true" />
+                        <FlaskConical className="w-6 h-6 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                         <span>Labs &amp; Genetics</span>
                     </span>
                 }
@@ -566,16 +571,16 @@ export default function LabsPage() {
             {/* Informational-Only Medical Disclaimer Banner with /disclaimer link */}
             <div
                 role="note"
-                className="p-4 rounded-[22px] bg-white/[0.08] border border-white/16 flex items-start gap-3 text-xs text-white/90"
+                className="p-4 rounded-[22px] bg-[var(--hv-card)] border border-[var(--hv-line)] flex items-start gap-3 text-xs text-[var(--hv-text)]"
             >
-                <ShieldAlert className="w-4 h-4 text-[#7ee8d0] shrink-0 mt-0.5" aria-hidden="true" />
+                <ShieldAlert className="w-4 h-4 text-[var(--hv-accent-ink)] shrink-0 mt-0.5" aria-hidden="true" />
                 <p className="leading-relaxed">
-                    <strong className="font-semibold text-white">Informational tracking only:</strong>{' '}
+                    <strong className="font-semibold text-[var(--hv-text)]">Informational tracking only:</strong>{' '}
                     Reference ranges vary between laboratories. Prefer the range printed on your report
                     and review results with a qualified clinician.{' '}
                     <Link
                         href="/disclaimer"
-                        className="text-[#e3fbb0] font-semibold underline underline-offset-4 hover:text-white"
+                        className="text-[var(--hv-accent-warm)] font-semibold underline underline-offset-4 hover:text-[var(--hv-text)]"
                     >
                         Read medical disclaimer
                     </Link>
@@ -585,14 +590,14 @@ export default function LabsPage() {
             {actionError && (
                 <div
                     role="alert"
-                    className="p-3.5 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca] flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-2xl bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 text-xs font-medium text-[var(--destructive-text)] flex items-center justify-between gap-3"
                 >
                     <span>{actionError}</span>
                     <button
                         type="button"
                         onClick={() => setActionError(null)}
                         aria-label="Dismiss error"
-                        className="text-white/80 hover:text-white cursor-pointer"
+                        className="text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>
@@ -645,14 +650,14 @@ export default function LabsPage() {
                                             <div className="flex items-center gap-3">
                                                 <Link
                                                     href="/disclaimer"
-                                                    className="text-xs font-medium text-white/75 hover:text-[#e3fbb0] underline underline-offset-4"
+                                                    className="text-xs font-medium text-[var(--hv-mute)] hover:text-[var(--hv-accent-warm)] underline underline-offset-4"
                                                 >
                                                     Disclaimer
                                                 </Link>
                                                 <button
                                                     type="button"
                                                     onClick={() => setActiveTab('biomarkers')}
-                                                    className="text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] transition-colors cursor-pointer"
+                                                    className="text-xs font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] transition-colors cursor-pointer"
                                                 >
                                                     View all charts
                                                 </button>
@@ -681,41 +686,41 @@ export default function LabsPage() {
                                                     return (
                                                         <div
                                                             key={name}
-                                                            className="p-4 rounded-2xl bg-white/[0.06] border border-white/14 space-y-2"
+                                                            className="p-4 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] space-y-2"
                                                         >
                                                             <div className="flex items-center justify-between gap-4">
                                                                 <div className="space-y-1 min-w-0">
                                                                     <div className="flex items-center space-x-2">
                                                                         {evaluation.tone === 'positive' ? (
                                                                             <CheckCircle2
-                                                                                className="w-4 h-4 text-[#7ee8d0] shrink-0"
+                                                                                className="w-4 h-4 text-[var(--hv-accent-ink)] shrink-0"
                                                                                 aria-hidden="true"
                                                                             />
                                                                         ) : evaluation.tone === 'warning' ? (
                                                                             <AlertTriangle
-                                                                                className="w-4 h-4 text-[#ffd0ca] shrink-0"
+                                                                                className="w-4 h-4 text-[var(--destructive-text)] shrink-0"
                                                                                 aria-hidden="true"
                                                                             />
                                                                         ) : (
                                                                             <Activity
-                                                                                className="w-4 h-4 text-white/80 shrink-0"
+                                                                                className="w-4 h-4 text-[var(--hv-mute)] shrink-0"
                                                                                 aria-hidden="true"
                                                                             />
                                                                         )}
-                                                                        <span className="text-sm font-semibold text-white truncate">
+                                                                        <span className="text-sm font-semibold text-[var(--hv-text)] truncate">
                                                                             {name}
                                                                         </span>
                                                                     </div>
-                                                                    <p className="text-xs text-white/80">
+                                                                    <p className="text-xs text-[var(--hv-mute)]">
                                                                         Reference: {ref.range} {ref.unit} &bull; Logged{' '}
                                                                         {formatSafeDate(latest.record_date)}
                                                                     </p>
                                                                 </div>
 
                                                                 <div className="text-right shrink-0">
-                                                                    <span className="text-base font-bold text-white block tabular-nums">
+                                                                    <span className="text-base font-bold text-[var(--hv-text)] block tabular-nums">
                                                                         {latest.value}{' '}
-                                                                        <span className="text-xs font-medium text-[#7ee8d0]">
+                                                                        <span className="text-xs font-medium text-[var(--hv-accent-ink)]">
                                                                             {latest.unit || ''}
                                                                         </span>
                                                                     </span>
@@ -723,10 +728,10 @@ export default function LabsPage() {
                                                                         className={cn(
                                                                             'text-[11px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1 mt-1 border',
                                                                             evaluation.tone === 'positive'
-                                                                                ? 'bg-[#3cc4b4]/20 text-[#e3fbb0] border-[#7ee8d0]/35'
+                                                                                ? 'bg-[var(--hv-pill-bg)] text-[var(--hv-accent-ink)] border-[var(--hv-pill-border)]'
                                                                                 : evaluation.tone === 'warning'
-                                                                                ? 'bg-[#e56b5e]/20 text-[#ffd0ca] border-[#ffd0ca]/35'
-                                                                                : 'bg-white/10 text-white/85 border-white/18'
+                                                                                ? 'bg-[var(--destructive)]/15 text-[var(--destructive-text)] border-[var(--destructive)]/35'
+                                                                                : 'bg-[var(--hv-pill-bg)] text-[var(--hv-mute)] border-[var(--hv-pill-border)]'
                                                                         )}
                                                                     >
                                                                         {evaluation.label}
@@ -735,7 +740,7 @@ export default function LabsPage() {
                                                             </div>
 
                                                             {evaluation.tone === 'warning' && (
-                                                                <p className="text-xs font-medium text-[#ffd0ca] flex items-center gap-1.5 pt-1 border-t border-white/10">
+                                                                <p className="text-xs font-medium text-[var(--destructive-text)] flex items-center gap-1.5 pt-1 border-t border-[var(--hv-line)]">
                                                                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                                                     <span>Outside the reference range. Discuss it with a doctor.</span>
                                                                 </p>
@@ -756,7 +761,7 @@ export default function LabsPage() {
                                         action={
                                             <Link
                                                 href="/disclaimer"
-                                                className="text-xs font-medium text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-4"
+                                                className="text-xs font-medium text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-4"
                                             >
                                                 Disclaimer
                                             </Link>
@@ -769,10 +774,10 @@ export default function LabsPage() {
                                                 onDragLeave={handleDrag}
                                                 onDrop={handleDrop}
                                                 className={cn(
-                                                    'relative border border-dashed rounded-2xl p-6 text-center transition-colors flex flex-col items-center justify-center min-h-[160px] bg-white/[0.05]',
+                                                    'relative border border-dashed rounded-2xl p-6 text-center transition-colors flex flex-col items-center justify-center min-h-[160px] bg-[var(--hv-card)]',
                                                     dragActive
-                                                        ? 'border-[#7ee8d0] bg-[#3cc4b4]/14'
-                                                        : 'border-white/25 hover:border-white/45'
+                                                        ? 'border-[var(--hv-accent-ink)] bg-[var(--hv-pill-bg)]'
+                                                        : 'border-[var(--hv-pill-border)] hover:border-[var(--hv-accent-ink)]'
                                                 )}
                                             >
                                                 <input
@@ -785,19 +790,19 @@ export default function LabsPage() {
 
                                                 {uploadingFile ? (
                                                     <div className="space-y-2">
-                                                        <Loader2 className="w-7 h-7 text-[#7ee8d0] animate-spin mx-auto" />
-                                                        <p className="text-xs font-medium text-white">
+                                                        <Loader2 className="w-7 h-7 text-[var(--hv-accent-ink)] animate-spin mx-auto" />
+                                                        <p className="text-xs font-medium text-[var(--hv-text)]">
                                                             Reading lab image...
                                                         </p>
                                                     </div>
                                                 ) : (
                                                     <label htmlFor="file-upload" className="cursor-pointer space-y-2">
-                                                        <UploadCloud className="w-8 h-8 text-[#7ee8d0] mx-auto" aria-hidden="true" />
+                                                        <UploadCloud className="w-8 h-8 text-[var(--hv-accent-ink)] mx-auto" aria-hidden="true" />
                                                         <div>
-                                                            <span className="text-xs font-semibold text-white block">
+                                                            <span className="text-xs font-semibold text-[var(--hv-text)] block">
                                                                 Drop PNG, JPEG, or WebP image
                                                             </span>
-                                                            <span className="text-[11px] text-white/75 block mt-1">
+                                                            <span className="text-[11px] text-[var(--hv-mute)] block mt-1">
                                                                 or click to browse files (max 5 MB)
                                                             </span>
                                                         </div>
@@ -805,11 +810,11 @@ export default function LabsPage() {
                                                 )}
                                             </div>
 
-                                            <p className="text-[11px] text-white/75 leading-relaxed">
+                                            <p className="text-[11px] text-[var(--hv-mute)] leading-relaxed">
                                                 AI extraction may misread handwritten or blurred scans. Always verify numbers and units against your printed report.{' '}
                                                 <Link
                                                     href="/disclaimer"
-                                                    className="text-[#e3fbb0] underline underline-offset-4"
+                                                    className="text-[var(--hv-accent-warm)] underline underline-offset-4"
                                                 >
                                                     Medical disclaimer
                                                 </Link>
@@ -818,7 +823,7 @@ export default function LabsPage() {
                                             {uploadError && (
                                                 <div
                                                     role="alert"
-                                                    className="p-3 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-medium text-[#ffd0ca]"
+                                                    className="p-3 rounded-2xl bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 text-xs font-medium text-[var(--destructive-text)]"
                                                 >
                                                     {uploadError}
                                                 </div>
@@ -838,7 +843,7 @@ export default function LabsPage() {
                             action={
                                 <Link
                                     href="/disclaimer"
-                                    className="text-xs font-medium text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-4"
+                                    className="text-xs font-medium text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-4"
                                 >
                                     Medical disclaimer
                                 </Link>
@@ -908,7 +913,7 @@ export default function LabsPage() {
                                 <div className="flex items-center gap-3">
                                     <Link
                                         href="/disclaimer"
-                                        className="text-xs font-medium text-[#7ee8d0] hover:text-[#e3fbb0] underline underline-offset-4"
+                                        className="text-xs font-medium text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] underline underline-offset-4"
                                     >
                                         Disclaimer
                                     </Link>
@@ -928,12 +933,12 @@ export default function LabsPage() {
                                     {genotypes.map((g) => (
                                         <div
                                             key={g.id}
-                                            className="bg-white/[0.06] border border-white/14 rounded-2xl p-5 relative group hover:border-white/28 transition-colors flex flex-col justify-between"
+                                            className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl p-5 relative group hover:border-[var(--hv-accent-ink)] transition-colors flex flex-col justify-between"
                                         >
                                             <button
                                                 type="button"
                                                 onClick={() => deleteGenotype(g.id)}
-                                                className="absolute top-3 right-3 p-1.5 bg-[#e56b5e]/18 hover:bg-[#e56b5e]/30 text-[#ffd0ca] rounded-lg opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+                                                className="absolute top-3 right-3 p-1.5 bg-[var(--destructive)]/15 hover:bg-[var(--destructive)]/25 text-[var(--destructive-text)] rounded-lg opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
                                                 aria-label={`Delete ${g.marker_name}`}
                                             >
                                                 <Trash2 className="w-3.5 h-3.5" />
@@ -941,20 +946,20 @@ export default function LabsPage() {
 
                                             <div className="space-y-3 pr-7">
                                                 <div className="flex items-center space-x-2">
-                                                    <Dna className="w-4 h-4 text-[#7ee8d0] shrink-0" aria-hidden="true" />
-                                                    <h3 className="font-semibold text-white text-sm">
+                                                    <Dna className="w-4 h-4 text-[var(--hv-accent-ink)] shrink-0" aria-hidden="true" />
+                                                    <h3 className="font-semibold text-[var(--hv-text)] text-sm">
                                                         {g.marker_name}
                                                     </h3>
                                                 </div>
 
-                                                <div className="inline-block px-2.5 py-1 rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 text-xs font-semibold text-[#e3fbb0]">
+                                                <div className="inline-block px-2.5 py-1 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] text-xs font-semibold text-[var(--hv-accent-warm)]">
                                                     {g.status}
                                                 </div>
 
-                                                {g.notes && <p className="text-xs text-white/80">{g.notes}</p>}
+                                                {g.notes && <p className="text-xs text-[var(--hv-mute)]">{g.notes}</p>}
                                             </div>
 
-                                            <div className="mt-5 border-t border-white/12 pt-3 text-xs text-white/78">
+                                            <div className="mt-5 border-t border-[var(--hv-line)] pt-3 text-xs text-[var(--hv-mute)]">
                                                 {g.marker_name.includes('MTHFR') &&
                                                     'Note: Discuss folate form preferences with your clinician.'}
                                                 {g.marker_name.includes('COMT') &&
@@ -977,36 +982,36 @@ export default function LabsPage() {
 
             {/* Extracted Biomarker Preview Dialog (with implausible value confirmation) */}
             {showUploadPreview && uploadedData && (
-                <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center p-4 bg-[#1b1d19]/70 backdrop-blur-xs">
+                <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center p-4 bg-[#1b1d19]/65">
                     <div
                         role="dialog"
                         aria-modal="true"
                         aria-label="Review extracted lab markers"
-                        className="hv-glass hv-strong w-full max-w-lg rounded-[28px] p-6 text-white space-y-4 max-h-[90vh] overflow-y-auto"
+                        className="hv-glass hv-strong w-full max-w-lg rounded-[28px] p-6 text-[var(--hv-text)] space-y-4 max-h-[90vh] overflow-y-auto"
                     >
-                        <div className="flex justify-between items-center border-b border-white/14 pb-3">
+                        <div className="flex justify-between items-center border-b border-[var(--hv-line)] pb-3">
                             <div className="flex items-center space-x-2">
-                                <FileText className="w-5 h-5 text-[#7ee8d0]" aria-hidden="true" />
-                                <h3 className="font-semibold text-white text-base">
+                                <FileText className="w-5 h-5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
+                                <h3 className="font-semibold text-[var(--hv-text)] text-base">
                                     Review extracted lab markers
                                 </h3>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setShowUploadPreview(false)}
-                                className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/14 transition-colors cursor-pointer"
+                                className="p-1.5 rounded-full text-[var(--hv-mute)] hover:text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)] transition-colors cursor-pointer"
                                 aria-label="Close preview"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
-                        <p className="text-xs text-white/82">
+                        <p className="text-xs text-[var(--hv-mute)]">
                             Verify and edit the values extracted from{' '}
-                            <strong className="text-white">{uploadedData.fileName}</strong> before importing.{' '}
+                            <strong className="text-[var(--hv-text)]">{uploadedData.fileName}</strong> before importing.{' '}
                             <Link
                                 href="/disclaimer"
-                                className="text-[#e3fbb0] underline underline-offset-4"
+                                className="text-[var(--hv-accent-warm)] underline underline-offset-4"
                             >
                                 Medical disclaimer
                             </Link>
@@ -1021,8 +1026,8 @@ export default function LabsPage() {
                                         className={cn(
                                             'p-3 rounded-2xl border space-y-2 text-xs',
                                             check.implausible
-                                                ? 'bg-[#e56b5e]/16 border-[#ffd0ca]/40'
-                                                : 'bg-white/[0.06] border-white/14'
+                                                ? 'bg-[var(--destructive)]/15 border-[var(--destructive)]/35'
+                                                : 'bg-[var(--hv-card)] border-[var(--hv-line)]'
                                         )}
                                     >
                                         <div className="flex items-center justify-between gap-2">
@@ -1033,13 +1038,13 @@ export default function LabsPage() {
                                                 onChange={(e) =>
                                                     updatePreviewMarker(idx, { name: e.target.value })
                                                 }
-                                                className="flex-1 bg-white/10 border border-white/24 rounded-xl px-3 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-[#e3fbb0]"
+                                                className="flex-1 bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] rounded-xl px-3 py-1.5 text-xs font-semibold text-[var(--hv-text)] focus:outline-none focus:border-[var(--hv-accent-ink)]"
                                             />
                                             <button
                                                 type="button"
                                                 onClick={() => removePreviewMarker(idx)}
                                                 aria-label={`Remove ${b.name}`}
-                                                className="p-1.5 text-white/75 hover:text-[#ffd0ca] cursor-pointer"
+                                                className="p-1.5 text-[var(--hv-mute)] hover:text-[var(--destructive-text)] cursor-pointer"
                                             >
                                                 <Trash2 className="w-3.5 h-3.5" />
                                             </button>
@@ -1056,7 +1061,7 @@ export default function LabsPage() {
                                                         value: parseFloat(e.target.value),
                                                     })
                                                 }
-                                                className="bg-white/10 border border-white/24 rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-[#7ee8d0] focus:outline-none focus:border-[#e3fbb0]"
+                                                className="bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] rounded-xl px-2.5 py-1.5 text-xs font-mono font-bold text-[var(--hv-accent-ink)] focus:outline-none focus:border-[var(--hv-accent-ink)]"
                                             />
                                             <input
                                                 type="text"
@@ -1065,7 +1070,7 @@ export default function LabsPage() {
                                                 onChange={(e) =>
                                                     updatePreviewMarker(idx, { unit: e.target.value })
                                                 }
-                                                className="bg-white/10 border border-white/24 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#e3fbb0]"
+                                                className="bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] rounded-xl px-2.5 py-1.5 text-xs text-[var(--hv-text)] focus:outline-none focus:border-[var(--hv-accent-ink)]"
                                             />
                                             <input
                                                 type="date"
@@ -1074,11 +1079,11 @@ export default function LabsPage() {
                                                 onChange={(e) =>
                                                     updatePreviewMarker(idx, { date: e.target.value })
                                                 }
-                                                className="bg-white/10 border border-white/24 rounded-xl px-2 py-1.5 text-xs text-white [color-scheme:dark] focus:outline-none focus:border-[#e3fbb0]"
+                                                className="bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] rounded-xl px-2 py-1.5 text-xs text-[var(--hv-text)] focus:outline-none focus:border-[var(--hv-accent-ink)]"
                                             />
                                         </div>
                                         {check.implausible && (
-                                            <p className="text-[11px] text-[#ffd0ca] flex items-center gap-1.5">
+                                            <p className="text-[11px] text-[var(--destructive-text)] flex items-center gap-1.5">
                                                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                                 <span>
                                                     {b.value} {b.unit} is {check.reason}. Verify value and unit.
@@ -1093,12 +1098,12 @@ export default function LabsPage() {
                         {flaggedPreviewMarkers.length > 0 && (
                             <div
                                 role="alert"
-                                className="p-3.5 rounded-2xl bg-[#e56b5e]/18 border border-[#ffd0ca]/40 space-y-2 text-xs text-[#ffd0ca]"
+                                className="p-3.5 rounded-2xl bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 space-y-2 text-xs text-[var(--destructive-text)]"
                             >
-                                <p className="font-semibold text-white">
+                                <p className="font-semibold text-[var(--hv-text)]">
                                     Confirm extreme extracted values before saving
                                 </p>
-                                <label className="flex items-start gap-2 cursor-pointer text-white font-medium">
+                                <label className="flex items-start gap-2 cursor-pointer text-[var(--hv-text)] font-medium">
                                     <input
                                         type="checkbox"
                                         checked={implausibleImportConfirmed}
@@ -1123,7 +1128,7 @@ export default function LabsPage() {
                         {previewError && (
                             <div
                                 role="alert"
-                                className="p-3 rounded-2xl bg-[#e56b5e]/16 border border-[#ffd0ca]/35 text-xs font-semibold text-[#ffd0ca]"
+                                className="p-3 rounded-2xl bg-[var(--destructive)]/15 border border-[var(--destructive)]/35 text-xs font-semibold text-[var(--destructive-text)]"
                             >
                                 {previewError}
                             </div>

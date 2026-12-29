@@ -179,14 +179,14 @@ export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
 
                 <form onSubmit={handleSubmit} className="space-y-5 mt-2">
                     <div className="space-y-2">
-                        <Label className="text-xs text-white/80 font-semibold">Common markers</Label>
+                        <Label className="text-xs text-[var(--hv-mute)] font-semibold">Common markers</Label>
                         <div className="flex flex-wrap gap-2">
                             {commonMarkers.map((m) => (
                                 <button
                                     key={m.name}
                                     type="button"
                                     onClick={() => handleSuggestionClick(m)}
-                                    className="text-[11px] font-medium px-3 py-1.5 bg-white/10 hover:bg-white/18 border border-white/18 text-white rounded-full transition-colors whitespace-nowrap cursor-pointer"
+                                    className="text-[11px] font-medium px-3 py-1.5 bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-card-hover)] border border-[var(--hv-pill-border)] text-[var(--hv-text)] rounded-full transition-colors whitespace-nowrap cursor-pointer"
                                 >
                                     {m.name}
                                 </button>
@@ -194,7 +194,7 @@ export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
                         </div>
                     </div>
 
-                    <div className="space-y-4 pt-3 border-t border-white/14">
+                    <div className="space-y-4 pt-3 border-t border-[var(--hv-line)]">
                         <div className="space-y-2">
                             <Label htmlFor="lab-name">Test name *</Label>
                             <Input
@@ -267,12 +267,12 @@ export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
                     {pendingImplausible && (
                         <div
                             role="alert"
-                            className="p-3.5 rounded-2xl bg-[#e56b5e]/18 border border-[#ffd0ca]/40 space-y-2.5 text-xs text-[#ffd0ca]"
+                            className="p-3.5 rounded-2xl bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] space-y-2.5 text-xs text-[var(--hv-destructive-text)]"
                         >
                             <div className="flex items-start gap-2">
                                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                                 <div className="space-y-1">
-                                    <p className="font-semibold text-white">
+                                    <p className="font-semibold text-[var(--hv-text)]">
                                         Please double-check this value and unit
                                     </p>
                                     <p className="leading-relaxed">
@@ -287,7 +287,7 @@ export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
                                     </p>
                                 </div>
                             </div>
-                            <label className="flex items-center gap-2 cursor-pointer text-white font-medium">
+                            <label className="flex items-center gap-2 cursor-pointer text-[var(--hv-text)] font-medium">
                                 <input
                                     type="checkbox"
                                     checked={implausibleConfirmed}
@@ -305,7 +305,7 @@ export function LogBiomarkerDialog({ onSuccess }: LogBiomarkerDialogProps) {
                     {error && (
                         <div
                             role="alert"
-                            className="p-3 bg-[#e56b5e]/16 border border-[#ffd0ca]/35 rounded-2xl text-[#ffd0ca] text-sm font-medium"
+                            className="p-3 bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] rounded-2xl text-[var(--hv-destructive-text)] text-sm font-medium"
                         >
                             {error}
                         </div>

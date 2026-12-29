@@ -52,6 +52,7 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
     const [transcript, setTranscript] = useState('')
     const [status, setStatus] = useState<'idle' | 'listening' | 'processing' | 'success' | 'error'>('idle')
     const [matchedSupplement, setMatchedSupplement] = useState('')
+    const [errorMsg, setErrorMsg] = useState<string | null>(null)
     const recognitionRef = useRef<SpeechRecognitionInstance | null>(null)
     const transcriptRef = useRef('')
 
@@ -67,13 +68,13 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
     const resolveSupplementWithAi = async (
         spokenText: string,
         supps: Array<{ id: string; name: string | null }>
-    ) => {
+    ): Promise<{ match: { id: string; name: string | null } | null; error: string | null }> => {
         try {
             const list = supps
                 .filter((s) => s?.name)
                 .map((s) => `- ${s.name} (id: ${s.id})`)
                 .join('\n')
-            if (!list) return null
+            if (!list) return { match: null, error: null }
 
             const res = await fetch('/api/gemini', {
                 method: 'POST',
@@ -82,22 +83,37 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
                     prompt: `Match the spoken supplement phrase "${spokenText}" to one of the user's supplements below. Reply ONLY with the matching id or "NONE".\n${list}`,
                 }),
             })
-            if (!res.ok) return null
+            if (!res.ok) {
+                const errData = await res.json().catch(() => null)
+                const msg =
+                    typeof errData?.error === 'string' && errData.error.trim()
+                        ? errData.error
+                        : `AI voice matching unavailable (HTTP ${res.status}).`
+                return { match: null, error: msg }
+            }
             const data = await res.json()
             const raw = typeof data?.response === 'string' ? data.response.trim() : ''
-            if (!raw || raw.toUpperCase() === 'NONE') return null
-            return supps.find((s) => raw.includes(s.id) || normalize(raw) === normalize(s.name || '')) ?? null
-        } catch {
-            return null
+            if (!raw || raw.toUpperCase() === 'NONE') return { match: null, error: null }
+            const matched =
+                supps.find((s) => raw.includes(s.id) || normalize(raw) === normalize(s.name || '')) ??
+                null
+            return { match: matched, error: null }
+        } catch (err) {
+            return {
+                match: null,
+                error: err instanceof Error && err.message ? err.message : 'Unable to reach AI voice matcher.',
+            }
         }
     }
 
     const processCommand = async (text: string) => {
         setStatus('processing')
+        setErrorMsg(null)
 
         try {
             const { data: { user } } = await supabase.auth.getUser()
             if (!user) {
+                setErrorMsg('Please sign in to log supplements by voice.')
                 setStatus('error')
                 setTimeout(() => setStatus('idle'), 3000)
                 return
@@ -109,6 +125,7 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
                 .eq('user_id', user.id)
 
             if (!Array.isArray(supps) || supps.length === 0) {
+                setErrorMsg('No supplements in your library yet.')
                 setStatus('error')
                 setTimeout(() => setStatus('idle'), 3000)
                 return
@@ -122,10 +139,19 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
             })
 
             if (!match) {
-                match = (await resolveSupplementWithAi(text, supps)) ?? undefined
+                const aiResolution = await resolveSupplementWithAi(text, supps)
+                if (aiResolution.error) {
+                    setErrorMsg(aiResolution.error)
+                    showToast(aiResolution.error)
+                    setStatus('error')
+                    setTimeout(() => setStatus('idle'), 4000)
+                    return
+                }
+                match = aiResolution.match ?? undefined
             }
 
             if (!match) {
+                setErrorMsg("Couldn't match supplement. Try again.")
                 setStatus('error')
                 setTimeout(() => setStatus('idle'), 3000)
                 return
@@ -138,6 +164,7 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
                 .eq('is_active', true)
 
             if (!Array.isArray(schedules) || schedules.length === 0) {
+                setErrorMsg(`No active schedule for ${match.name || 'supplement'}.`)
                 setStatus('error')
                 setTimeout(() => setStatus('idle'), 3000)
                 return
@@ -207,10 +234,12 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
                 showToast(`${label} logged`)
                 onLogUpdate?.()
             } else {
+                setErrorMsg(error.message || 'Failed to log dose.')
                 setStatus('error')
             }
         } catch (err) {
             console.error('Voice logger error:', err)
+            setErrorMsg(err instanceof Error && err.message ? err.message : 'Voice logging failed.')
             setStatus('error')
         }
 
@@ -218,7 +247,9 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
     }
 
     const startListening = () => {
+        setErrorMsg(null)
         if (typeof window === 'undefined') {
+            setErrorMsg('Voice input unavailable.')
             setStatus('error')
             setTimeout(() => setStatus('idle'), 3000)
             return
@@ -226,6 +257,7 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
         const w = window as WindowWithSpeechRecognition
         const SpeechRecognition = w.webkitSpeechRecognition || w.SpeechRecognition
         if (!SpeechRecognition) {
+            setErrorMsg('Voice input is not supported in this browser.')
             setStatus('error')
             setTimeout(() => setStatus('idle'), 3000)
             return
@@ -251,6 +283,7 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
                 if (finalText) {
                     await processCommand(finalText)
                 } else {
+                    setErrorMsg('No speech detected. Try again.')
                     setStatus('error')
                     setTimeout(() => setStatus('idle'), 3000)
                 }
@@ -258,6 +291,7 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
 
             recognition.onerror = () => {
                 setIsListening(false)
+                setErrorMsg('Microphone error. Please check permissions.')
                 setStatus('error')
                 setTimeout(() => setStatus('idle'), 3000)
             }
@@ -270,6 +304,7 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
             setStatus('listening')
         } catch {
             setIsListening(false)
+            setErrorMsg('Unable to start voice recognition.')
             setStatus('error')
             setTimeout(() => setStatus('idle'), 3000)
         }
@@ -292,56 +327,68 @@ export function VoiceLogger({ onLogUpdate, className, inline = true }: VoiceLogg
                 className={cn(
                     'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer shrink-0',
                     isListening
-                        ? 'bg-[#e56b5e] text-[#1b1d19] border-[#ffd0ca] animate-pulse'
-                        : 'bg-white/10 hover:bg-white/18 text-white border-white/22'
+                        ? 'bg-[var(--destructive)] text-[var(--destructive-foreground)] border-[var(--destructive)] animate-pulse'
+                        : 'bg-[var(--hv-pill-bg)] hover:border-[var(--hv-accent-ink)] text-[var(--hv-text)] border-[var(--hv-pill-border)]'
                 )}
                 whileTap={{ scale: 0.96 }}
                 title="Voice log a supplement"
                 aria-label="Voice log a supplement"
             >
-                {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-[#7ee8d0]" />}
+                {isListening ? (
+                    <MicOff className="w-3.5 h-3.5" />
+                ) : (
+                    <Mic className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" />
+                )}
                 <span>{isListening ? 'Listening' : 'Voice Log'}</span>
             </motion.button>
 
             <AnimatePresence>
                 {status !== 'idle' && status !== 'listening' && (
                     <motion.div
-                        className={`absolute top-full right-0 mt-2 z-30 w-56 rounded-2xl p-3 text-xs font-semibold shadow-xl border ${
-                            status === 'success' ? 'bg-[#2c2f29] text-[#e3fbb0] border-[#7ee8d0]/40' :
-                            status === 'error' ? 'bg-[#2c2f29] text-[#ffd0ca] border-[#ffd0ca]/35' :
-                            'bg-[#2c2f29] text-white border-white/22'
-                        }`}
+                        role={status === 'error' ? 'alert' : 'status'}
+                        className={cn(
+                            'absolute top-full right-0 mt-2 z-30 w-56 rounded-2xl p-3 text-xs font-semibold shadow-xl border bg-[var(--hv-glass-strong)]',
+                            status === 'success'
+                                ? 'text-[var(--hv-accent-warm)] border-[var(--hv-accent-ink)]/40'
+                                : status === 'error'
+                                ? 'text-[var(--destructive-text)] border-[var(--destructive)]/40'
+                                : 'text-[var(--hv-text)] border-[var(--hv-line)]'
+                        )}
                         initial={{ opacity: 0, y: -6, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: -6 }}
                     >
                         {status === 'processing' && (
                             <div className="flex items-center space-x-2">
-                                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-[#7ee8d0]" />
+                                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0 text-[var(--hv-accent-ink)]" />
                                 <span>Matching &quot;{transcript}&quot;...</span>
                             </div>
                         )}
                         {status === 'success' && (
                             <div className="flex items-center space-x-2">
-                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[#7ee8d0]" />
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[var(--hv-accent-ink)]" />
                                 <span>Marked {matchedSupplement} as taken</span>
                             </div>
                         )}
-                        {status === 'error' && <span>Couldn&apos;t match supplement. Try again.</span>}
+                        {status === 'error' && (
+                            <span>{errorMsg || "Couldn't match supplement. Try again."}</span>
+                        )}
                     </motion.div>
                 )}
 
                 {isListening && (
                     <motion.div
-                        className="absolute top-full right-0 mt-2 z-30 w-56 bg-[#2c2f29] border border-white/22 rounded-2xl p-3 text-xs text-white shadow-xl"
+                        className="absolute top-full right-0 mt-2 z-30 w-56 bg-[var(--hv-glass-strong)] border border-[var(--hv-line)] rounded-2xl p-3 text-xs text-[var(--hv-text)] shadow-xl"
                         initial={{ opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
                     >
-                        <div className="flex items-center space-x-1.5 font-semibold mb-1 text-[#7ee8d0]">
+                        <div className="flex items-center space-x-1.5 font-semibold mb-1 text-[var(--hv-accent-ink)]">
                             <Mic className="w-3.5 h-3.5" />
                             <span>Listening...</span>
                         </div>
-                        <p className="text-[11px] text-white/80">{transcript || 'Say a supplement name...'}</p>
+                        <p className="text-[11px] text-[var(--hv-mute)]">
+                            {transcript || 'Say a supplement name...'}
+                        </p>
                     </motion.div>
                 )}
             </AnimatePresence>

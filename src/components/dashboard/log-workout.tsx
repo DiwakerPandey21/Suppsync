@@ -10,7 +10,7 @@ import { useHavenShell } from '@/components/haven/haven-shell-context'
 import { motion } from 'framer-motion'
 
 const WORKOUT_TYPES = [
-    { id: 'strength', label: 'Strength', color: 'bg-white border-white text-[#1b1d19]' },
+    { id: 'strength', label: 'Strength', color: 'bg-[var(--hv-btn-bg)] border-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)]' },
     { id: 'cardio', label: 'Cardio', color: 'bg-[#8ef0d6] border-[#8ef0d6] text-[#1d3a35]' },
     { id: 'flexibility', label: 'Mobility', color: 'bg-[#e3fbb0] border-[#e3fbb0] text-[#1d3a35]' },
     { id: 'sports', label: 'Sports', color: 'bg-[#3cc4b4] border-[#3cc4b4] text-[#1d3a35]' },
@@ -62,14 +62,14 @@ export function LogWorkout() {
                     <button
                         type="button"
                         onClick={() => setIsOpen(true)}
-                        className="flex-1 flex items-center justify-center space-x-2 p-3.5 bg-white/[0.075] border border-white/14 rounded-2xl text-white hover:bg-white/[0.12] transition-colors cursor-pointer"
+                        className="flex-1 flex items-center justify-center space-x-2 p-3.5 bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)] transition-colors cursor-pointer"
                     >
-                        <Dumbbell className="w-4 h-4 text-[#7ee8d0]" />
+                        <Dumbbell className="w-4 h-4 text-[var(--hv-accent-ink)]" />
                         <span className="text-sm font-semibold">Quick Log Workout</span>
                     </button>
                     <Link
                         href="/workouts"
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 bg-white text-[#1b1d19] hover:bg-[#e3fbb0] rounded-2xl transition-colors text-sm font-semibold shrink-0"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] hover:opacity-90 rounded-2xl transition-opacity text-sm font-semibold shrink-0"
                     >
                         <span>Gym Split</span>
                         <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -77,22 +77,22 @@ export function LogWorkout() {
                 </div>
             ) : (
                 <motion.div
-                    className="bg-white/[0.075] border border-white/14 rounded-[28px] p-4 text-white"
+                    className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-[28px] p-4 text-[var(--hv-text)]"
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                 >
                     {saved ? (
-                        <div className="flex items-center justify-center space-x-2 py-4 text-[#e3fbb0]">
+                        <div className="flex items-center justify-center space-x-2 py-4 text-[var(--hv-accent-warm)]">
                             <Check className="w-5 h-5" />
                             <span className="text-sm font-semibold">Workout logged</span>
                         </div>
                     ) : (
                         <>
                             <div className="flex items-center justify-between mb-3">
-                                <h3 className="text-sm font-semibold text-white flex items-center">
-                                    <Dumbbell className="w-4 h-4 text-[#7ee8d0] mr-2" /> Log Workout
+                                <h3 className="font-display text-sm font-semibold text-[var(--hv-text)] flex items-center">
+                                    <Dumbbell className="w-4 h-4 text-[var(--hv-accent-ink)] mr-2" /> Log Workout
                                 </h3>
-                                <button type="button" onClick={() => setIsOpen(false)} className="text-xs font-medium text-white/75 hover:text-white cursor-pointer">Cancel</button>
+                                <button type="button" onClick={() => setIsOpen(false)} className="text-xs font-medium text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer">Cancel</button>
                             </div>
 
                             <div className="flex flex-wrap gap-2 mb-3">
@@ -102,7 +102,7 @@ export function LogWorkout() {
                                         key={wt.id}
                                         onClick={() => setType(wt.id)}
                                         className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
-                                            type === wt.id ? wt.color : 'bg-white/10 border-white/18 text-white hover:bg-white/16'
+                                            type === wt.id ? wt.color : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                                         }`}
                                     >
                                         {wt.label}

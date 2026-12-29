@@ -6,7 +6,6 @@ import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
 import { toPng } from 'html-to-image'
 import {
-    Activity,
     Calendar,
     Camera,
     Check,
@@ -32,7 +31,10 @@ import { createClient } from '@/utils/supabase/client'
 import { cn } from '@/lib/utils'
 import { Window } from '@/components/haven/haven-controls'
 import { useHavenShell } from '@/components/haven/haven-shell-context'
+import { useTheme } from '@/components/haven/theme-context'
 import { ProgressPhotos } from '@/components/profile/progress-photos'
+import { ShareSummaryCard, STORY_THEME_SPECS } from '@/components/profile/share-summary-card'
+import { RESOLVED_THEMES, type ResolvedTheme } from '@/lib/theme'
 import { PageContainer } from '@/components/ui/page-container'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionCard } from '@/components/ui/section-card'
@@ -80,15 +82,6 @@ const COVER_THEMES = [
     { id: 'evening-olive', name: 'Evening Olive', from: '#2c2f29', via: '#3a4238', to: '#1d3a35' },
 ]
 
-const EXPORT_TEMPLATES = [
-    { id: 'HavenMint', label: 'Haven Mint', bg: 'linear-gradient(135deg, #1b1d19 0%, #1d3a35 55%, #2a6b61 100%)' },
-    { id: 'DeepCanopy', label: 'Deep Canopy', bg: 'linear-gradient(135deg, #1b1d19 0%, #2c2f29 55%, #1d3a35 100%)' },
-    { id: 'TealGlow', label: 'Teal Glow', bg: 'linear-gradient(135deg, #1d3a35 0%, #2aa797 65%, #3cc4b4 100%)' },
-    { id: 'CarbonGlass', label: 'Carbon Glass', bg: 'linear-gradient(135deg, #1b1d19 0%, #2c2f29 65%, #4a4d45 100%)' },
-] as const
-
-type ExportTemplateId = (typeof EXPORT_TEMPLATES)[number]['id']
-
 const emptySubscribe = () => () => {}
 
 function safeLocalStorageGet(key: string): string | null {
@@ -119,6 +112,7 @@ function safeLocalStorageRemove(key: string): void {
 export default function ProfilePage() {
     const [supabase] = useState(() => createClient())
     const { showToast } = useHavenShell()
+    const { resolvedTheme } = useTheme()
     const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false)
 
     const wrappedRef = useRef<HTMLDivElement>(null)
@@ -160,9 +154,15 @@ export default function ProfilePage() {
     const [showIdCardModal, setShowIdCardModal] = useState(false)
     const [copiedUrl, setCopiedUrl] = useState(false)
 
-    const [wrappedTemplate, setWrappedTemplate] = useState<ExportTemplateId>('HavenMint')
+    const [wrappedTemplate, setWrappedTemplate] = useState<ResolvedTheme>(resolvedTheme)
     const [isExporting, setIsExporting] = useState(false)
     const [qrPngUrl, setQrPngUrl] = useState('')
+
+    useEffect(() => {
+        if (showWrappedModal) {
+            setWrappedTemplate(resolvedTheme)
+        }
+    }, [showWrappedModal, resolvedTheme])
 
     const userSeed = useMemo(() => {
         if (!userId) return 1
@@ -493,7 +493,9 @@ export default function ProfilePage() {
         setIsExporting(true)
         try {
             const dataUrl = await toPng(node, {
-                pixelRatio: 2,
+                width: 1080,
+                height: 1920,
+                pixelRatio: 1,
                 cacheBust: true,
                 style: { transform: 'scale(1)', left: '0', top: '0' },
             })
@@ -570,8 +572,8 @@ export default function ProfilePage() {
     const publicUrl =
         isMounted && userName ? `${window.location.origin}/u/${encodeURIComponent(userName)}` : ''
     const safeInitial = (userNickname || userName || 'A').charAt(0).toUpperCase()
-    const selectedExportTemplate =
-        EXPORT_TEMPLATES.find((t) => t.id === wrappedTemplate) ?? EXPORT_TEMPLATES[0]
+    const unlockedBadges = badges.filter((b) => b.unlocked)
+    const memberCardTheme = STORY_THEME_SPECS[resolvedTheme] ?? STORY_THEME_SPECS.afternoon
     const biomarkerSublabel = `${stats.trackedMarkersCount} tracked ${
         stats.trackedMarkersCount === 1 ? 'marker' : 'markers'
     } · ${stats.biomarkerCount} ${stats.biomarkerCount === 1 ? 'entry' : 'entries'}`
@@ -583,8 +585,8 @@ export default function ProfilePage() {
                     title="Profile"
                     subtitle="Your identity, consistency milestones, progress photos, and shareable summary."
                     badges={
-                        <span className="hv-chip text-white/95 border border-white/16">
-                            <Calendar className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                        <span className="hv-chip">
+                            <Calendar className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                             <span>Member since {memberSince}</span>
                         </span>
                     }
@@ -593,7 +595,7 @@ export default function ProfilePage() {
                 {profileError && (
                     <div
                         role="alert"
-                        className="rounded-[22px] border border-[#ffd0ca]/35 bg-[#e56b5e]/16 px-4 py-3 text-xs font-medium text-[#ffd0ca]"
+                        className="rounded-[22px] border border-[var(--hv-destructive-border)] bg-[var(--hv-destructive-bg)] px-4 py-3 text-xs font-medium text-[var(--hv-destructive-text)]"
                     >
                         {profileError}
                     </div>
@@ -615,31 +617,31 @@ export default function ProfilePage() {
                                 className="absolute inset-0 w-full h-full object-cover"
                             />
                         )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#1b1d19]/60 via-transparent to-transparent pointer-events-none" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#1b1d19]/45 via-transparent to-transparent pointer-events-none" />
 
-                        <div className="absolute top-3.5 right-3.5 flex items-center gap-2 bg-[#1b1d19]/80 px-3.5 py-1.5 rounded-full border border-white/20 z-20 text-xs font-semibold text-white">
+                        <div className="absolute top-3.5 right-3.5 flex items-center gap-2 bg-[var(--hv-glass-strong)] px-3.5 py-1.5 rounded-full border border-[var(--hv-border-strong)] z-20 text-xs font-semibold text-[var(--hv-text)]">
                             <button
                                 type="button"
                                 onClick={handleCycleCover}
-                                className="hover:text-[#e3fbb0] flex items-center gap-1 cursor-pointer transition-colors"
+                                className="hover:text-[var(--hv-accent-ink)] flex items-center gap-1 cursor-pointer transition-colors"
                             >
                                 <RefreshCw className="w-3 h-3" aria-hidden="true" />
                                 <span>Theme</span>
                             </button>
-                            <span className="w-px h-3 bg-white/25" aria-hidden="true" />
+                            <span className="w-px h-3 bg-[var(--hv-line)]" aria-hidden="true" />
                             <button
                                 type="button"
                                 onClick={() => coverUploadRef.current?.click()}
-                                className="hover:text-[#e3fbb0] flex items-center gap-1 cursor-pointer transition-colors"
+                                className="hover:text-[var(--hv-accent-ink)] flex items-center gap-1 cursor-pointer transition-colors"
                             >
                                 <Camera className="w-3 h-3" aria-hidden="true" />
                                 <span>Upload</span>
                             </button>
-                            <span className="w-px h-3 bg-white/25" aria-hidden="true" />
+                            <span className="w-px h-3 bg-[var(--hv-line)]" aria-hidden="true" />
                             <button
                                 type="button"
                                 onClick={handleResetCover}
-                                className="hover:text-[#e3fbb0] cursor-pointer transition-colors"
+                                className="hover:text-[var(--hv-accent-ink)] cursor-pointer transition-colors"
                             >
                                 Reset
                             </button>
@@ -654,10 +656,10 @@ export default function ProfilePage() {
                         />
                     </div>
 
-                    {/* Identity sits on a solid dark-olive Haven surface (>= 4.5:1 contrast, never over cover gradient) */}
-                    <div className="px-5 sm:px-7 py-5 bg-[#2c2f29]/90 border-t border-white/14 flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
+                    {/* Identity sits on a solid semantic surface (>= 4.5:1 contrast, never over cover gradient) */}
+                    <div className="px-5 sm:px-7 py-5 bg-[var(--hv-card)] border-t border-[var(--hv-line)] flex flex-col md:flex-row items-center md:items-end justify-between gap-6">
                         <div className="flex flex-col md:flex-row items-center md:items-end gap-4 md:gap-5">
-                            <div className="relative -mt-12 w-22 h-22 rounded-full bg-[#2c2f29] flex items-center justify-center p-1.5 border border-[#7ee8d0]/40 shadow-xl shrink-0 z-20">
+                            <div className="relative -mt-12 w-22 h-22 rounded-full bg-[var(--hv-glass-strong)] flex items-center justify-center p-1.5 border border-[var(--hv-badge-border)] shadow-xl shrink-0 z-20">
                                 <div
                                     className="w-full h-full rounded-full flex items-center justify-center text-3xl font-bold text-[#1d3a35]"
                                     style={{ background: 'var(--hv-grad)' }}
@@ -668,40 +670,40 @@ export default function ProfilePage() {
 
                             <div className="text-center md:text-left space-y-1">
                                 <div className="flex flex-col md:flex-row items-center md:items-baseline gap-1 md:gap-2.5">
-                                    <h2 className="text-2xl font-bold text-white tracking-tight">
+                                    <h2 className="text-2xl font-bold text-[var(--hv-text)] tracking-tight">
                                         {userNickname}
                                     </h2>
                                     {userName ? (
-                                        <span className="text-xs font-semibold text-[#7ee8d0]">
+                                        <span className="text-xs font-semibold text-[var(--hv-accent-ink)]">
                                             @{userName}
                                         </span>
                                     ) : null}
                                 </div>
-                                <p className="text-xs text-white/82 max-w-md leading-relaxed">
+                                <p className="text-xs text-[var(--hv-mute)] max-w-md leading-relaxed">
                                     {bio}
                                 </p>
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-4 bg-white/[0.075] border border-white/14 px-4 py-3 rounded-[22px] shrink-0">
+                        <div className="flex items-center gap-4 bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] px-4 py-3 rounded-[22px] shrink-0">
                             <div className="text-center px-2">
-                                <span className="text-[11px] text-white/80 block">7d Adherence</span>
-                                <span className="text-lg font-bold text-white tabular-nums">
+                                <span className="text-[11px] text-[var(--hv-mute)] block">7d Adherence</span>
+                                <span className="text-lg font-bold text-[var(--hv-text)] tabular-nums">
                                     {stats.adherencePct !== null ? `${stats.adherencePct}%` : '—'}
                                 </span>
                             </div>
-                            <div className="w-px h-7 bg-white/16" aria-hidden="true" />
+                            <div className="w-px h-7 bg-[var(--hv-line)]" aria-hidden="true" />
                             <div className="text-center px-2">
-                                <span className="text-[11px] text-white/80 block">Streak</span>
-                                <span className="text-lg font-bold text-[#e3fbb0] flex items-center justify-center gap-1 tabular-nums">
+                                <span className="text-[11px] text-[var(--hv-mute)] block">Streak</span>
+                                <span className="text-lg font-bold text-[var(--hv-accent-warm)] flex items-center justify-center gap-1 tabular-nums">
                                     <Flame className="w-3.5 h-3.5" aria-hidden="true" />
                                     {stats.currentStreak}d
                                 </span>
                             </div>
-                            <div className="w-px h-7 bg-white/16" aria-hidden="true" />
+                            <div className="w-px h-7 bg-[var(--hv-line)]" aria-hidden="true" />
                             <div className="text-center px-2">
-                                <span className="text-[11px] text-white/80 block">Level</span>
-                                <span className="text-lg font-bold text-[#7ee8d0] tabular-nums">
+                                <span className="text-[11px] text-[var(--hv-mute)] block">Level</span>
+                                <span className="text-lg font-bold text-[var(--hv-accent-ink)] tabular-nums">
                                     {stats.level}
                                 </span>
                             </div>
@@ -709,14 +711,14 @@ export default function ProfilePage() {
                     </div>
 
                     {/* Inline Quick Actions Strip */}
-                    <div className="px-5 sm:px-7 py-3.5 border-t border-white/14 bg-white/[0.04] flex flex-wrap items-center justify-center md:justify-end gap-2.5">
+                    <div className="px-5 sm:px-7 py-3.5 border-t border-[var(--hv-line)] bg-[var(--hv-card)] flex flex-wrap items-center justify-center md:justify-end gap-2.5">
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             onClick={() => setShowWrappedModal(true)}
                         >
-                            <Share2 className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                            <Share2 className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                             <span>Summary</span>
                         </Button>
                         <Button
@@ -725,7 +727,7 @@ export default function ProfilePage() {
                             size="sm"
                             onClick={() => setShowQrModal(true)}
                         >
-                            <QrCode className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                            <QrCode className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                             <span>QR Code</span>
                         </Button>
                         <Button
@@ -734,7 +736,7 @@ export default function ProfilePage() {
                             size="sm"
                             onClick={() => setShowIdCardModal(true)}
                         >
-                            <FileText className="w-3.5 h-3.5 text-[#e3fbb0]" aria-hidden="true" />
+                            <FileText className="w-3.5 h-3.5 text-[var(--hv-accent-warm)]" aria-hidden="true" />
                             <span>Member Card</span>
                         </Button>
                         <Button asChild size="sm">
@@ -767,7 +769,7 @@ export default function ProfilePage() {
                             subtitle="Earned badges, active progress, and key tracking checkpoints."
                             icon={<Trophy className="w-4 h-4" />}
                             action={
-                                <span className="hv-chip text-white/95 border border-white/14">
+                                <span className="hv-chip">
                                     {unlockedCount}/{badges.length} Unlocked
                                 </span>
                             }
@@ -785,8 +787,8 @@ export default function ProfilePage() {
                                                 className={cn(
                                                     'p-4 rounded-[22px] border flex flex-col justify-between min-h-[135px]',
                                                     badge.unlocked
-                                                        ? 'bg-white/[0.11] border-[#7ee8d0]/35'
-                                                        : 'bg-white/[0.04] border-white/12'
+                                                        ? 'bg-[var(--hv-badge-bg)] border-[var(--hv-badge-border)]'
+                                                        : 'bg-[var(--hv-card)] border-[var(--hv-line)]'
                                                 )}
                                             >
                                                 <div className="space-y-2">
@@ -795,27 +797,27 @@ export default function ProfilePage() {
                                                             className={cn(
                                                                 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full',
                                                                 badge.unlocked
-                                                                    ? 'bg-[#e3fbb0] text-[#1d3a35]'
-                                                                    : 'bg-white/10 text-white/80'
+                                                                    ? 'bg-[image:var(--hv-grad)] text-[#1d3a35]'
+                                                                    : 'bg-[var(--hv-pill-bg)] text-[var(--hv-mute)]'
                                                             )}
                                                         >
                                                             {badge.rarity}
                                                         </span>
-                                                        <span className="text-[11px] font-medium text-white/80">
+                                                        <span className="text-[11px] font-medium text-[var(--hv-mute)]">
                                                             {badge.unlocked ? 'Unlocked' : `${pct}%`}
                                                         </span>
                                                     </div>
 
-                                                    <p className="text-sm font-semibold text-white leading-tight">
+                                                    <p className="text-sm font-semibold text-[var(--hv-text)] leading-tight">
                                                         {badge.name}
                                                     </p>
-                                                    <p className="text-xs text-white/80 leading-normal">
+                                                    <p className="text-xs text-[var(--hv-mute)] leading-normal">
                                                         {badge.description}
                                                     </p>
                                                 </div>
 
                                                 {!badge.unlocked && (
-                                                    <div className="w-full bg-white/12 h-1.5 rounded-full overflow-hidden mt-3">
+                                                    <div className="w-full bg-[var(--hv-track)] h-1.5 rounded-full overflow-hidden mt-3">
                                                         <div
                                                             className="h-full rounded-full"
                                                             style={{
@@ -830,15 +832,15 @@ export default function ProfilePage() {
                                     })}
                                 </div>
 
-                                <div className="pt-5 border-t border-white/14 space-y-3">
-                                    <h3 className="text-sm font-semibold text-white">
+                                <div className="pt-5 border-t border-[var(--hv-line)] space-y-3">
+                                    <h3 className="text-sm font-semibold text-[var(--hv-text)]">
                                         Journey Checkpoints
                                     </h3>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                                         {journeyCheckpoints.map((item) => (
                                             <div
                                                 key={item.id}
-                                                className="p-3.5 rounded-[20px] bg-white/[0.05] border border-white/12 flex items-start gap-3"
+                                                className="p-3.5 rounded-[20px] bg-[var(--hv-card)] border border-[var(--hv-line)] flex items-start gap-3"
                                             >
                                                 <span
                                                     aria-hidden="true"
@@ -846,7 +848,7 @@ export default function ProfilePage() {
                                                         'w-5 h-5 rounded-full mt-0.5 shrink-0 flex items-center justify-center border',
                                                         item.completed
                                                             ? 'bg-[#3cc4b4] border-[#7ee8d0] text-[#1d3a35]'
-                                                            : 'bg-white/10 border-white/24 text-white/60'
+                                                            : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-mute)]'
                                                     )}
                                                 >
                                                     {item.completed ? (
@@ -854,10 +856,10 @@ export default function ProfilePage() {
                                                     ) : null}
                                                 </span>
                                                 <div className="min-w-0">
-                                                    <span className="font-semibold text-white block">
+                                                    <span className="font-semibold text-[var(--hv-text)] block">
                                                         {item.title}
                                                     </span>
-                                                    <p className="text-xs text-white/80 mt-0.5">
+                                                    <p className="text-xs text-[var(--hv-mute)] mt-0.5">
                                                         {item.detail}
                                                     </p>
                                                 </div>
@@ -872,11 +874,11 @@ export default function ProfilePage() {
                         <SectionCard>
                             <div className="flex flex-col md:flex-row items-center justify-between gap-6">
                                 <div className="space-y-1.5 text-center md:text-left">
-                                    <h3 className="text-[17.5px] font-semibold text-white">
+                                    <h3 className="text-[17.5px] font-semibold text-[var(--hv-text)]">
                                         Shareable Summary Card
                                     </h3>
-                                    <p className="text-xs text-white/82 max-w-sm leading-relaxed">
-                                        Export a 9:16 Haven Glass summary image showing your current streak, logged doses, and supplement count.
+                                    <p className="text-xs text-[var(--hv-mute)] max-w-sm leading-relaxed">
+                                        Export a 1080×1920 SuppSync story card showing your adherence ring, streak, logged doses, and unlocked milestones.
                                     </p>
                                 </div>
                                 <Button
@@ -943,7 +945,7 @@ export default function ProfilePage() {
                                     <div className="space-y-1.5">
                                         <label
                                             htmlFor="profile-display-name"
-                                            className="text-xs text-white/82 font-medium block"
+                                            className="text-xs text-[var(--hv-mute)] font-medium block"
                                         >
                                             Display Name
                                         </label>
@@ -957,7 +959,7 @@ export default function ProfilePage() {
                                     <div className="space-y-1.5">
                                         <label
                                             htmlFor="profile-username"
-                                            className="text-xs text-white/82 font-medium block"
+                                            className="text-xs text-[var(--hv-mute)] font-medium block"
                                         >
                                             Username
                                         </label>
@@ -971,7 +973,7 @@ export default function ProfilePage() {
                                     <div className="space-y-1.5">
                                         <label
                                             htmlFor="profile-bio"
-                                            className="text-xs text-white/82 font-medium block"
+                                            className="text-xs text-[var(--hv-mute)] font-medium block"
                                         >
                                             Bio
                                         </label>
@@ -979,25 +981,25 @@ export default function ProfilePage() {
                                             id="profile-bio"
                                             value={editedBio}
                                             onChange={(e) => setEditedBio(e.target.value)}
-                                            className="w-full rounded-[22px] border border-white/28 bg-white/10 p-3.5 text-sm text-white placeholder:text-white/65 focus:outline-none focus-visible:border-[#e3fbb0] focus-visible:ring-[3px] focus-visible:ring-[#e3fbb0]/40 min-h-[76px]"
+                                            className="w-full rounded-[22px] border border-[var(--hv-input-border)] bg-[var(--hv-input-bg)] p-3.5 text-sm text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] focus:outline-none focus-visible:border-[var(--hv-ring)] focus-visible:ring-[3px] focus-visible:ring-[var(--hv-ring)]/40 min-h-[76px]"
                                         />
                                     </div>
                                 </div>
                             ) : (
-                                <div className="text-xs text-white/82 space-y-2.5">
+                                <div className="text-xs text-[var(--hv-mute)] space-y-2.5">
                                     <div>
-                                        <span className="text-white/70">Name:</span>{' '}
-                                        <strong className="text-white font-semibold">{userNickname}</strong>
+                                        <span className="text-[var(--hv-mute)]">Name:</span>{' '}
+                                        <strong className="text-[var(--hv-text)] font-semibold">{userNickname}</strong>
                                     </div>
                                     <div>
-                                        <span className="text-white/70">Username:</span>{' '}
-                                        <strong className="text-[#7ee8d0] font-semibold">
+                                        <span className="text-[var(--hv-mute)]">Username:</span>{' '}
+                                        <strong className="text-[var(--hv-accent-ink)] font-semibold">
                                             {userName ? `@${userName}` : 'Not set'}
                                         </strong>
                                     </div>
                                     <div>
-                                        <span className="text-white/70">Bio:</span>{' '}
-                                        <strong className="text-white font-medium">{bio}</strong>
+                                        <span className="text-[var(--hv-mute)]">Bio:</span>{' '}
+                                        <strong className="text-[var(--hv-text)] font-medium">{bio}</strong>
                                     </div>
                                 </div>
                             )}
@@ -1019,128 +1021,59 @@ export default function ProfilePage() {
                                 role="dialog"
                                 aria-modal="true"
                                 aria-label="Shareable summary card preview"
-                                className="fixed inset-0 bg-[#1b1d19]/72 flex items-center justify-center p-4 z-[9999] overflow-y-auto"
+                                className="fixed inset-0 bg-[var(--hv-overlay)] flex items-center justify-center p-4 z-[9999] overflow-y-auto"
                             >
-                                <div className="hv-glass hv-strong rounded-[28px] p-6 max-w-4xl w-full flex flex-col md:flex-row gap-6 relative text-white">
+                                <div className="hv-glass hv-strong rounded-[28px] border border-[var(--hv-glass-border)] p-6 max-w-4xl w-full flex flex-col md:flex-row gap-6 relative text-[var(--hv-text)]">
                                     <button
                                         type="button"
                                         onClick={() => setShowWrappedModal(false)}
                                         aria-label="Close summary card preview"
-                                        className="absolute top-4 right-4 rounded-full p-1.5 text-white/80 hover:bg-white/14 hover:text-white cursor-pointer"
+                                        className="absolute top-4 right-4 rounded-full p-1.5 text-[var(--hv-mute)] hover:bg-[var(--hv-pill-bg)] hover:text-[var(--hv-text)] cursor-pointer"
                                     >
                                         <X className="w-4 h-4" />
                                     </button>
 
                                     <div className="flex-grow flex flex-col items-center">
-                                        <h3 className="text-xs font-semibold text-white/82 mb-4">
+                                        <h3 className="text-xs font-semibold text-[var(--hv-mute)] mb-4">
                                             Story Preview (1080×1920)
                                         </h3>
 
-                                        <div className="border border-white/20 rounded-2xl overflow-hidden shadow-2xl relative w-[270px] h-[480px] bg-[#1b1d19]">
-                                            <div
+                                        <div className="border border-[var(--hv-line)] rounded-2xl overflow-hidden shadow-2xl relative w-[270px] h-[480px] bg-[var(--hv-card)]">
+                                            <ShareSummaryCard
                                                 ref={wrappedRef}
-                                                style={{
-                                                    width: '1080px',
-                                                    height: '1920px',
-                                                    transform: 'scale(0.25)',
-                                                    transformOrigin: 'top left',
-                                                    background: selectedExportTemplate.bg,
-                                                }}
-                                                className="p-16 flex flex-col justify-between absolute left-0 top-0 text-white"
-                                            >
-                                                <div className="space-y-12">
-                                                    <div className="flex justify-between items-start">
-                                                        <div className="flex items-center space-x-4">
-                                                            <Activity className="w-10 h-10 text-[#7ee8d0]" />
-                                                            <span className="text-2xl font-bold text-white tracking-tight">
-                                                                SuppSync Summary
-                                                            </span>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex items-center space-x-6">
-                                                        <div
-                                                            className="w-24 h-24 rounded-full p-1 border-2 border-[#7ee8d0]"
-                                                            style={{ background: '#2c2f29' }}
-                                                        >
-                                                            <div
-                                                                className="w-full h-full rounded-full flex items-center justify-center text-3xl font-bold text-[#1d3a35]"
-                                                                style={{ background: 'linear-gradient(135deg, #e3fbb0 0%, #8ef0d6 45%, #3cc4b4 100%)' }}
-                                                            >
-                                                                {safeInitial}
-                                                            </div>
-                                                        </div>
-                                                        <div className="space-y-1">
-                                                            <h4 className="text-4xl font-bold text-white">
-                                                                {userNickname}
-                                                            </h4>
-                                                            {userName ? (
-                                                                <p className="text-xl font-medium text-[#7ee8d0]">
-                                                                    @{userName}
-                                                                </p>
-                                                            ) : null}
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div className="space-y-8">
-                                                    <div className="grid grid-cols-2 gap-8 pt-8 border-t border-white/20">
-                                                        <div>
-                                                            <span className="text-lg text-white/80 block">
-                                                                7-Day Adherence
-                                                            </span>
-                                                            <span className="text-5xl font-bold text-white tabular-nums">
-                                                                {stats.adherencePct !== null
-                                                                    ? `${stats.adherencePct}%`
-                                                                    : '—'}
-                                                            </span>
-                                                        </div>
-                                                        <div>
-                                                            <span className="text-lg text-white/80 block">
-                                                                Streak
-                                                            </span>
-                                                            <span className="text-5xl font-bold text-[#e3fbb0] tabular-nums">
-                                                                {stats.currentStreak} Days
-                                                            </span>
-                                                        </div>
-                                                        <div>
-                                                            <span className="text-lg text-white/80 block">
-                                                                Supplements
-                                                            </span>
-                                                            <span className="text-5xl font-bold text-white tabular-nums">
-                                                                {stats.supplementCount}
-                                                            </span>
-                                                        </div>
-                                                        <div>
-                                                            <span className="text-lg text-white/80 block">
-                                                                Doses Logged
-                                                            </span>
-                                                            <span className="text-5xl font-bold text-[#7ee8d0] tabular-nums">
-                                                                {stats.totalLogsTaken}
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div className="pt-8 flex justify-between items-center border-t border-white/20">
-                                                    <span className="text-lg text-white/90">SuppSync</span>
-                                                    <span className="text-lg text-[#7ee8d0]">
-                                                        {userName ? `@${userName}` : `Level ${stats.level}`}
-                                                    </span>
-                                                </div>
-                                            </div>
+                                                theme={wrappedTemplate}
+                                                displayName={userNickname}
+                                                username={userName}
+                                                bio={bio}
+                                                memberSince={memberSince}
+                                                level={stats.level}
+                                                adherencePct={stats.adherencePct}
+                                                currentStreak={stats.currentStreak}
+                                                totalLogsTaken={stats.totalLogsTaken}
+                                                supplementCount={stats.supplementCount}
+                                                biomarkerCount={stats.biomarkerCount}
+                                                trackedMarkersCount={stats.trackedMarkersCount}
+                                                daysActive={stats.daysActive}
+                                                unlockedBadges={unlockedBadges.map((b) => ({
+                                                    id: b.id,
+                                                    name: b.name,
+                                                    rarity: b.rarity,
+                                                }))}
+                                                totalBadgesCount={badges.length}
+                                                previewScale={0.25}
+                                            />
                                         </div>
                                     </div>
 
                                     <div className="w-full md:w-[300px] flex flex-col justify-between space-y-6 pt-4 md:pt-0">
                                         <div className="space-y-4">
-                                            <h3 className="text-base font-semibold text-white">
+                                            <h3 className="text-base font-semibold text-[var(--hv-text)]">
                                                 Export Settings
                                             </h3>
                                             <div className="space-y-2">
                                                 <label
                                                     htmlFor="export-theme-select"
-                                                    className="text-xs text-white/82 font-medium block"
+                                                    className="text-xs text-[var(--hv-mute)] font-medium block"
                                                 >
                                                     Theme
                                                 </label>
@@ -1148,20 +1081,24 @@ export default function ProfilePage() {
                                                     id="export-theme-select"
                                                     value={wrappedTemplate}
                                                     onChange={(e) =>
-                                                        setWrappedTemplate(e.target.value as ExportTemplateId)
+                                                        setWrappedTemplate(e.target.value as ResolvedTheme)
                                                     }
-                                                    className="h-10 w-full rounded-[40px] border border-white/28 bg-white/10 px-4 text-sm text-white [color-scheme:dark] focus:outline-none focus-visible:border-[#e3fbb0]"
+                                                    className="h-10 w-full rounded-[40px] border border-[var(--hv-input-border)] bg-[var(--hv-input-bg)] px-4 text-sm text-[var(--hv-text)] focus:outline-none focus-visible:border-[var(--hv-ring)]"
                                                 >
-                                                    {EXPORT_TEMPLATES.map((t) => (
-                                                        <option key={t.id} value={t.id} className="bg-[#2c2f29] text-white">
-                                                            {t.label}
+                                                    {RESOLVED_THEMES.map((themeKey) => (
+                                                        <option
+                                                            key={themeKey}
+                                                            value={themeKey}
+                                                            className="bg-[var(--hv-glass-strong)] text-[var(--hv-text)]"
+                                                        >
+                                                            {STORY_THEME_SPECS[themeKey].label}
                                                         </option>
                                                     ))}
                                                 </select>
                                             </div>
                                         </div>
 
-                                        <div className="space-y-3 pt-6 border-t border-white/14">
+                                        <div className="space-y-3 pt-6 border-t border-[var(--hv-line)]">
                                             <Button
                                                 type="button"
                                                 variant="mint"
@@ -1192,15 +1129,15 @@ export default function ProfilePage() {
                                 role="dialog"
                                 aria-modal="true"
                                 aria-label="Public profile QR code"
-                                className="fixed inset-0 bg-[#1b1d19]/72 flex items-center justify-center p-4 z-[9999]"
+                                className="fixed inset-0 bg-[var(--hv-overlay)] flex items-center justify-center p-4 z-[9999]"
                             >
-                                <div className="hv-glass hv-strong rounded-[28px] p-6 max-w-sm w-full space-y-6 text-center text-white">
+                                <div className="hv-glass hv-strong rounded-[28px] border border-[var(--hv-glass-border)] p-6 max-w-sm w-full space-y-6 text-center text-[var(--hv-text)]">
                                     <div className="space-y-4">
-                                        <h3 className="text-sm font-semibold text-white/82">
+                                        <h3 className="text-sm font-semibold text-[var(--hv-mute)]">
                                             Public Profile QR
                                         </h3>
 
-                                        <div className="bg-white p-3 rounded-[22px] w-48 h-48 mx-auto flex items-center justify-center shadow-md border border-white/25">
+                                        <div className="bg-white p-3 rounded-[22px] w-48 h-48 mx-auto flex items-center justify-center shadow-md border border-[var(--hv-line)]">
                                             {qrPngUrl ? (
                                                 /* eslint-disable-next-line @next/next/no-img-element */
                                                 <img src={qrPngUrl} alt="Profile QR Code" className="w-full h-full" />
@@ -1210,9 +1147,9 @@ export default function ProfilePage() {
                                         </div>
 
                                         <div className="space-y-1">
-                                            <h4 className="text-base font-bold text-white">{userNickname}</h4>
+                                            <h4 className="text-base font-bold text-[var(--hv-text)]">{userNickname}</h4>
                                             {userName ? (
-                                                <span className="text-xs text-[#7ee8d0] font-semibold">
+                                                <span className="text-xs text-[var(--hv-accent-ink)] font-semibold">
                                                     @{userName}
                                                 </span>
                                             ) : null}
@@ -1259,76 +1196,139 @@ export default function ProfilePage() {
                                 role="dialog"
                                 aria-modal="true"
                                 aria-label="Shareable member card"
-                                className="fixed inset-0 bg-[#1b1d19]/72 flex items-center justify-center p-4 z-[9999]"
+                                className="fixed inset-0 bg-[var(--hv-overlay)] flex items-center justify-center p-4 z-[9999]"
                             >
-                                <div className="hv-glass hv-strong rounded-[28px] p-6 max-w-sm w-full space-y-6 text-center text-white">
+                                <div className="hv-glass hv-strong rounded-[28px] border border-[var(--hv-glass-border)] p-6 max-w-sm w-full space-y-6 text-center text-[var(--hv-text)]">
                                     <div
                                         ref={idCardRef}
                                         style={{
-                                            background: 'linear-gradient(160deg, #1b1d19 0%, #2c2f29 45%, #1d3a35 100%)',
+                                            background: memberCardTheme.background,
+                                            borderColor: memberCardTheme.cardBorder,
+                                            color: memberCardTheme.text,
                                         }}
-                                        className="w-[300px] sm:w-[320px] h-[440px] sm:h-[460px] border border-white/22 rounded-[28px] p-6 flex flex-col justify-between text-left relative overflow-hidden shadow-2xl mx-auto text-white"
+                                        className="w-[300px] sm:w-[320px] h-[440px] sm:h-[460px] border rounded-[28px] p-6 flex flex-col justify-between text-left relative overflow-hidden shadow-2xl mx-auto"
                                     >
                                         <div className="space-y-4">
-                                            <div className="flex items-center space-x-2.5 border-b border-white/14 pb-3">
-                                                <Activity className="w-5 h-5 text-[#7ee8d0]" />
+                                            <div
+                                                className="flex items-center space-x-2.5 pb-3"
+                                                style={{ borderBottom: `1px solid ${memberCardTheme.divider}` }}
+                                            >
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                <img
+                                                    src="/assets/suppsync-app-icon.png"
+                                                    alt="SuppSync"
+                                                    loading="eager"
+                                                    decoding="sync"
+                                                    className="w-7 h-7 rounded-lg object-cover"
+                                                />
                                                 <div>
-                                                    <span className="text-[11px] font-semibold text-white/80 block">
+                                                    <span
+                                                        className="text-[11px] font-semibold block"
+                                                        style={{ color: memberCardTheme.mute }}
+                                                    >
                                                         SuppSync
                                                     </span>
-                                                    <span className="text-xs font-bold text-white">Member Card</span>
+                                                    <span
+                                                        className="text-xs font-bold"
+                                                        style={{ color: memberCardTheme.text }}
+                                                    >
+                                                        Member Card
+                                                    </span>
                                                 </div>
                                             </div>
 
                                             <div className="flex items-center space-x-4">
                                                 <div
-                                                    className="w-14 h-14 rounded-full border border-[#7ee8d0]/40 flex items-center justify-center text-xl font-bold text-[#1d3a35] shrink-0"
-                                                    style={{ background: 'linear-gradient(135deg, #e3fbb0 0%, #8ef0d6 45%, #3cc4b4 100%)' }}
+                                                    className="w-14 h-14 rounded-full border flex items-center justify-center text-xl font-bold text-[#1d3a35] shrink-0"
+                                                    style={{
+                                                        background:
+                                                            'linear-gradient(135deg, #e3fbb0 0%, #8ef0d6 45%, #3cc4b4 100%)',
+                                                        borderColor: memberCardTheme.avatarRing,
+                                                    }}
                                                 >
                                                     {safeInitial}
                                                 </div>
                                                 <div className="min-w-0">
                                                     {userName ? (
-                                                        <span className="text-xs text-[#7ee8d0] block truncate">
+                                                        <span
+                                                            className="text-xs block truncate font-semibold"
+                                                            style={{ color: memberCardTheme.accentInk }}
+                                                        >
                                                             @{userName}
                                                         </span>
                                                     ) : null}
-                                                    <h4 className="text-base font-bold text-white leading-none mt-1 truncate">
+                                                    <h4
+                                                        className="text-base font-bold leading-none mt-1 truncate"
+                                                        style={{ color: memberCardTheme.text }}
+                                                    >
                                                         {userNickname}
                                                     </h4>
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <div className="space-y-2.5 pt-4 border-t border-white/14 text-xs">
-                                            <div className="flex justify-between border-b border-white/10 pb-1">
-                                                <span className="text-white/80">Level</span>
-                                                <span className="text-[#7ee8d0] font-semibold">
+                                        <div
+                                            className="space-y-2.5 pt-4 text-xs"
+                                            style={{ borderTop: `1px solid ${memberCardTheme.divider}` }}
+                                        >
+                                            <div
+                                                className="flex justify-between pb-1"
+                                                style={{ borderBottom: `1px solid ${memberCardTheme.divider}` }}
+                                            >
+                                                <span style={{ color: memberCardTheme.mute }}>Level</span>
+                                                <span
+                                                    className="font-semibold"
+                                                    style={{ color: memberCardTheme.accentInk }}
+                                                >
                                                     Level {stats.level}
                                                 </span>
                                             </div>
-                                            <div className="flex justify-between border-b border-white/10 pb-1">
-                                                <span className="text-white/80">7-Day Adherence</span>
-                                                <span className="text-white font-semibold tabular-nums">
+                                            <div
+                                                className="flex justify-between pb-1"
+                                                style={{ borderBottom: `1px solid ${memberCardTheme.divider}` }}
+                                            >
+                                                <span style={{ color: memberCardTheme.mute }}>7-Day Adherence</span>
+                                                <span
+                                                    className="font-semibold tabular-nums"
+                                                    style={{ color: memberCardTheme.text }}
+                                                >
                                                     {stats.adherencePct !== null ? `${stats.adherencePct}%` : '—'}
                                                 </span>
                                             </div>
-                                            <div className="flex justify-between border-b border-white/10 pb-1">
-                                                <span className="text-white/80">Streak</span>
-                                                <span className="text-[#e3fbb0] font-semibold tabular-nums">
+                                            <div
+                                                className="flex justify-between pb-1"
+                                                style={{ borderBottom: `1px solid ${memberCardTheme.divider}` }}
+                                            >
+                                                <span style={{ color: memberCardTheme.mute }}>Streak</span>
+                                                <span
+                                                    className="font-semibold tabular-nums"
+                                                    style={{ color: memberCardTheme.accentWarm }}
+                                                >
                                                     {stats.currentStreak} Days
                                                 </span>
                                             </div>
-                                            <div className="flex justify-between border-b border-white/10 pb-1">
-                                                <span className="text-white/80">Lab Entries</span>
-                                                <span className="text-white font-semibold tabular-nums">
+                                            <div
+                                                className="flex justify-between pb-1"
+                                                style={{ borderBottom: `1px solid ${memberCardTheme.divider}` }}
+                                            >
+                                                <span style={{ color: memberCardTheme.mute }}>Lab Entries</span>
+                                                <span
+                                                    className="font-semibold tabular-nums"
+                                                    style={{ color: memberCardTheme.text }}
+                                                >
                                                     {stats.biomarkerCount} ({stats.trackedMarkersCount} markers)
                                                 </span>
                                             </div>
                                         </div>
 
-                                        <div className="flex justify-between items-end border-t border-white/14 pt-4">
-                                            <span className="text-[11px] text-white/80">
+                                        <div
+                                            className="flex justify-between items-end pt-4"
+                                            style={{ borderTop: `1px solid ${memberCardTheme.divider}` }}
+                                        >
+                                            <span
+                                                className="text-[11px]"
+                                                style={{ color: memberCardTheme.mute }}
+                                            >
                                                 Member since {memberSince}
                                             </span>
                                             {qrPngUrl && (

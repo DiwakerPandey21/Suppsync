@@ -82,19 +82,19 @@ export function XpBar() {
                             <Star className="w-5 h-5" />
                         </div>
                         <div className="min-w-0">
-                            <p className="text-sm font-semibold text-white leading-none mb-1.5 tabular-nums">Level {levelSummary.level}</p>
+                            <p className="text-sm font-semibold text-[var(--hv-text)] leading-none mb-1.5 tabular-nums">Level {levelSummary.level}</p>
                             <span className="text-[11px] font-semibold text-[#1d3a35] bg-[#8ef0d6] px-2 py-0.5 rounded-full inline-block">
                                 {levelSummary.title}
                             </span>
                         </div>
                     </div>
-                    <div className="flex items-center space-x-1.5 relative bg-white/10 border border-white/16 px-3 py-1.5 rounded-full shrink-0">
-                        <Zap className="w-3.5 h-3.5 text-[#e3fbb0] fill-[#e3fbb0]" />
-                        <span className="text-xs font-bold text-white tabular-nums">{levelSummary.xp} XP</span>
+                    <div className="flex items-center space-x-1.5 relative bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] px-3 py-1.5 rounded-full shrink-0">
+                        <Zap className="w-3.5 h-3.5 text-[var(--hv-accent-warm)] fill-current" />
+                        <span className="text-xs font-bold text-[var(--hv-text)] tabular-nums">{levelSummary.xp} XP</span>
 
                         {showGain && (
                             <motion.span
-                                className="absolute -top-7 right-2 text-xs font-bold text-[#e3fbb0] tabular-nums"
+                                className="absolute -top-7 right-2 text-xs font-bold text-[var(--hv-accent-warm)] tabular-nums"
                                 initial={{ opacity: 1, y: 5 }}
                                 animate={{ opacity: 0, y: -25 }}
                                 transition={{ duration: 0.8 }}
@@ -105,7 +105,7 @@ export function XpBar() {
                     </div>
                 </div>
 
-                <div className="relative h-2.5 bg-white/10 border border-white/12 rounded-full overflow-hidden">
+                <div className="relative h-2.5 bg-[var(--hv-track)] border border-[var(--hv-line)] rounded-full overflow-hidden">
                     <motion.div
                         className={`h-full rounded-full bg-gradient-to-r ${getLevelGradient(levelSummary.level)}`}
                         initial={{ width: 0 }}
@@ -114,8 +114,8 @@ export function XpBar() {
                     />
                 </div>
                 <div className="flex justify-between items-center mt-2">
-                    <p className="text-[11px] font-medium text-white/75">Level Progress</p>
-                    <p className="text-[11px] font-medium text-white/75 tabular-nums">{levelSummary.xpInLevel} / {XP_PER_LEVEL} XP</p>
+                    <p className="text-[11px] font-medium text-[var(--hv-mute)]">Level Progress</p>
+                    <p className="text-[11px] font-medium text-[var(--hv-mute)] tabular-nums">{levelSummary.xpInLevel} / {XP_PER_LEVEL} XP</p>
                 </div>
             </GlassCard>
         </div>

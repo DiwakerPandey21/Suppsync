@@ -554,7 +554,7 @@ export default function SocialPage() {
             icon={<Search className="w-4 h-4" />}
             action={
                 hasSearched ? (
-                    <span className="text-xs font-medium text-white/78 tabular-nums">
+                    <span className="text-xs font-medium text-[var(--hv-mute)] tabular-nums">
                         {searchResults.length}
                     </span>
                 ) : undefined
@@ -575,7 +575,7 @@ export default function SocialPage() {
                         type="button"
                         onClick={searchUsers}
                         disabled={isSearching}
-                        className="bg-white hover:bg-[#e3fbb0] text-[#1b1d19] p-2 rounded-full h-9 w-9 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                        className="bg-[var(--hv-btn-bg)] hover:opacity-90 text-[var(--hv-btn-ink)] p-2 rounded-full h-9 w-9 flex items-center justify-center shrink-0 cursor-pointer transition-opacity"
                         aria-label="Search users"
                     >
                         {isSearching ? (
@@ -626,18 +626,18 @@ export default function SocialPage() {
                         {searchResults.map((user) => (
                             <div
                                 key={user.id}
-                                className="flex items-center justify-between p-3 bg-white/[0.06] border border-white/14 rounded-2xl gap-2"
+                                className="flex items-center justify-between p-3 bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl gap-2"
                             >
                                 <div className="flex items-center space-x-2.5 min-w-0">
                                     <div className="w-8 h-8 rounded-full bg-[image:var(--hv-grad)] flex items-center justify-center text-xs font-bold text-[#1d3a35] shrink-0">
                                         {(user.display_name || '?').charAt(0).toUpperCase()}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="text-xs font-semibold text-white truncate">
+                                        <p className="text-xs font-semibold text-[var(--hv-text)] truncate">
                                             {user.display_name || 'Account'}
                                         </p>
                                         {user.bio && (
-                                            <p className="text-[11px] text-white/75 truncate max-w-[140px]">
+                                            <p className="text-[11px] text-[var(--hv-mute)] truncate max-w-[140px]">
                                                 {user.bio}
                                             </p>
                                         )}
@@ -648,8 +648,8 @@ export default function SocialPage() {
                                     className={cn(
                                         'h-7 px-3 rounded-full text-[11px] font-semibold cursor-pointer shrink-0 border transition-colors',
                                         user.is_following
-                                            ? 'border-[#7ee8d0]/35 text-[#e3fbb0] bg-[#3cc4b4]/20'
-                                            : 'bg-white hover:bg-[#e3fbb0] text-[#1b1d19] border-white'
+                                            ? 'border-[var(--hv-badge-border)] text-[var(--hv-accent-ink)] bg-[var(--hv-badge-bg)]'
+                                            : 'bg-[var(--hv-btn-bg)] hover:opacity-90 text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
                                     )}
                                     onClick={() => toggleFollow(user.id)}
                                 >
@@ -692,7 +692,7 @@ export default function SocialPage() {
                             }}
                             className="rounded-full text-xs"
                         >
-                            <Users className="w-3.5 h-3.5 text-[#7ee8d0]" />
+                            <Users className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" />
                             <span>New squad</span>
                         </Button>
                         <Button
@@ -705,7 +705,7 @@ export default function SocialPage() {
                             }}
                             className="rounded-full text-xs"
                         >
-                            <KeyRound className="w-3.5 h-3.5 text-[#e3fbb0]" />
+                            <KeyRound className="w-3.5 h-3.5 text-[var(--hv-accent-warm)]" />
                             <span>Join squad</span>
                         </Button>
                         <Button
@@ -715,7 +715,7 @@ export default function SocialPage() {
                             onClick={handleInviteFriend}
                             className="rounded-full text-xs"
                         >
-                            <Share2 className="w-3.5 h-3.5 text-[#7ee8d0]" />
+                            <Share2 className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" />
                             <span>Invite</span>
                         </Button>
                     </div>
@@ -755,7 +755,7 @@ export default function SocialPage() {
 
                 <SectionCard padding="sm">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <span className="text-xs font-semibold text-white shrink-0">
+                        <span className="text-xs font-semibold text-[var(--hv-text)] shrink-0">
                             Partner Streaks ({followedPartners.length})
                         </span>
 
@@ -766,21 +766,21 @@ export default function SocialPage() {
                                         <div
                                             key={partner.id}
                                             title={`${partner.display_name} • Streak: ${partner.current_streak}d`}
-                                            className="w-7 h-7 rounded-full bg-[image:var(--hv-grad)] border border-[#2c2f29] flex items-center justify-center text-[11px] font-bold text-[#1d3a35] relative uppercase"
+                                            className="w-7 h-7 rounded-full bg-[image:var(--hv-grad)] border border-[var(--hv-glass-strong)] flex items-center justify-center text-[11px] font-bold text-[#1d3a35] relative uppercase"
                                         >
                                             {(partner.display_name || '?').charAt(0)}
                                             {partner.current_streak > 0 && (
-                                                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#e3fbb0] border border-[#2c2f29]" />
+                                                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-[#e3fbb0] border border-[var(--hv-glass-strong)]" />
                                             )}
                                         </div>
                                     ))}
                                 </div>
-                                <span className="text-xs text-white/80 tabular-nums">
+                                <span className="text-xs text-[var(--hv-mute)] tabular-nums">
                                     {onlineCount} active &bull; {followedPartners.length} partners
                                 </span>
                             </div>
                         ) : (
-                            <span className="text-xs text-white/78">
+                            <span className="text-xs text-[var(--hv-mute)]">
                                 0 partners followed yet &mdash; search usernames to connect
                             </span>
                         )}
@@ -794,7 +794,7 @@ export default function SocialPage() {
                         <SectionCard
                             title="Activity Feed"
                             action={
-                                <span className="text-xs font-medium text-white/78 tabular-nums">
+                                <span className="text-xs font-medium text-[var(--hv-mute)] tabular-nums">
                                     {filteredActivities.length}{' '}
                                     {filteredActivities.length === 1 ? 'update' : 'updates'}
                                 </span>
@@ -812,8 +812,8 @@ export default function SocialPage() {
                                             className={cn(
                                                 'px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer',
                                                 feedFilter === filter
-                                                    ? 'bg-white text-[#1b1d19] border-white'
-                                                    : 'bg-white/10 border-white/16 text-white hover:bg-white/18'
+                                                    ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
+                                                    : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                                             )}
                                         >
                                             {filter}
@@ -919,16 +919,16 @@ export default function SocialPage() {
                 <>
                     <div
                         onClick={() => setModalView('none')}
-                        className="fixed inset-0 bg-[#1b1d19]/70 backdrop-blur-xs z-50"
+                        className="fixed inset-0 bg-[var(--hv-overlay)] z-50"
                     />
                     <div
                         role="dialog"
                         aria-modal="true"
                         aria-label="Community action dialog"
-                        className="hv-glass hv-strong fixed left-1/2 -translate-x-1/2 top-[18%] sm:top-[22%] w-[calc(100%-2rem)] max-w-md rounded-[28px] p-6 z-50 text-white"
+                        className="hv-glass hv-strong fixed left-1/2 -translate-x-1/2 top-[18%] sm:top-[22%] w-[calc(100%-2rem)] max-w-md rounded-[28px] p-6 z-50 text-[var(--hv-text)]"
                     >
                         <div className="flex justify-between items-center mb-4">
-                            <h3 className="text-base font-semibold text-white">
+                            <h3 className="text-base font-semibold text-[var(--hv-text)]">
                                 {modalView === 'squad-create' && 'Create Squad'}
                                 {modalView === 'squad-join' && 'Join via Invite Code'}
                                 {modalView === 'challenge-create' && 'Create Challenge'}
@@ -936,7 +936,7 @@ export default function SocialPage() {
                             <button
                                 type="button"
                                 onClick={() => setModalView('none')}
-                                className="text-white/75 hover:text-white cursor-pointer"
+                                className="text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer"
                                 aria-label="Close modal"
                             >
                                 <X className="w-5 h-5" />
@@ -960,7 +960,7 @@ export default function SocialPage() {
                                 {modalError && (
                                     <p
                                         role="alert"
-                                        className="text-xs text-[#ffd0ca] bg-[#e56b5e]/16 border border-[#ffd0ca]/35 p-2.5 rounded-2xl text-center font-medium"
+                                        className="text-xs text-[var(--hv-destructive-text)] bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] p-2.5 rounded-2xl text-center font-medium"
                                     >
                                         {modalError}
                                     </p>
@@ -992,7 +992,7 @@ export default function SocialPage() {
                                 {modalError && (
                                     <p
                                         role="alert"
-                                        className="text-xs text-[#ffd0ca] bg-[#e56b5e]/16 border border-[#ffd0ca]/35 p-2.5 rounded-2xl text-center font-medium"
+                                        className="text-xs text-[var(--hv-destructive-text)] bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] p-2.5 rounded-2xl text-center font-medium"
                                     >
                                         {modalError}
                                     </p>
@@ -1027,24 +1027,24 @@ export default function SocialPage() {
                                     className="text-xs"
                                 />
                                 <div className="flex items-center justify-between text-xs">
-                                    <span className="text-white/80 font-medium">Duration</span>
+                                    <span className="text-[var(--hv-mute)] font-medium">Duration</span>
                                     <select
                                         value={newChallengeDays}
                                         onChange={(e) =>
                                             setNewChallengeDays(parseInt(e.target.value, 10))
                                         }
-                                        className="bg-white/10 border border-white/24 rounded-full px-3 py-1.5 text-xs text-white [color-scheme:dark] focus:outline-none focus:border-[#e3fbb0]"
+                                        className="bg-[var(--hv-input-bg)] border border-[var(--hv-input-border)] rounded-full px-3 py-1.5 text-xs text-[var(--hv-text)] focus:outline-none focus:border-[var(--hv-ring)]"
                                     >
-                                        <option value={3} className="bg-[#2c2f29]">3 days</option>
-                                        <option value={7} className="bg-[#2c2f29]">7 days</option>
-                                        <option value={14} className="bg-[#2c2f29]">14 days</option>
-                                        <option value={30} className="bg-[#2c2f29]">30 days</option>
+                                        <option value={3} className="bg-[var(--popover)] text-[var(--popover-foreground)]">3 days</option>
+                                        <option value={7} className="bg-[var(--popover)] text-[var(--popover-foreground)]">7 days</option>
+                                        <option value={14} className="bg-[var(--popover)] text-[var(--popover-foreground)]">14 days</option>
+                                        <option value={30} className="bg-[var(--popover)] text-[var(--popover-foreground)]">30 days</option>
                                     </select>
                                 </div>
                                 {modalError && (
                                     <p
                                         role="alert"
-                                        className="text-xs text-[#ffd0ca] bg-[#e56b5e]/16 border border-[#ffd0ca]/35 p-2.5 rounded-2xl text-center font-medium"
+                                        className="text-xs text-[var(--hv-destructive-text)] bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] p-2.5 rounded-2xl text-center font-medium"
                                     >
                                         {modalError}
                                     </p>

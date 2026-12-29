@@ -89,20 +89,20 @@ function ChartTooltip({
 }) {
     if (!active || !payload?.length) return null
     return (
-        <div className="bg-[#2c2f29]/95 border border-white/22 rounded-2xl p-3 text-xs shadow-lg space-y-1 text-white">
-            <p className="text-white/80 font-semibold border-b border-white/14 pb-1 mb-1">{label}</p>
+        <div className="hv-glass hv-strong border border-[var(--hv-glass-border)] rounded-2xl p-3 text-xs shadow-lg space-y-1 text-[var(--hv-text)]">
+            <p className="text-[var(--hv-mute)] font-semibold border-b border-[var(--hv-line)] pb-1 mb-1">{label}</p>
             {payload.map((p, idx) => (
                 <div key={p.name ?? idx} className="flex justify-between items-center space-x-3">
                     <span className="flex items-center space-x-1.5">
                         <span
                             className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: p.color || '#7ee8d0' }}
+                            style={{ backgroundColor: p.color || 'var(--hv-accent-ink)' }}
                         />
-                        <span className="text-white/90 font-medium">{p.name}:</span>
+                        <span className="text-[var(--hv-text)] font-medium">{p.name}:</span>
                     </span>
                     <span
                         className="font-bold tabular-nums"
-                        style={{ color: p.color || '#e3fbb0' }}
+                        style={{ color: p.color || 'var(--hv-accent-warm)' }}
                     >
                         {p.value ?? '—'}
                         {p.name === 'Adherence' ? '%' : '/10'}
@@ -344,7 +344,7 @@ export default function AnalyticsPage() {
                 eyebrow={
                     <Link
                         href="/dashboard"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/78 hover:text-[#e3fbb0] transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--hv-mute)] hover:text-[var(--hv-accent-warm)] transition-colors"
                     >
                         <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Back to Dashboard</span>
@@ -352,14 +352,14 @@ export default function AnalyticsPage() {
                 }
                 title={
                     <span className="inline-flex items-center gap-2.5">
-                        <Activity className="w-6 h-6 text-[#7ee8d0]" aria-hidden="true" />
+                        <Activity className="w-6 h-6 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                         <span>Analytics</span>
                     </span>
                 }
                 subtitle="Adherence, subjective check-ins, and lab trends from your logged history."
                 actions={
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex flex-wrap items-center bg-white/10 p-1 rounded-full border border-white/16">
+                        <div className="flex flex-wrap items-center bg-[var(--hv-pill-bg)] p-1 rounded-full border border-[var(--hv-pill-border)]">
                             {TIMELINE_OPTIONS.map((opt) => (
                                 <button
                                     key={opt.days}
@@ -368,8 +368,8 @@ export default function AnalyticsPage() {
                                     className={cn(
                                         'px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer',
                                         selectedDays === opt.days
-                                            ? 'bg-white text-[#1b1d19]'
-                                            : 'text-white/82 hover:text-white'
+                                            ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)]'
+                                            : 'text-[var(--hv-mute)] hover:text-[var(--hv-text)]'
                                     )}
                                 >
                                     {opt.label}
@@ -447,7 +447,7 @@ export default function AnalyticsPage() {
                             title="Daily Adherence"
                             icon={<TrendingUp className="w-4 h-4" />}
                             action={
-                                <span className="text-xs font-semibold text-[#7ee8d0] tabular-nums">
+                                <span className="text-xs font-semibold text-[var(--hv-accent-ink)] tabular-nums">
                                     {stats.adherencePct !== null ? `${stats.adherencePct}% mean` : 'No data'}
                                 </span>
                             }
@@ -481,20 +481,22 @@ export default function AnalyticsPage() {
                                                     </linearGradient>
                                                 </defs>
                                                 <CartesianGrid
-                                                    stroke="rgba(255, 255, 255, 0.10)"
+                                                    stroke="rgba(128, 128, 128, 0.22)"
                                                     strokeDasharray="3 3"
                                                     vertical={false}
                                                 />
                                                 <XAxis
                                                     dataKey="date"
-                                                    tick={{ fontSize: 10, fill: 'rgba(255, 255, 255, 0.78)' }}
+                                                    stroke="var(--hv-mute)"
+                                                    tick={{ fontSize: 10, fill: 'var(--hv-mute)' }}
                                                     tickLine={false}
                                                     axisLine={false}
                                                     tickFormatter={(d: string) => d.slice(5)}
                                                 />
                                                 <YAxis
                                                     domain={[0, 100]}
-                                                    tick={{ fontSize: 10, fill: 'rgba(255, 255, 255, 0.78)' }}
+                                                    stroke="var(--hv-mute)"
+                                                    tick={{ fontSize: 10, fill: 'var(--hv-mute)' }}
                                                     tickLine={false}
                                                     axisLine={false}
                                                 />
@@ -502,7 +504,7 @@ export default function AnalyticsPage() {
                                                 <Area
                                                     type="monotone"
                                                     dataKey="adherence"
-                                                    stroke="#7ee8d0"
+                                                    stroke="var(--hv-accent-ink)"
                                                     fill="url(#havenAdherenceGrad)"
                                                     strokeWidth={2.25}
                                                     name="Adherence"
@@ -519,9 +521,9 @@ export default function AnalyticsPage() {
                             icon={<Activity className="w-4 h-4" />}
                             action={
                                 <div className="flex items-center space-x-3 text-xs font-semibold">
-                                    <span className="text-[#e3fbb0]">Energy</span>
-                                    <span className="text-[#7ee8d0]">Focus</span>
-                                    <span className="text-white">Sleep</span>
+                                    <span className="text-[var(--hv-accent-warm)]">Energy</span>
+                                    <span className="text-[var(--hv-accent-ink)]">Focus</span>
+                                    <span className="text-[var(--hv-text)]">Sleep</span>
                                 </div>
                             }
                         >
@@ -542,20 +544,22 @@ export default function AnalyticsPage() {
                                         <ResponsiveContainer width="100%" height={260} minWidth={0}>
                                             <LineChart data={scoreChartData}>
                                                 <CartesianGrid
-                                                    stroke="rgba(255, 255, 255, 0.10)"
+                                                    stroke="rgba(128, 128, 128, 0.22)"
                                                     strokeDasharray="3 3"
                                                     vertical={false}
                                                 />
                                                 <XAxis
                                                     dataKey="date"
-                                                    tick={{ fontSize: 10, fill: 'rgba(255, 255, 255, 0.78)' }}
+                                                    stroke="var(--hv-mute)"
+                                                    tick={{ fontSize: 10, fill: 'var(--hv-mute)' }}
                                                     tickLine={false}
                                                     axisLine={false}
                                                     tickFormatter={(d: string) => d.slice(5)}
                                                 />
                                                 <YAxis
                                                     domain={[0, 10]}
-                                                    tick={{ fontSize: 10, fill: 'rgba(255, 255, 255, 0.78)' }}
+                                                    stroke="var(--hv-mute)"
+                                                    tick={{ fontSize: 10, fill: 'var(--hv-mute)' }}
                                                     tickLine={false}
                                                     axisLine={false}
                                                 />
@@ -563,27 +567,27 @@ export default function AnalyticsPage() {
                                                 <Line
                                                     type="monotone"
                                                     dataKey="energy"
-                                                    stroke="#e3fbb0"
+                                                    stroke="var(--hv-accent-warm)"
                                                     strokeWidth={2.25}
-                                                    dot={{ r: 3, fill: '#e3fbb0' }}
+                                                    dot={{ r: 3, fill: 'var(--hv-accent-warm)' }}
                                                     connectNulls
                                                     name="Energy"
                                                 />
                                                 <Line
                                                     type="monotone"
                                                     dataKey="focus"
-                                                    stroke="#7ee8d0"
+                                                    stroke="var(--hv-accent-ink)"
                                                     strokeWidth={2.25}
-                                                    dot={{ r: 3, fill: '#7ee8d0' }}
+                                                    dot={{ r: 3, fill: 'var(--hv-accent-ink)' }}
                                                     connectNulls
                                                     name="Focus"
                                                 />
                                                 <Line
                                                     type="monotone"
                                                     dataKey="sleep"
-                                                    stroke="#ffffff"
+                                                    stroke="var(--hv-text)"
                                                     strokeWidth={2.25}
-                                                    dot={{ r: 3, fill: '#ffffff' }}
+                                                    dot={{ r: 3, fill: 'var(--hv-text)' }}
                                                     connectNulls
                                                     name="Sleep"
                                                 />
@@ -602,7 +606,7 @@ export default function AnalyticsPage() {
                             action={
                                 <Link
                                     href="/library"
-                                    className="text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] transition-colors"
+                                    className="text-xs font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] transition-colors"
                                 >
                                     Manage
                                 </Link>
@@ -620,23 +624,23 @@ export default function AnalyticsPage() {
                                     }
                                 />
                             ) : (
-                                <div className="divide-y divide-white/12">
+                                <div className="divide-y divide-[var(--hv-line)]">
                                     {supplements.slice(0, 8).map((s) => (
                                         <div
                                             key={s.id}
                                             className="py-2.5 flex items-center justify-between gap-2 text-xs"
                                         >
                                             <div className="min-w-0">
-                                                <span className="font-semibold text-white block truncate">
+                                                <span className="font-semibold text-[var(--hv-text)] block truncate">
                                                     {s.name || 'Unnamed Supplement'}
                                                 </span>
-                                                <span className="text-white/75">
+                                                <span className="text-[var(--hv-mute)]">
                                                     {s.brand || 'Personal stack'}
                                                     {s.form ? ` • ${s.form}` : ''}
                                                 </span>
                                             </div>
                                             {s.category && (
-                                                <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-white/90 border border-white/16 text-[11px] font-medium shrink-0">
+                                                <span className="px-2.5 py-0.5 rounded-full bg-[var(--hv-pill-bg)] text-[var(--hv-text)] border border-[var(--hv-pill-border)] text-[11px] font-medium shrink-0">
                                                     {s.category}
                                                 </span>
                                             )}
@@ -652,7 +656,7 @@ export default function AnalyticsPage() {
                             action={
                                 <Link
                                     href="/labs"
-                                    className="text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] transition-colors"
+                                    className="text-xs font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] transition-colors"
                                 >
                                     View Labs
                                 </Link>
@@ -674,18 +678,18 @@ export default function AnalyticsPage() {
                                     {latestBiomarkers.slice(0, 6).map((b) => (
                                         <div
                                             key={b.id}
-                                            className="p-3.5 rounded-2xl bg-white/[0.06] border border-white/14 space-y-1"
+                                            className="p-3.5 rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] space-y-1"
                                         >
-                                            <span className="text-xs font-semibold text-white block truncate">
+                                            <span className="text-xs font-semibold text-[var(--hv-text)] block truncate">
                                                 {b.name}
                                             </span>
-                                            <span className="text-lg font-bold text-white block tabular-nums">
+                                            <span className="text-lg font-bold text-[var(--hv-text)] block tabular-nums">
                                                 {b.value}{' '}
-                                                <span className="text-xs font-medium text-[#7ee8d0]">
+                                                <span className="text-xs font-medium text-[var(--hv-accent-ink)]">
                                                     {b.unit}
                                                 </span>
                                             </span>
-                                            <span className="text-[11px] text-white/75 block">
+                                            <span className="text-[11px] text-[var(--hv-mute)] block">
                                                 {b.record_date}
                                             </span>
                                         </div>

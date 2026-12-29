@@ -43,7 +43,7 @@ export function SectionCard({
     <section
       data-slot="section-card"
       className={cn(
-        "bg-white/[0.075] text-white border border-white/14 rounded-[var(--radius-card)]",
+        "bg-[var(--hv-card)] text-[var(--hv-text)] border border-[var(--hv-line)] rounded-[var(--radius-card)]",
         resolvedPadding,
         className
       )}
@@ -57,18 +57,18 @@ export function SectionCard({
         >
           <div className="flex min-w-0 items-start gap-3">
             {icon ? (
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[#7ee8d0] border border-white/16">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--hv-badge-bg)] text-[var(--hv-accent-ink)] border border-[var(--hv-badge-border)]">
                 {icon}
               </div>
             ) : null}
             <div className="min-w-0 space-y-0.5">
               {title ? (
-                <h2 className="text-[17.5px] font-semibold tracking-tight text-white">
+                <h2 className="font-display text-[17.5px] font-semibold tracking-tight text-[var(--hv-text)]">
                   {title}
                 </h2>
               ) : null}
               {subtitle ? (
-                <p className="text-[12.5px] text-white/82 leading-relaxed">
+                <p className="text-[12.5px] text-[var(--hv-mute)] leading-relaxed">
                   {subtitle}
                 </p>
               ) : null}

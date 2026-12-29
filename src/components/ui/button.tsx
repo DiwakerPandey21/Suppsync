@@ -5,21 +5,21 @@ import { Slot } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm font-semibold whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-[#ffd0ca] aria-invalid:ring-[#e56b5e]/30 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm font-semibold whitespace-nowrap transition-all outline-none focus-visible:border-[var(--hv-ring)] focus-visible:ring-[3px] focus-visible:ring-[var(--hv-ring)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--hv-ring)] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-[var(--hv-destructive-border)] aria-invalid:ring-[var(--hv-destructive-bg)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-white text-[#1b1d19] hover:bg-[#e3fbb0] shadow-xs",
+        default: "bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] hover:opacity-90 shadow-xs",
         mint: "bg-[image:var(--hv-grad)] text-[#1d3a35] hover:brightness-105 shadow-xs",
         destructive:
           "bg-[#e56b5e] text-[#1b1d19] hover:bg-[#f28478] focus-visible:ring-[#e56b5e]/35",
         outline:
-          "border border-white/24 bg-white/10 text-white shadow-xs hover:bg-white/18 hover:border-white/34",
+          "border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] text-[var(--hv-text)] shadow-xs hover:bg-[var(--hv-card-hover)] hover:border-[var(--hv-border-strong)]",
         secondary:
-          "bg-white/14 text-white hover:bg-white/22",
+          "bg-[var(--hv-pill-bg)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]",
         ghost:
-          "text-white hover:bg-white/12",
-        link: "text-[#7ee8d0] underline-offset-4 hover:underline",
+          "text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)]",
+        link: "text-[var(--hv-accent-ink)] underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

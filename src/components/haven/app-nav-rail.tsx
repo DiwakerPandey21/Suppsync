@@ -167,8 +167,8 @@ export function AppNavRail() {
             className={cx(
               'flex size-8 items-center justify-center rounded-full border text-xs font-bold transition-colors',
               isAccountRoute
-                ? 'bg-[#1b1d19] text-white border-[#1b1d19]'
-                : 'bg-white/15 text-white border-white/25'
+                ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
+                : 'bg-[var(--hv-pill-bg)] text-[var(--hv-text)] border-[var(--hv-pill-border)]'
             )}
           >
             {initial}
@@ -180,17 +180,17 @@ export function AppNavRail() {
             role="menu"
             aria-label="Account menu"
             className={cx(
-              'absolute z-50 w-56 rounded-[24px] p-2 text-white shadow-[0_30px_80px_-20px_rgba(15,18,14,0.65)]',
-              'border border-white/22 bg-[rgba(44,47,41,0.96)]',
+              'hv-glass hv-strong absolute z-50 w-56 rounded-[24px] p-2 text-[var(--hv-text)] shadow-[var(--shadow-elevated)]',
+              'border border-[var(--hv-glass-border)]',
               'bottom-[calc(100%+14px)] right-0 min-[901px]:bottom-0 min-[901px]:left-[calc(100%+14px)] min-[901px]:right-auto'
             )}
           >
-            <div className="px-3 py-2 border-b border-white/14 mb-1">
-              <p className="text-xs font-semibold text-white truncate">
+            <div className="px-3 py-2 border-b border-[var(--hv-line)] mb-1">
+              <p className="text-xs font-semibold text-[var(--hv-text)] truncate">
                 {displayName}
               </p>
               {username ? (
-                <p className="text-[11px] text-white/75 truncate">
+                <p className="text-[11px] text-[var(--hv-mute)] truncate">
                   @{username}
                 </p>
               ) : null}
@@ -200,7 +200,7 @@ export function AppNavRail() {
               href="/profile"
               role="menuitem"
               onClick={() => setMenuOpen(false)}
-              className="flex items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-medium text-white hover:bg-white/12 transition-colors"
+              className="flex items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-medium text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)] transition-colors"
             >
               <User className="size-3.5 shrink-0" aria-hidden="true" />
               <span>Profile</span>
@@ -210,7 +210,7 @@ export function AppNavRail() {
               href="/settings"
               role="menuitem"
               onClick={() => setMenuOpen(false)}
-              className="flex items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-medium text-white hover:bg-white/12 transition-colors"
+              className="flex items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-medium text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)] transition-colors"
             >
               <Settings className="size-3.5 shrink-0" aria-hidden="true" />
               <span>Settings</span>
@@ -220,7 +220,7 @@ export function AppNavRail() {
               href="/workouts"
               role="menuitem"
               onClick={() => setMenuOpen(false)}
-              className="flex min-[901px]:hidden items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-medium text-white hover:bg-white/12 transition-colors"
+              className="flex min-[901px]:hidden items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-medium text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)] transition-colors"
             >
               <Dumbbell className="size-3.5 shrink-0" aria-hidden="true" />
               <span>Workouts</span>
@@ -230,7 +230,7 @@ export function AppNavRail() {
               href="/social"
               role="menuitem"
               onClick={() => setMenuOpen(false)}
-              className="flex min-[901px]:hidden items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-medium text-white hover:bg-white/12 transition-colors"
+              className="flex min-[901px]:hidden items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-medium text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)] transition-colors"
             >
               <Users className="size-3.5 shrink-0" aria-hidden="true" />
               <span>Social</span>
@@ -240,13 +240,13 @@ export function AppNavRail() {
               type="button"
               role="menuitem"
               onClick={openCommandPalette}
-              className="w-full flex items-center justify-between gap-2.5 rounded-2xl px-3 py-2 text-xs font-medium text-white hover:bg-white/12 transition-colors"
+              className="w-full flex items-center justify-between gap-2.5 rounded-2xl px-3 py-2 text-xs font-medium text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)] transition-colors"
             >
               <span className="flex items-center gap-2.5">
                 <Search className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>Quick Actions</span>
               </span>
-              <kbd className="rounded-md border border-white/20 bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-white/80">
+              <kbd className="rounded-md border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--hv-mute)]">
                 Ctrl+K
               </kbd>
             </button>
@@ -254,12 +254,12 @@ export function AppNavRail() {
             <form
               action="/auth/signout"
               method="post"
-              className="mt-1 pt-1 border-t border-white/14"
+              className="mt-1 pt-1 border-t border-[var(--hv-line)]"
             >
               <button
                 type="submit"
                 role="menuitem"
-                className="w-full flex items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-semibold text-[#ffd0ca] hover:bg-white/12 transition-colors"
+                className="w-full flex items-center gap-2.5 rounded-2xl px-3 py-2 text-xs font-semibold text-[var(--hv-destructive-text)] hover:bg-[var(--hv-destructive-bg)] transition-colors"
               >
                 <LogOut className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>Sign out</span>

@@ -7,14 +7,16 @@ const GLOBALS_CSS_PATH = path.resolve(import.meta.dirname, '../src/app/globals.c
 const HAVEN_CSS_PATH = path.resolve(import.meta.dirname, '../src/app/haven.css')
 const LAYOUT_TSX_PATH = path.resolve(import.meta.dirname, '../src/app/layout.tsx')
 
-function parseCssTokens(cssText) {
-    const rootMatch = cssText.match(/:root\s*\{([\s\S]*?)\}/)
-    assert.ok(rootMatch, 'Could not find :root block')
+const THEMES = ['morning', 'afternoon', 'evening', 'night']
+
+function parseCssBlockTokens(cssText, blockRegex) {
+    const match = cssText.match(blockRegex)
+    assert.ok(match, `Could not find block matching ${blockRegex}`)
     const tokens = {}
-    const propRegex = /(--[a-zA-Z0-9-]+)\s*:\s*([^;]+);/g
-    let match
-    while ((match = propRegex.exec(rootMatch[1])) !== null) {
-        tokens[match[1]] = match[2].trim()
+    const propRegex = /(--[a-zA-Z0-9-]+|color-scheme)\s*:\s*([^;]+);/g
+    let propMatch
+    while ((propMatch = propRegex.exec(match[1])) !== null) {
+        tokens[propMatch[1]] = propMatch[2].trim()
     }
     return tokens
 }
@@ -74,39 +76,65 @@ function relativeLuminance(rgb) {
     return 0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b)
 }
 
-function contrastRatio(fgColor, bgColor, backdrop = '#d8d2c6') {
-    const base = typeof bgColor === 'string' && bgColor.startsWith('rgba')
-        ? compositeOver(bgColor, backdrop)
-        : compositeOver(bgColor, '#ffffff')
+function contrastRatio(fgColor, surfaceStack) {
+    let base = parseColor('#ffffff')
+    const stack = Array.isArray(surfaceStack) ? surfaceStack : [surfaceStack]
+    for (let i = 0; i < stack.length; i++) {
+        base = i === 0 ? parseColor(stack[0]) : compositeOver(stack[i], base)
+    }
     const fg = compositeOver(fgColor, base)
     const l1 = relativeLuminance(fg)
     const l2 = relativeLuminance(base)
     return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
 }
 
-test('haven.css and globals.css define Haven Glass tokens, import Manrope, and contain zero legacy VeXA/Botanical tokens', () => {
+test('haven.css and globals.css define Haven Glass 4-theme tokens, Outfit + Plus Jakarta Sans + JetBrains Mono fonts, and zero legacy tokens', () => {
     const havenCss = fs.readFileSync(HAVEN_CSS_PATH, 'utf8')
     const globalsCss = fs.readFileSync(GLOBALS_CSS_PATH, 'utf8')
     const layoutTsx = fs.readFileSync(LAYOUT_TSX_PATH, 'utf8')
 
-    const havenTokens = parseCssTokens(havenCss)
-    const globalTokens = parseCssTokens(globalsCss)
+    const havenTokens = parseCssBlockTokens(havenCss, /:root\s*\{([\s\S]*?)\}/)
+    const globalTokens = parseCssBlockTokens(globalsCss, /:root\s*\{([\s\S]*?)\}/)
 
     assert.match(havenTokens['--hv-grad'], /#e3fbb0[\s\S]*#8ef0d6[\s\S]*#3cc4b4/i)
     assert.equal(havenTokens['--hv-teal'].toLowerCase(), '#3cc4b4')
     assert.equal(havenTokens['--hv-mint'].toLowerCase(), '#7ee8d0')
     assert.equal(havenTokens['--hv-ink'].toLowerCase(), '#1b1d19')
     assert.equal(havenTokens['--hv-ink-grad'].toLowerCase(), '#1d3a35')
-    assert.ok(havenTokens['--hv-glass'])
-    assert.ok(havenTokens['--hv-glass-strong'])
-    assert.ok(havenTokens['--hv-card'])
-    assert.ok(havenTokens['--hv-line'])
-    assert.ok(havenTokens['--hv-mute'])
+
+    for (const theme of THEMES) {
+        const themeTokens = parseCssBlockTokens(
+            havenCss,
+            new RegExp(`html\\[data-theme=["']${theme}["']\\]\\s*\\{([\\s\\S]*?)\\}`)
+        )
+        for (const reqToken of [
+            '--hv-bg-scrim',
+            '--hv-glass',
+            '--hv-glass-strong',
+            '--hv-card',
+            '--hv-line',
+            '--hv-pill-bg',
+            '--hv-pill-border',
+            '--hv-text',
+            '--hv-mute',
+            '--hv-accent-ink',
+            '--hv-accent-warm',
+            '--hv-btn-bg',
+            '--hv-btn-ink',
+            '--hv-glow',
+            'color-scheme',
+        ]) {
+            assert.ok(themeTokens[reqToken], `${theme} theme missing ${reqToken}`)
+        }
+    }
 
     assert.match(globalsCss, /@import\s+["']\.\/haven\.css["'];/)
-    assert.match(globalsCss, /--font-manrope/)
-    assert.match(layoutTsx, /Manrope/)
-    assert.match(layoutTsx, /--font-manrope/)
+    assert.match(globalsCss, /--font-display/)
+    assert.match(globalsCss, /--font-sans/)
+    assert.match(globalsCss, /--font-mono/)
+    assert.match(layoutTsx, /Outfit/)
+    assert.match(layoutTsx, /Plus_Jakarta_Sans/)
+    assert.match(layoutTsx, /JetBrains_Mono/)
 
     const combinedCss = `${havenCss}\n${globalsCss}`
     assert.doesNotMatch(combinedCss, /--vexa-/i)
@@ -115,45 +143,66 @@ test('haven.css and globals.css define Haven Glass tokens, import Manrope, and c
     assert.ok(globalTokens['--destructive-text'])
 })
 
-test('Haven strong-glass data surfaces and ink pairings satisfy WCAG 2.1 AA (>= 4.5:1)', () => {
+test('All 4 time-of-day themes satisfy WCAG 2.1 AA (>= 4.5:1) on --hv-glass, --hv-glass-strong, and --hv-card over both #ffffff and #1b1d19 backdrops', () => {
     const havenCss = fs.readFileSync(HAVEN_CSS_PATH, 'utf8')
-    const globalsCss = fs.readFileSync(GLOBALS_CSS_PATH, 'utf8')
-    const havenTokens = parseCssTokens(havenCss)
-    const globalTokens = parseCssTokens(globalsCss)
+    const havenRoot = parseCssBlockTokens(havenCss, /:root\s*\{([\s\S]*?)\}/)
 
-    const strongGlass = havenTokens['--hv-glass-strong']
+    for (const theme of THEMES) {
+        const t = parseCssBlockTokens(
+            havenCss,
+            new RegExp(`html\\[data-theme=["']${theme}["']\\]\\s*\\{([\\s\\S]*?)\\}`)
+        )
 
-    // Over real room fallback (#d8d2c6) and worst-case bright room highlight (#ffffff)
-    assert.ok(contrastRatio('#ffffff', strongGlass, '#d8d2c6') >= 4.5)
-    assert.ok(contrastRatio('#ffffff', strongGlass, '#ffffff') >= 4.5)
+        const surfaces = [
+            ['glass', [t['--hv-glass']]],
+            ['glass-strong', [t['--hv-glass-strong']]],
+            ['card-over-glass', [t['--hv-glass'], t['--hv-card']]],
+        ]
 
-    // Muted text on strong glass (rgba(255,255,255,.82))
-    assert.ok(contrastRatio('rgba(255, 255, 255, 0.82)', strongGlass, '#d8d2c6') >= 4.5)
+        const inks = [
+            ['--hv-text', t['--hv-text']],
+            ['--hv-mute', t['--hv-mute']],
+            ['--hv-accent-ink', t['--hv-accent-ink']],
+            ['--hv-accent-warm', t['--hv-accent-warm']],
+            ['--hv-destructive-text', t['--hv-destructive-text']],
+        ]
 
-    // Destructive text (#ffd0ca) on strong glass and filled destructive button
-    assert.ok(contrastRatio(globalTokens['--destructive-text'], strongGlass, '#d8d2c6') >= 4.5)
-    assert.ok(contrastRatio(globalTokens['--destructive-foreground'], globalTokens['--destructive']) >= 4.5)
+        for (const backdrop of ['#ffffff', '#1b1d19']) {
+            for (const [surfaceName, layers] of surfaces) {
+                for (const [inkName, inkColor] of inks) {
+                    const ratio = contrastRatio(inkColor, [backdrop, ...layers])
+                    assert.ok(
+                        ratio >= 4.5,
+                        `[${theme}] ${inkName} (${inkColor}) on ${surfaceName} over ${backdrop} had contrast ${ratio.toFixed(2)}:1 < 4.5:1`
+                    )
+                }
+            }
+        }
 
-    // Mint & lime accents on strong glass
-    assert.ok(contrastRatio('#7ee8d0', strongGlass, '#d8d2c6') >= 4.5)
-    assert.ok(contrastRatio('#e3fbb0', strongGlass, '#d8d2c6') >= 4.5)
+        const btnContrast = contrastRatio(t['--hv-btn-ink'], [t['--hv-btn-bg']])
+        assert.ok(
+            btnContrast >= 4.5,
+            `[${theme}] --hv-btn-ink on --hv-btn-bg had contrast ${btnContrast.toFixed(2)}:1 < 4.5:1`
+        )
+    }
 
     // Dark ink on white pills and on all 3 stops of --hv-grad
-    assert.ok(contrastRatio(havenTokens['--hv-ink'], '#ffffff') >= 4.5)
+    assert.ok(contrastRatio(havenRoot['--hv-ink'], ['#ffffff']) >= 4.5)
     for (const stop of ['#e3fbb0', '#8ef0d6', '#3cc4b4']) {
         assert.ok(
-            contrastRatio(havenTokens['--hv-ink-grad'], stop) >= 4.5,
+            contrastRatio(havenRoot['--hv-ink-grad'], [stop]) >= 4.5,
             `--hv-ink-grad on ${stop} failed >= 4.5:1`
         )
     }
 })
 
-test('Glass blur budget & accessibility media queries are present in haven.css', () => {
+test('Glass blur budget, night glow, and accessibility media queries are present in haven.css', () => {
     const havenCss = fs.readFileSync(HAVEN_CSS_PATH, 'utf8')
     assert.match(havenCss, /prefers-reduced-motion:\s*reduce/)
     assert.match(havenCss, /prefers-reduced-transparency:\s*reduce/)
+    assert.match(havenCss, /html\[data-theme=["']night["']\]/)
 
-    // Inner cards (.hv-card, .hv-tile, .hv-slider, .hv-scene) must not set backdrop-filter
+    // Inner cards (.hv-card) must not set backdrop-filter
     const innerCardMatch = havenCss.match(/\.hv-card\s*\{[^}]*\}/)
     assert.ok(innerCardMatch)
     assert.doesNotMatch(innerCardMatch[0], /backdrop-filter/)

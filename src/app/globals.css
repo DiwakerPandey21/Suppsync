@@ -6,8 +6,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-manrope), "Manrope", system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-display: var(--font-display), "Outfit", system-ui, sans-serif;
+  --font-sans: var(--font-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --color-hv-teal: var(--hv-teal);
   --color-hv-mint: var(--hv-mint);
   --color-hv-ink: var(--hv-ink);
@@ -143,27 +144,38 @@
   transform-origin: center center;
 }
 
+.suppsync-bg-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--hv-bg-scrim, transparent);
+  transition: background 0.35s ease;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground tracking-tight relative;
-    font-family: var(--font-manrope), "Manrope", system-ui, sans-serif;
+    font-family: var(--font-sans), "Plus Jakarta Sans", system-ui, sans-serif;
     background-color: #d8d2c6;
-    color: #ffffff;
+    color: var(--hv-text);
   }
-  .hv-app,
-  .hv-window {
-    color-scheme: dark;
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display), "Outfit", var(--font-sans), system-ui, sans-serif;
   }
   .hv-app input,
   .hv-app select,
   .hv-app textarea {
-    color-scheme: dark;
+    color-scheme: inherit;
   }
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--hv-ring, var(--ring));
     outline-offset: 2px;
   }
 }
@@ -182,8 +194,8 @@
   transition: transform 0.6s var(--hv-out), background 0.3s ease, border-color 0.3s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.24);
+    background: var(--hv-card-hover);
+    border-color: var(--hv-border-strong);
     transform: scale(1.012);
   }
 }
@@ -192,14 +204,15 @@
   margin-left: 6px;
   padding: 5px 12px;
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.18);
-  color: #e3fbb0;
+  background: var(--hv-pill-bg);
+  border: 1px solid var(--hv-pill-border);
+  color: var(--hv-accent-ink);
   font-size: 12.5px;
   font-weight: 700;
   transition: background 0.2s var(--hv-out);
 }
 .hv-toast-undo:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--hv-card-hover);
 }
 
 @media (max-width: 900px) {

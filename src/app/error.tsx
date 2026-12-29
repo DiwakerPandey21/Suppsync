@@ -29,7 +29,7 @@ export default function GlobalError({
           <div role="alert" aria-labelledby="route-error-heading" className="mx-auto w-full max-w-lg">
             <Card className="p-6 sm:p-8 text-center space-y-6">
               <div className="flex justify-center">
-                <span className="hv-chip border border-[#ffd0ca]/35 bg-[#e56b5e]/20 text-[#ffd0ca]">
+                <span className="hv-chip border border-[var(--hv-destructive-border)] bg-[var(--hv-destructive-bg)] text-[var(--hv-destructive-text)]">
                   <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Unexpected error</span>
                 </span>
@@ -38,15 +38,15 @@ export default function GlobalError({
               <div className="space-y-2">
                 <h1
                   id="route-error-heading"
-                  className="text-2xl sm:text-3xl font-bold tracking-tight text-white"
+                  className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--hv-text)]"
                 >
                   Something went wrong loading this view
                 </h1>
-                <p className="text-sm text-white/82 leading-relaxed">
+                <p className="text-sm text-[var(--hv-mute)] leading-relaxed">
                   An unexpected error interrupted rendering. You can try loading this page again or return to the home page.
                 </p>
                 {error?.digest ? (
-                  <p className="text-xs font-mono text-white/75 pt-1">
+                  <p className="text-xs font-mono text-[var(--hv-mute)] pt-1">
                     Reference: {error.digest}
                   </p>
                 ) : null}
@@ -64,23 +64,23 @@ export default function GlobalError({
 
                 <Link
                   href="/"
-                  className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full border border-white/24 bg-white/10 hover:bg-white/18 text-white text-sm font-semibold transition-colors"
+                  className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full border border-[var(--hv-pill-border)] bg-[var(--hv-pill-bg)] hover:bg-[var(--hv-card-hover)] text-[var(--hv-text)] text-sm font-semibold transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                   <span>Back to home</span>
                 </Link>
               </div>
 
-              <div className="pt-4 border-t border-white/14 flex flex-wrap items-center justify-center gap-4 text-xs text-white/80">
+              <div className="pt-4 border-t border-[var(--hv-line)] flex flex-wrap items-center justify-center gap-4 text-xs text-[var(--hv-mute)]">
                 <Link
                   href="/demo"
-                  className="inline-flex items-center gap-1 hover:text-[#e3fbb0] transition-colors"
+                  className="inline-flex items-center gap-1 hover:text-[var(--hv-accent-warm)] transition-colors"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#7ee8d0]" aria-hidden="true" />
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                   <span>Interactive demo</span>
                 </Link>
                 <span aria-hidden="true">·</span>
-                <Link href="/bugs" className="hover:text-[#e3fbb0] transition-colors">
+                <Link href="/bugs" className="hover:text-[var(--hv-accent-warm)] transition-colors">
                   Report an issue
                 </Link>
               </div>

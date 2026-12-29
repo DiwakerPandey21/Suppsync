@@ -133,7 +133,7 @@ export function CreateProtocolDialog() {
                 <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <Layers className="w-5 h-5 text-[#7ee8d0]" aria-hidden="true" />
+                            <Layers className="w-5 h-5 text-[var(--hv-accent-ink)]" aria-hidden="true" />
                             <span>{step === 1 ? 'Protocol details' : 'Add supplements'}</span>
                         </DialogTitle>
                         <DialogDescription>
@@ -147,7 +147,7 @@ export function CreateProtocolDialog() {
                         {[1, 2].map((s) => (
                             <div
                                 key={s}
-                                className={`flex-1 h-1.5 rounded-full ${s <= step ? 'bg-[#7ee8d0]' : 'bg-white/15'}`}
+                                className={`flex-1 h-1.5 rounded-full ${s <= step ? 'bg-[var(--hv-accent-ink)]' : 'bg-[var(--hv-track)]'}`}
                             />
                         ))}
                     </div>
@@ -155,7 +155,7 @@ export function CreateProtocolDialog() {
                     {step === 1 ? (
                         <div className="space-y-4">
                             <div>
-                                <label htmlFor="protocol-title" className="text-xs font-semibold text-white mb-1.5 block">
+                                <label htmlFor="protocol-title" className="text-xs font-semibold text-[var(--hv-text)] mb-1.5 block">
                                     Protocol Title
                                 </label>
                                 <Input
@@ -166,7 +166,7 @@ export function CreateProtocolDialog() {
                                 />
                             </div>
                             <div>
-                                <label htmlFor="protocol-desc" className="text-xs font-semibold text-white mb-1.5 block">
+                                <label htmlFor="protocol-desc" className="text-xs font-semibold text-[var(--hv-text)] mb-1.5 block">
                                     Description
                                 </label>
                                 <Input
@@ -188,16 +188,16 @@ export function CreateProtocolDialog() {
                     ) : (
                         <div className="space-y-3">
                             {supplements.map((supp, i) => (
-                                <div key={i} className="bg-white/[0.075] border border-white/14 rounded-2xl p-3 space-y-2">
+                                <div key={i} className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl p-3 space-y-2">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-xs text-white/80 font-semibold">
+                                        <span className="text-xs text-[var(--hv-mute)] font-semibold">
                                             Supplement {i + 1}
                                         </span>
                                         {supplements.length > 1 && (
                                             <button
                                                 type="button"
                                                 onClick={() => removeSupplement(i)}
-                                                className="text-white/75 hover:text-[#ffd0ca] cursor-pointer p-1 rounded-full"
+                                                className="text-[var(--hv-mute)] hover:text-[var(--hv-destructive-text)] cursor-pointer p-1 rounded-full"
                                                 aria-label={`Remove supplement ${i + 1}`}
                                             >
                                                 <X className="w-3.5 h-3.5" />
@@ -238,13 +238,13 @@ export function CreateProtocolDialog() {
                             <button
                                 type="button"
                                 onClick={addSupplement}
-                                className="w-full py-2.5 border border-dashed border-white/28 rounded-full text-xs text-white/90 hover:bg-white/10 transition-colors cursor-pointer font-semibold"
+                                className="w-full py-2.5 border border-dashed border-[var(--hv-border-strong)] rounded-full text-xs text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)] transition-colors cursor-pointer font-semibold"
                             >
                                 + Add another supplement
                             </button>
 
                             {errorMsg && (
-                                <div role="alert" className="p-3 bg-[#e56b5e]/20 border border-[#ffd0ca]/35 rounded-2xl text-[#ffd0ca] text-xs font-medium">
+                                <div role="alert" className="p-3 bg-[var(--hv-destructive-bg)] border border-[var(--hv-destructive-border)] rounded-2xl text-[var(--hv-destructive-text)] text-xs font-medium">
                                     {errorMsg}
                                 </div>
                             )}

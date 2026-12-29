@@ -81,20 +81,20 @@ function getTimeContext(timeOfDay: string, reminderTime: string | null) {
     const normalized = (timeOfDay || '').toLowerCase()
     if (reminderTime && /^\d{1,2}:\d{2}/.test(reminderTime)) {
         const hour = parseInt(reminderTime.split(':')[0], 10)
-        if (hour < 12) return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#e3fbb0]" /> }
-        if (hour < 17) return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#7ee8d0]" /> }
-        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#8ef0d6]" /> }
+        if (hour < 12) return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[var(--hv-accent-warm)]" /> }
+        if (hour < 17) return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[var(--hv-accent-ink)]" /> }
+        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[var(--hv-accent-ink)]" /> }
     }
     if (normalized.includes('workout')) {
-        return { text: `${formatTimeOfDayLabel(normalized)} Routine`, icon: <Dumbbell className="w-6 h-6 text-[#7ee8d0]" /> }
+        return { text: `${formatTimeOfDayLabel(normalized)} Routine`, icon: <Dumbbell className="w-6 h-6 text-[var(--hv-accent-ink)]" /> }
     }
     if (normalized === 'evening' || normalized === 'night') {
-        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[#8ef0d6]" /> }
+        return { text: 'Evening Routine', icon: <Moon className="w-6 h-6 text-[var(--hv-accent-ink)]" /> }
     }
     if (normalized === 'afternoon') {
-        return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[#7ee8d0]" /> }
+        return { text: 'Afternoon Routine', icon: <Clock className="w-6 h-6 text-[var(--hv-accent-ink)]" /> }
     }
-    return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[#e3fbb0]" /> }
+    return { text: 'Morning Routine', icon: <Sun className="w-6 h-6 text-[var(--hv-accent-warm)]" /> }
 }
 
 export default function RoutinePlayer() {
@@ -238,11 +238,11 @@ export default function RoutinePlayer() {
         return (
             <Window strong>
                 <div className="flex flex-col items-center justify-center py-10 px-4 text-center space-y-4">
-                    <div className="w-16 h-16 rounded-full bg-white/10 border border-white/18 flex items-center justify-center">
-                        <Pill className="w-8 h-8 text-[#7ee8d0]" />
+                    <div className="w-16 h-16 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] flex items-center justify-center">
+                        <Pill className="w-8 h-8 text-[var(--hv-accent-ink)]" />
                     </div>
-                    <h1 className="text-2xl font-semibold text-white">No stack scheduled</h1>
-                    <p className="text-sm text-white/80 max-w-xs">
+                    <h1 className="text-2xl font-semibold text-[var(--hv-text)]">No stack scheduled</h1>
+                    <p className="text-sm text-[var(--hv-mute)] max-w-xs">
                         Add supplements and schedules in your library to start a guided routine.
                     </p>
                     <div className="flex space-x-3 pt-2">
@@ -264,12 +264,12 @@ export default function RoutinePlayer() {
                 <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
                     <ConfettiBurst trigger={showConfetti} />
                     <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                        <div className="w-20 h-20 rounded-full bg-[#3cc4b4]/20 border border-[#7ee8d0]/35 flex items-center justify-center mx-auto mb-6">
-                            <Check className="w-10 h-10 text-[#e3fbb0]" />
+                        <div className="w-20 h-20 rounded-full bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] flex items-center justify-center mx-auto mb-6">
+                            <Check className="w-10 h-10 text-[var(--hv-accent-ink)]" />
                         </div>
                     </motion.div>
-                    <h1 className="text-3xl font-semibold text-white mb-2">Routine Complete</h1>
-                    <p className="text-white/80 mb-8 text-sm">You&apos;ve finished all scheduled steps for today.</p>
+                    <h1 className="text-3xl font-semibold text-[var(--hv-text)] mb-2">Routine Complete</h1>
+                    <p className="text-[var(--hv-mute)] mb-8 text-sm">You&apos;ve finished all scheduled steps for today.</p>
                     <Button
                         type="button"
                         onClick={() => router.push('/dashboard')}
@@ -294,11 +294,11 @@ export default function RoutinePlayer() {
                         type="button"
                         onClick={() => router.push('/dashboard')}
                         aria-label="Exit routine player"
-                        className="text-white/80 hover:text-white p-2 rounded-full hover:bg-white/12 transition-colors cursor-pointer"
+                        className="text-[var(--hv-mute)] hover:text-[var(--hv-text)] p-2 rounded-full hover:bg-[var(--hv-pill-bg)] transition-colors cursor-pointer"
                     >
                         <X className="w-5 h-5" />
                     </button>
-                    <span className="text-xs font-semibold text-white/80 tabular-nums">
+                    <span className="text-xs font-semibold text-[var(--hv-mute)] tabular-nums">
                         Step {currentIndex + 1} of {doses.length}
                     </span>
                     <div className="w-9" />
@@ -315,32 +315,32 @@ export default function RoutinePlayer() {
                     >
                         <div className="text-center">
                             <div className="flex justify-center mb-2">{context.icon}</div>
-                            <h2 className="text-xs font-semibold text-white/80">{context.text}</h2>
-                            <h1 className="text-3xl font-semibold text-white mt-1.5 tabular-nums">{timeFormatted}</h1>
+                            <h2 className="text-xs font-semibold text-[var(--hv-mute)]">{context.text}</h2>
+                            <h1 className="text-3xl font-semibold text-[var(--hv-text)] mt-1.5 tabular-nums">{timeFormatted}</h1>
                         </div>
 
                         <GlassCard gradient="blue" className="p-5">
-                            <h3 className="text-xs font-semibold text-white/80 mb-3">
+                            <h3 className="text-xs font-semibold text-[var(--hv-mute)] mb-3">
                                 Scheduled Supplements
                             </h3>
                             <div className="space-y-2.5">
                                 {currentDose.items.map((item) => (
                                     <div
                                         key={item.scheduleId}
-                                        className="flex items-center justify-between bg-white/[0.08] p-3.5 rounded-2xl border border-white/14"
+                                        className="flex items-center justify-between bg-[var(--hv-card)] p-3.5 rounded-2xl border border-[var(--hv-line)]"
                                     >
                                         <div className="flex items-center space-x-3 min-w-0">
-                                            <div className="bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 p-2 rounded-full shrink-0">
-                                                <Pill className="w-4 h-4 text-[#7ee8d0]" />
+                                            <div className="bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] p-2 rounded-full shrink-0">
+                                                <Pill className="w-4 h-4 text-[var(--hv-accent-ink)]" />
                                             </div>
                                             <div className="min-w-0">
-                                                <span className="font-semibold text-white text-sm block truncate">
+                                                <span className="font-semibold text-[var(--hv-text)] text-sm block truncate">
                                                     {item.name}
                                                 </span>
-                                                <span className="text-[11px] text-white/75 block">{item.form}</span>
+                                                <span className="text-[11px] text-[var(--hv-mute)] block">{item.form}</span>
                                             </div>
                                         </div>
-                                        <span className="text-sm font-bold text-[#e3fbb0] shrink-0 ml-2 tabular-nums">
+                                        <span className="text-sm font-bold text-[var(--hv-accent-ink)] shrink-0 ml-2 tabular-nums">
                                             {item.dosageAmount} {item.dosageUnit}
                                         </span>
                                     </div>

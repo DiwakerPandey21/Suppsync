@@ -44,8 +44,10 @@ import { AddSupplementDialog } from '@/components/library/add-supplement-dialog'
 import { AddScheduleDialog } from '@/components/library/add-schedule-dialog'
 import { AiAnalysisDialog } from '@/components/library/ai-analysis-dialog'
 import { StackCoachDrawer } from '@/components/library/stack-coach-drawer'
+import { ShareStackCard } from '@/components/library/share-stack-card'
 import { PillTabs, Window, type Item as TabItem } from '@/components/haven/haven-controls'
 import { useHavenShell } from '@/components/haven/haven-shell-context'
+import { useTheme } from '@/components/haven/theme-context'
 import { PageHeader } from '@/components/ui/page-header'
 import { SectionCard } from '@/components/ui/section-card'
 import { StatTile } from '@/components/ui/stat-tile'
@@ -133,10 +135,10 @@ function ProgressMiniRing({
     const circ = 2 * Math.PI * r
     const clamped = Math.max(0, Math.min(100, Number.isFinite(pct) ? pct : 0))
     return (
-        <div className="bg-white/[0.06] border border-white/14 p-3.5 rounded-2xl flex flex-col items-center justify-center">
+        <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] p-3.5 rounded-2xl flex flex-col items-center justify-center">
             <div className="relative w-12 h-12 flex items-center justify-center mb-2">
                 <svg className="w-full h-full transform -rotate-90" aria-hidden="true">
-                    <circle cx="24" cy="24" r={r} className="stroke-white/20" strokeWidth="3.5" fill="transparent" />
+                    <circle cx="24" cy="24" r={r} className="stroke-[var(--hv-track)]" strokeWidth="3.5" fill="transparent" />
                     <circle
                         cx="24"
                         cy="24"
@@ -149,9 +151,9 @@ function ProgressMiniRing({
                         strokeLinecap="round"
                     />
                 </svg>
-                <span className="absolute text-[10px] font-bold text-white tabular-nums">{displayValue}</span>
+                <span className="absolute text-[10px] font-bold text-[var(--hv-text)] tabular-nums">{displayValue}</span>
             </div>
-            <span className="text-[11px] font-semibold text-white/80">{label}</span>
+            <span className="text-[11px] font-semibold text-[var(--hv-mute)]">{label}</span>
         </div>
     )
 }
@@ -278,6 +280,7 @@ export default function LibraryPage() {
     const [supabase] = useState(() => createClient())
     const router = useRouter()
     const { setTabs, showToast } = useHavenShell()
+    const { resolvedTheme } = useTheme()
 
     const [supplements, setSupplements] = useState<Supplement[]>([])
     const [schedules, setSchedules] = useState<Schedule[]>([])
@@ -792,18 +795,18 @@ export default function LibraryPage() {
                     subtitle="Manage your supplement stack, daily schedule, inventory, and protocol versions."
                     badges={
                         <>
-                            <span className="bg-white/10 border border-white/16 px-2.5 py-1 rounded-full text-[11px] font-semibold text-white tabular-nums">
+                            <span className="bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] px-2.5 py-1 rounded-full text-[11px] font-semibold text-[var(--hv-text)] tabular-nums">
                                 {supplements.length} supplements
                             </span>
-                            <span className="bg-[#3cc4b4]/20 border border-[#7ee8d0]/30 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#7ee8d0] tabular-nums">
+                            <span className="bg-[var(--hv-badge-bg)] border border-[var(--hv-badge-border)] px-2.5 py-1 rounded-full text-[11px] font-semibold text-[var(--hv-accent-ink)] tabular-nums">
                                 {adherence7dPct !== null
                                     ? `${adherence7dPct}% 7d adherence`
                                     : 'No recent logs'}
                             </span>
-                            <span className="bg-white/10 border border-white/16 px-2.5 py-1 rounded-full text-[11px] font-semibold text-white">
+                            <span className="bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] px-2.5 py-1 rounded-full text-[11px] font-semibold text-[var(--hv-text)]">
                                 {activeVersionName}
                             </span>
-                            <span className="bg-[#e3fbb0]/18 border border-[#e3fbb0]/30 px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#e3fbb0] inline-flex items-center space-x-1 tabular-nums">
+                            <span className="bg-[var(--hv-warm-bg)] border border-[var(--hv-warm-border)] px-2.5 py-1 rounded-full text-[11px] font-semibold text-[var(--hv-accent-warm)] inline-flex items-center space-x-1 tabular-nums">
                                 <Flame className="w-3 h-3" />
                                 <span>{currentStreak}d streak</span>
                             </span>
@@ -812,14 +815,14 @@ export default function LibraryPage() {
                     actions={
                         <div className="flex items-center flex-wrap gap-2.5 w-full md:w-auto">
                             <div className="relative flex-1 min-w-[180px] md:flex-none">
-                                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/70" />
+                                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--hv-mute)]" />
                                 <input
                                     type="text"
                                     aria-label="Search supplement stack"
                                     placeholder="Search stack..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="bg-white/10 border border-white/24 rounded-full pl-10 pr-4 h-9 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0] w-full md:w-52"
+                                    className="bg-[var(--hv-input-bg)] border border-[var(--hv-input-border)] rounded-full pl-10 pr-4 h-9 text-xs text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] focus:outline-none focus:border-[var(--hv-ring)] w-full md:w-52"
                                 />
                             </div>
                             <Button
@@ -829,7 +832,7 @@ export default function LibraryPage() {
                                 onClick={() => setIsCoachOpen(true)}
                                 className="h-9 px-3.5 font-semibold"
                             >
-                                <Brain className="w-4 h-4 mr-1.5 text-[#7ee8d0]" />
+                                <Brain className="w-4 h-4 mr-1.5 text-[var(--hv-accent-ink)]" />
                                 <span>Stack Coach</span>
                             </Button>
                             <AiAnalysisDialog supplements={supplements} />
@@ -859,7 +862,7 @@ export default function LibraryPage() {
                             title="7-Day Snapshot"
                             icon={<Activity className="w-4 h-4" />}
                             action={
-                                <span className="text-xs font-medium text-white/80 tabular-nums">
+                                <span className="text-xs font-medium text-[var(--hv-mute)] tabular-nums">
                                     {statsSummary.activeSchedulesCount} active doses / day
                                 </span>
                             }
@@ -870,39 +873,39 @@ export default function LibraryPage() {
                                     label="Adherence"
                                     pct={adherence7dPct ?? 0}
                                     displayValue={adherence7dPct !== null ? `${adherence7dPct}%` : '—'}
-                                    strokeClass="stroke-[#3cc4b4]"
+                                    strokeClass="stroke-[var(--hv-accent-ink)]"
                                 />
                                 <ProgressMiniRing
                                     label="Sleep"
                                     pct={(statsSummary.avgSleep ?? 0) * 10}
                                     displayValue={statsSummary.avgSleep !== null ? statsSummary.avgSleep.toFixed(1) : '—'}
-                                    strokeClass="stroke-[#7ee8d0]"
+                                    strokeClass="stroke-[#3cc4b4]"
                                 />
                                 <ProgressMiniRing
                                     label="Focus"
                                     pct={(statsSummary.avgFocus ?? 0) * 10}
                                     displayValue={statsSummary.avgFocus !== null ? statsSummary.avgFocus.toFixed(1) : '—'}
-                                    strokeClass="stroke-[#8ef0d6]"
+                                    strokeClass="stroke-[var(--hv-accent-ink)]"
                                 />
                                 <ProgressMiniRing
                                     label="Energy"
                                     pct={(statsSummary.avgEnergy ?? 0) * 10}
                                     displayValue={statsSummary.avgEnergy !== null ? statsSummary.avgEnergy.toFixed(1) : '—'}
-                                    strokeClass="stroke-[#e3fbb0]"
+                                    strokeClass="stroke-[var(--hv-accent-warm)]"
                                 />
                             </div>
 
-                            <div className="mt-4 bg-white/[0.06] border border-white/14 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="mt-4 bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div>
-                                    <p className="text-xs font-semibold text-white">Stack Overview</p>
-                                    <p className="text-xs text-white/80 mt-0.5">
+                                    <p className="text-xs font-semibold text-[var(--hv-text)]">Stack Overview</p>
+                                    <p className="text-xs text-[var(--hv-mute)] mt-0.5">
                                         {supplements.length === 0
                                             ? 'Add supplements to build your daily protocol and run interaction checks.'
                                             : `Tracking ${supplements.length} supplements across ${statsSummary.activeSchedulesCount} scheduled doses.`}
                                     </p>
-                                    <p className="text-[11px] text-white/70 mt-1">
+                                    <p className="text-[11px] text-[var(--hv-mute)] mt-1">
                                         AI tools provide tracking guidance only.{' '}
-                                        <Link href="/disclaimer" className="text-[#7ee8d0] underline underline-offset-2 hover:text-[#e3fbb0]">
+                                        <Link href="/disclaimer" className="text-[var(--hv-accent-ink)] underline underline-offset-2 hover:text-[var(--hv-accent-warm)]">
                                             Health disclaimer
                                         </Link>
                                     </p>
@@ -910,7 +913,7 @@ export default function LibraryPage() {
                                 <button
                                     type="button"
                                     onClick={() => setIsCoachOpen(true)}
-                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#1b1d19] hover:bg-[#e3fbb0] text-xs font-semibold transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] hover:opacity-90 text-xs font-semibold transition-opacity cursor-pointer shrink-0 self-start sm:self-auto"
                                 >
                                     <Brain className="w-3.5 h-3.5" />
                                     <span>Ask Stack Coach</span>
@@ -923,25 +926,25 @@ export default function LibraryPage() {
                             <SectionCard
                                 title="Repeated Same-Slot Schedules"
                                 subtitle="Review overlapping schedules in the same time window. Nothing is removed automatically."
-                                icon={<AlertTriangle className="w-4 h-4 text-[#e3fbb0]" />}
-                                className="border-[#e3fbb0]/35 bg-[#e3fbb0]/[0.06]"
+                                icon={<AlertTriangle className="w-4 h-4 text-[var(--hv-accent-warm)]" />}
+                                className="border-[var(--hv-warm-border)] bg-[var(--hv-warm-bg)]"
                             >
                                 <div className="space-y-2.5">
                                     {duplicateScheduleGroups.map((group) => (
                                         <div
                                             key={group.key}
-                                            className="rounded-2xl bg-white/[0.06] border border-white/14 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                            className="rounded-2xl bg-[var(--hv-card)] border border-[var(--hv-line)] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                                         >
                                             <div className="min-w-0 space-y-1">
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-sm font-semibold text-white">
+                                                    <span className="text-sm font-semibold text-[var(--hv-text)]">
                                                         {group.supplementName}
                                                     </span>
-                                                    <span className="text-[11px] font-semibold bg-[#e3fbb0]/18 border border-[#e3fbb0]/30 text-[#e3fbb0] px-2 py-0.5 rounded-full">
+                                                    <span className="text-[11px] font-semibold bg-[var(--hv-warm-bg)] border border-[var(--hv-warm-border)] text-[var(--hv-accent-warm)] px-2 py-0.5 rounded-full">
                                                         {group.slot} · {group.schedules.length} schedules
                                                     </span>
                                                 </div>
-                                                <p className="text-xs text-white/80">
+                                                <p className="text-xs text-[var(--hv-mute)]">
                                                     {group.matchingUnitTotal
                                                         ? `Combined ${group.slot.toLowerCase()} total: ${formatAmount(group.matchingUnitTotal.amount)} ${group.matchingUnitTotal.unit}`
                                                         : 'Schedules use different units — review individual doses.'}
@@ -967,7 +970,7 @@ export default function LibraryPage() {
                             title="Your Supplements"
                             icon={<Pill className="w-4 h-4" />}
                             action={
-                                <span className="text-xs font-medium text-white/80 tabular-nums">
+                                <span className="text-xs font-medium text-[var(--hv-mute)] tabular-nums">
                                     {filteredSupplements.length} shown
                                 </span>
                             }
@@ -1045,8 +1048,8 @@ export default function LibraryPage() {
                                                 className={cn(
                                                     'p-4 rounded-2xl border cursor-pointer transition-colors relative overflow-hidden flex flex-col justify-between',
                                                     isExpanded
-                                                        ? 'border-[#7ee8d0]/60 bg-white/[0.11]'
-                                                        : 'bg-white/[0.06] border-white/14 hover:bg-white/[0.09] hover:border-white/24'
+                                                        ? 'border-[var(--hv-accent-ink)] bg-[var(--hv-card-hover)]'
+                                                        : 'bg-[var(--hv-card)] border-[var(--hv-line)] hover:bg-[var(--hv-card-hover)] hover:border-[var(--hv-border-strong)]'
                                                 )}
                                             >
                                                 <div
@@ -1057,10 +1060,10 @@ export default function LibraryPage() {
                                                 <div>
                                                     <div className="flex justify-between items-start gap-2 pl-2">
                                                         <div className="min-w-0">
-                                                            <span className="text-[11px] font-semibold text-[#7ee8d0] block truncate">
+                                                            <span className="text-[11px] font-semibold text-[var(--hv-accent-ink)] block truncate">
                                                                 {compactSubtitle}
                                                             </span>
-                                                            <h3 className="text-sm font-semibold text-white leading-snug mt-0.5 break-words">
+                                                            <h3 className="text-sm font-semibold text-[var(--hv-text)] leading-snug mt-0.5 break-words">
                                                                 {sup.name}
                                                             </h3>
                                                         </div>
@@ -1068,7 +1071,7 @@ export default function LibraryPage() {
                                                             <button
                                                                 type="button"
                                                                 onClick={(e) => startEditSupplement(sup, e)}
-                                                                className="p-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/14 transition-colors cursor-pointer"
+                                                                className="p-1.5 rounded-lg text-[var(--hv-mute)] hover:text-[var(--hv-text)] hover:bg-[var(--hv-pill-bg)] transition-colors cursor-pointer"
                                                                 title="Edit supplement & notes"
                                                                 aria-label={`Edit ${sup.name}`}
                                                             >
@@ -1077,7 +1080,7 @@ export default function LibraryPage() {
                                                             <Link
                                                                 href={safeResearchHref(sup.name)}
                                                                 onClick={(e) => e.stopPropagation()}
-                                                                className="p-1.5 rounded-lg text-white/75 hover:text-[#7ee8d0] hover:bg-white/14"
+                                                                className="p-1.5 rounded-lg text-[var(--hv-mute)] hover:text-[var(--hv-accent-ink)] hover:bg-[var(--hv-pill-bg)]"
                                                                 title="Research summary"
                                                                 aria-label={`Research ${sup.name}`}
                                                             >
@@ -1087,8 +1090,8 @@ export default function LibraryPage() {
                                                                 type="button"
                                                                 onClick={(e) => toggleFavorite(supKey, e)}
                                                                 className={cn(
-                                                                    'p-1.5 rounded-lg transition-colors hover:bg-white/14 cursor-pointer',
-                                                                    isFav ? 'text-[#e3fbb0]' : 'text-white/75'
+                                                                    'p-1.5 rounded-lg transition-colors hover:bg-[var(--hv-pill-bg)] cursor-pointer',
+                                                                    isFav ? 'text-[var(--hv-accent-warm)]' : 'text-[var(--hv-mute)]'
                                                                 )}
                                                                 aria-label="Favorite"
                                                             >
@@ -1097,7 +1100,7 @@ export default function LibraryPage() {
                                                             <button
                                                                 type="button"
                                                                 onClick={(e) => handleDeleteSupplement(sup.id, sup.name, e)}
-                                                                className="p-1.5 rounded-lg text-white/75 hover:text-[#ffd0ca] hover:bg-[#e56b5e]/20 transition-colors cursor-pointer"
+                                                                className="p-1.5 rounded-lg text-[var(--hv-mute)] hover:text-[var(--hv-destructive-text)] hover:bg-[var(--hv-destructive-bg)] transition-colors cursor-pointer"
                                                                 aria-label="Delete supplement"
                                                             >
                                                                 <Trash className="w-3.5 h-3.5" />
@@ -1106,11 +1109,11 @@ export default function LibraryPage() {
                                                     </div>
 
                                                     <div className="flex items-center flex-wrap gap-1.5 mt-2.5 pl-2">
-                                                        <span className="text-[11px] font-semibold text-white bg-white/12 px-2.5 py-0.5 rounded-full">
+                                                        <span className="text-[11px] font-semibold text-[var(--hv-text)] bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] px-2.5 py-0.5 rounded-full">
                                                             {sup.category}
                                                         </span>
                                                         {sup.form && sup.form.toLowerCase() !== 'supplement' && (
-                                                            <span className="text-[11px] font-medium text-white/85 bg-white/[0.06] border border-white/14 px-2.5 py-0.5 rounded-full">
+                                                            <span className="text-[11px] font-medium text-[var(--hv-mute)] bg-[var(--hv-card)] border border-[var(--hv-line)] px-2.5 py-0.5 rounded-full">
                                                                 {sup.form}
                                                             </span>
                                                         )}
@@ -1125,7 +1128,7 @@ export default function LibraryPage() {
 
                                                 {isExpanded && (
                                                     <div
-                                                        className="mt-3.5 pt-3.5 border-t border-white/14 pl-2 space-y-3 text-xs"
+                                                        className="mt-3.5 pt-3.5 border-t border-[var(--hv-line)] pl-2 space-y-3 text-xs"
                                                         onClick={(e) => e.stopPropagation()}
                                                     >
                                                         {isEditingThis ? (
@@ -1140,7 +1143,7 @@ export default function LibraryPage() {
                                                                         value={editName}
                                                                         onChange={(e) => setEditName(e.target.value)}
                                                                         placeholder="Name"
-                                                                        className="col-span-2 bg-white/10 border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                                                        className="col-span-2 bg-[var(--hv-input-bg)] border border-[var(--hv-input-border)] rounded-xl px-3 py-1.5 text-xs text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] focus:outline-none focus:border-[var(--hv-ring)]"
                                                                         required
                                                                     />
                                                                     <input
@@ -1149,7 +1152,7 @@ export default function LibraryPage() {
                                                                         value={editBrand}
                                                                         onChange={(e) => setEditBrand(e.target.value)}
                                                                         placeholder="Brand (optional)"
-                                                                        className="bg-white/10 border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                                                        className="bg-[var(--hv-input-bg)] border border-[var(--hv-input-border)] rounded-xl px-3 py-1.5 text-xs text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] focus:outline-none focus:border-[var(--hv-ring)]"
                                                                     />
                                                                     <input
                                                                         type="text"
@@ -1157,19 +1160,19 @@ export default function LibraryPage() {
                                                                         value={editCategory}
                                                                         onChange={(e) => setEditCategory(e.target.value)}
                                                                         placeholder="Category"
-                                                                        className="bg-white/10 border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                                                        className="bg-[var(--hv-input-bg)] border border-[var(--hv-input-border)] rounded-xl px-3 py-1.5 text-xs text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] focus:outline-none focus:border-[var(--hv-ring)]"
                                                                     />
                                                                     <select
                                                                         aria-label="Form"
                                                                         value={editForm}
                                                                         onChange={(e) => setEditForm(e.target.value)}
-                                                                        className="bg-[#2c2f29] border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white [color-scheme:dark] focus:outline-none focus:border-[#e3fbb0]"
+                                                                        className="bg-[var(--hv-input-bg)] border border-[var(--hv-input-border)] rounded-xl px-3 py-1.5 text-xs text-[var(--hv-text)] focus:outline-none focus:border-[var(--hv-ring)]"
                                                                     >
-                                                                        <option value="Powder">Powder</option>
-                                                                        <option value="Pill">Pill</option>
-                                                                        <option value="Liquid">Liquid</option>
-                                                                        <option value="Gummy">Gummy</option>
-                                                                        <option value="Supplement">Supplement</option>
+                                                                        <option value="Powder" className="bg-[var(--hv-glass-strong)] text-[var(--hv-text)]">Powder</option>
+                                                                        <option value="Pill" className="bg-[var(--hv-glass-strong)] text-[var(--hv-text)]">Pill</option>
+                                                                        <option value="Liquid" className="bg-[var(--hv-glass-strong)] text-[var(--hv-text)]">Liquid</option>
+                                                                        <option value="Gummy" className="bg-[var(--hv-glass-strong)] text-[var(--hv-text)]">Gummy</option>
+                                                                        <option value="Supplement" className="bg-[var(--hv-glass-strong)] text-[var(--hv-text)]">Supplement</option>
                                                                     </select>
                                                                     <input
                                                                         type="url"
@@ -1177,7 +1180,7 @@ export default function LibraryPage() {
                                                                         value={editReorderUrl}
                                                                         onChange={(e) => setEditReorderUrl(e.target.value)}
                                                                         placeholder="Reorder URL (https://...)"
-                                                                        className="bg-white/10 border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                                                        className="bg-[var(--hv-input-bg)] border border-[var(--hv-input-border)] rounded-xl px-3 py-1.5 text-xs text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] focus:outline-none focus:border-[var(--hv-ring)]"
                                                                     />
                                                                 </div>
                                                                 <textarea
@@ -1186,10 +1189,10 @@ export default function LibraryPage() {
                                                                     onChange={(e) => setEditNotes(e.target.value)}
                                                                     placeholder="Journal / notes (e.g. take with fat-containing meal)..."
                                                                     rows={2}
-                                                                    className="w-full bg-white/10 border border-white/24 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                                                    className="w-full bg-[var(--hv-input-bg)] border border-[var(--hv-input-border)] rounded-xl px-3 py-1.5 text-xs text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] focus:outline-none focus:border-[var(--hv-ring)]"
                                                                 />
                                                                 {editError && (
-                                                                    <p className="text-[11px] font-semibold text-[#ffd0ca]">
+                                                                    <p className="text-[11px] font-semibold text-[var(--hv-destructive-text)]">
                                                                         {editError}
                                                                     </p>
                                                                 )}
@@ -1197,14 +1200,14 @@ export default function LibraryPage() {
                                                                     <button
                                                                         type="button"
                                                                         onClick={cancelEditSupplement}
-                                                                        className="px-3 py-1.5 rounded-full border border-white/24 text-white text-[11px] font-semibold hover:bg-white/14 cursor-pointer"
+                                                                        className="px-3 py-1.5 rounded-full border border-[var(--hv-pill-border)] text-[var(--hv-text)] text-[11px] font-semibold hover:bg-[var(--hv-pill-bg)] cursor-pointer"
                                                                     >
                                                                         Cancel
                                                                     </button>
                                                                     <button
                                                                         type="submit"
                                                                         disabled={isSavingEdit}
-                                                                        className="px-3.5 py-1.5 rounded-full bg-white hover:bg-[#e3fbb0] text-[#1b1d19] text-[11px] font-semibold cursor-pointer"
+                                                                        className="px-3.5 py-1.5 rounded-full bg-[var(--hv-btn-bg)] hover:opacity-90 text-[var(--hv-btn-ink)] text-[11px] font-semibold cursor-pointer"
                                                                     >
                                                                         {isSavingEdit ? 'Saving...' : 'Save'}
                                                                     </button>
@@ -1213,7 +1216,7 @@ export default function LibraryPage() {
                                                         ) : (
                                                             <>
                                                                 <div className="space-y-2">
-                                                                    <div className="flex flex-wrap justify-between items-center gap-2 text-white/80">
+                                                                    <div className="flex flex-wrap justify-between items-center gap-2 text-[var(--hv-mute)]">
                                                                         <span className="font-medium">Schedules:</span>
                                                                         <AddScheduleDialog
                                                                             supplementId={sup.id}
@@ -1230,15 +1233,15 @@ export default function LibraryPage() {
                                                                                 return (
                                                                                     <div
                                                                                         key={s.id}
-                                                                                        className="flex items-center justify-between gap-2 bg-white/[0.06] border border-white/12 rounded-xl px-2.5 py-1.5"
+                                                                                        className="flex items-center justify-between gap-2 bg-[var(--hv-pill-bg)] border border-[var(--hv-line)] rounded-xl px-2.5 py-1.5"
                                                                                     >
-                                                                                        <span className="font-semibold text-white truncate">
+                                                                                        <span className="font-semibold text-[var(--hv-text)] truncate">
                                                                                             {lbl}
                                                                                         </span>
                                                                                         <button
                                                                                             type="button"
                                                                                             onClick={() => void handleDeleteSchedule(s.id, lbl)}
-                                                                                            className="text-[11px] font-semibold text-[#ffd0ca] hover:underline shrink-0 cursor-pointer"
+                                                                                            className="text-[11px] font-semibold text-[var(--hv-destructive-text)] hover:underline shrink-0 cursor-pointer"
                                                                                             aria-label={`Remove ${lbl}`}
                                                                                         >
                                                                                             Remove
@@ -1248,20 +1251,20 @@ export default function LibraryPage() {
                                                                             })}
                                                                         </div>
                                                                     ) : (
-                                                                        <span className="font-semibold text-white/80 block">Unscheduled</span>
+                                                                        <span className="font-semibold text-[var(--hv-mute)] block">Unscheduled</span>
                                                                     )}
                                                                 </div>
 
                                                                 {hasInventory ? (
-                                                                    <div className="flex justify-between items-center text-white/80">
+                                                                    <div className="flex justify-between items-center text-[var(--hv-mute)]">
                                                                         <span>Remaining:</span>
                                                                         <span
                                                                             className={cn(
                                                                                 'font-semibold tabular-nums',
                                                                                 hasInventory.amount_remaining <=
                                                                                     (hasInventory.low_stock_threshold ?? 5)
-                                                                                    ? 'text-[#ffd0ca]'
-                                                                                    : 'text-[#8ef0d6]'
+                                                                                    ? 'text-[var(--hv-destructive-text)]'
+                                                                                    : 'text-[var(--hv-accent-ink)]'
                                                                             )}
                                                                         >
                                                                             {hasInventory.amount_remaining}{' '}
@@ -1269,17 +1272,17 @@ export default function LibraryPage() {
                                                                         </span>
                                                                     </div>
                                                                 ) : (
-                                                                    <div className="text-white/75">Inventory not tracked</div>
+                                                                    <div className="text-[var(--hv-mute)]">Inventory not tracked</div>
                                                                 )}
 
-                                                                <div className="flex items-start justify-between gap-2 border-l-2 border-[#7ee8d0]/50 pl-2.5">
-                                                                    <p className="text-white/85">
+                                                                <div className="flex items-start justify-between gap-2 border-l-2 border-[var(--hv-badge-border)] pl-2.5">
+                                                                    <p className="text-[var(--hv-text)]">
                                                                         {sup.notes || 'No journal notes yet.'}
                                                                     </p>
                                                                     <button
                                                                         type="button"
                                                                         onClick={(e) => startEditSupplement(sup, e)}
-                                                                        className="text-[11px] font-semibold text-[#7ee8d0] hover:underline shrink-0 cursor-pointer"
+                                                                        className="text-[11px] font-semibold text-[var(--hv-accent-ink)] hover:underline shrink-0 cursor-pointer"
                                                                     >
                                                                         Edit
                                                                     </button>
@@ -1289,13 +1292,13 @@ export default function LibraryPage() {
                                                     </div>
                                                 )}
 
-                                                <div className="flex justify-between items-center mt-3 pt-2.5 border-t border-white/12 pl-2">
-                                                    <span className="text-[11px] font-medium text-white/75">
+                                                <div className="flex justify-between items-center mt-3 pt-2.5 border-t border-[var(--hv-line)] pl-2">
+                                                    <span className="text-[11px] font-medium text-[var(--hv-mute)]">
                                                         {isExpanded ? 'Collapse' : 'Schedule & notes'}
                                                     </span>
                                                     <ChevronRight
                                                         className={cn(
-                                                            'w-3.5 h-3.5 text-white/75 transition-transform',
+                                                            'w-3.5 h-3.5 text-[var(--hv-mute)] transition-transform',
                                                             isExpanded && 'rotate-90'
                                                         )}
                                                     />
@@ -1320,7 +1323,7 @@ export default function LibraryPage() {
                                     description="Open any supplement card above and choose Schedule to organize your daily timing."
                                 />
                             ) : (
-                                <div className="relative border-l-2 border-white/20 pl-6 ml-2 space-y-6">
+                                <div className="relative border-l-2 border-[var(--hv-line)] pl-6 ml-2 space-y-6">
                                     {(['Morning', 'Afternoon', 'Evening', 'Night'] as const).map((slot) => {
                                         const slotSchedules = timelineSlots[slot]
                                         const groupedEntries = groupSlotSchedules(slotSchedules)
@@ -1328,14 +1331,14 @@ export default function LibraryPage() {
 
                                         return (
                                             <div key={slot} className="relative">
-                                                <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-[#2c2f29] border-2 border-[#7ee8d0] flex items-center justify-center">
-                                                    <div className="w-1.5 h-1.5 rounded-full bg-[#e3fbb0]" />
+                                                <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-[var(--hv-glass-strong)] border-2 border-[var(--hv-accent-ink)] flex items-center justify-center">
+                                                    <div className="w-1.5 h-1.5 rounded-full bg-[var(--hv-accent-warm)]" />
                                                 </div>
 
                                                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                                    <h3 className="text-xs font-semibold text-white flex items-center gap-1.5">
+                                                    <h3 className="text-xs font-semibold text-[var(--hv-text)] flex items-center gap-1.5">
                                                         <span>{slot}</span>
-                                                        <span className="text-[11px] text-white/75 font-medium tabular-nums">
+                                                        <span className="text-[11px] text-[var(--hv-mute)] font-medium tabular-nums">
                                                             ({slotSchedules.length}{' '}
                                                             {slotSchedules.length === 1 ? 'dose' : 'doses'})
                                                         </span>
@@ -1348,20 +1351,20 @@ export default function LibraryPage() {
                                                 </div>
 
                                                 {groupedEntries.length === 0 ? (
-                                                    <p className="text-xs text-white/75">No supplements scheduled.</p>
+                                                    <p className="text-xs text-[var(--hv-mute)]">No supplements scheduled.</p>
                                                 ) : (
                                                     <div className="flex flex-wrap gap-2">
                                                         {groupedEntries.map((entry) => (
                                                             <div
                                                                 key={`${slot}-${entry.key}`}
-                                                                className="px-3 py-1.5 rounded-full bg-white/[0.08] border border-white/16 flex items-center space-x-2 text-xs text-white"
+                                                                className="px-3 py-1.5 rounded-full bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] flex items-center space-x-2 text-xs text-[var(--hv-text)]"
                                                             >
                                                                 <div
                                                                     className="w-2 h-2 rounded-full shrink-0"
                                                                     style={{ backgroundColor: entry.colorHex }}
                                                                 />
                                                                 <span className="font-semibold">{entry.name}</span>
-                                                                <span className="text-[11px] text-white/80 tabular-nums">
+                                                                <span className="text-[11px] text-[var(--hv-mute)] tabular-nums">
                                                                     {entry.totalAmount !== null
                                                                         ? `${formatAmount(entry.totalAmount)} ${entry.unitLabel}`
                                                                         : entry.unitLabel}
@@ -1398,7 +1401,7 @@ export default function LibraryPage() {
                                         setVersionError(null)
                                         setShowCommitDialog(true)
                                     }}
-                                    className="flex items-center space-x-1 text-xs font-semibold text-[#7ee8d0] hover:text-[#e3fbb0] cursor-pointer"
+                                    className="flex items-center space-x-1 text-xs font-semibold text-[var(--hv-accent-ink)] hover:text-[var(--hv-accent-warm)] cursor-pointer"
                                 >
                                     <Plus className="w-3.5 h-3.5" />
                                     <span>Save Snapshot</span>
@@ -1406,14 +1409,14 @@ export default function LibraryPage() {
                             }
                         >
                             {showCommitDialog && (
-                                <div className="bg-white/[0.06] border border-white/16 rounded-2xl p-4 mb-4 space-y-3">
+                                <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl p-4 mb-4 space-y-3">
                                     <div className="flex justify-between items-center">
-                                        <h3 className="text-xs font-semibold text-white">Save Stack Snapshot</h3>
+                                        <h3 className="text-xs font-semibold text-[var(--hv-text)]">Save Stack Snapshot</h3>
                                         <button
                                             type="button"
                                             aria-label="Close snapshot dialog"
                                             onClick={() => setShowCommitDialog(false)}
-                                            className="text-white/75 hover:text-white cursor-pointer"
+                                            className="text-[var(--hv-mute)] hover:text-[var(--hv-text)] cursor-pointer"
                                         >
                                             <X className="w-3.5 h-3.5" />
                                         </button>
@@ -1422,14 +1425,14 @@ export default function LibraryPage() {
                                         value={newVersionName}
                                         onChange={(e) => setNewVersionName(e.target.value)}
                                         placeholder="Version name (e.g. Hypertrophy Block v2)"
-                                        className="w-full bg-white/10 border border-white/24 rounded-full px-4 py-2 text-xs text-white placeholder:text-white/60 focus:outline-none focus:border-[#e3fbb0]"
+                                        className="w-full bg-[var(--hv-input-bg)] border border-[var(--hv-input-border)] rounded-full px-4 py-2 text-xs text-[var(--hv-text)] placeholder:text-[var(--hv-mute)] focus:outline-none focus:border-[var(--hv-ring)]"
                                     />
-                                    {versionError && <p className="text-xs font-semibold text-[#ffd0ca]">{versionError}</p>}
+                                    {versionError && <p className="text-xs font-semibold text-[var(--hv-destructive-text)]">{versionError}</p>}
                                     <button
                                         type="button"
                                         onClick={handleCommitStack}
                                         disabled={isSavingVersion || !newVersionName.trim()}
-                                        className="w-full bg-white hover:bg-[#e3fbb0] disabled:opacity-50 text-[#1b1d19] font-semibold text-xs h-9 rounded-full transition-colors cursor-pointer"
+                                        className="w-full bg-[var(--hv-btn-bg)] hover:opacity-90 disabled:opacity-50 text-[var(--hv-btn-ink)] font-semibold text-xs h-9 rounded-full transition-opacity cursor-pointer"
                                     >
                                         {isSavingVersion ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Save Snapshot'}
                                     </button>
@@ -1443,27 +1446,27 @@ export default function LibraryPage() {
                                     description="Save a snapshot of your current active schedule to compare or switch protocols later."
                                 />
                             ) : (
-                                <div className="space-y-3.5 relative before:absolute before:inset-y-0 before:left-3.5 before:w-0.5 before:bg-white/20">
+                                <div className="space-y-3.5 relative before:absolute before:inset-y-0 before:left-3.5 before:w-0.5 before:bg-[var(--hv-line)]">
                                     {versions.map((ver, idx) => (
                                         <div key={ver.id || `ver-${idx}`} className="relative pl-8 flex items-center justify-between gap-2">
                                             <div
                                                 className={cn(
                                                     'absolute left-[9px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2',
                                                     ver.is_active
-                                                        ? 'border-[#7ee8d0] bg-[#7ee8d0]'
-                                                        : 'border-white/50 bg-[#2c2f29]'
+                                                        ? 'border-[var(--hv-accent-ink)] bg-[var(--hv-accent-ink)]'
+                                                        : 'border-[var(--hv-border-strong)] bg-[var(--hv-glass-strong)]'
                                                 )}
                                             />
                                             <div className="min-w-0">
                                                 <h3
                                                     className={cn(
                                                         'text-xs font-semibold truncate',
-                                                        ver.is_active ? 'text-[#e3fbb0]' : 'text-white'
+                                                        ver.is_active ? 'text-[var(--hv-accent-warm)]' : 'text-[var(--hv-text)]'
                                                     )}
                                                 >
                                                     {ver.version_name}
                                                 </h3>
-                                                <span className="text-[11px] text-white/75">
+                                                <span className="text-[11px] text-[var(--hv-mute)]">
                                                     {formatStackVersionDate(ver.created_at)}
                                                 </span>
                                             </div>
@@ -1472,7 +1475,7 @@ export default function LibraryPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => handleRestoreVersion(ver.id, ver.version_name)}
-                                                    className="bg-white/10 border border-white/20 hover:bg-white/20 px-3 py-1 rounded-full text-white text-[11px] font-semibold flex items-center space-x-1 cursor-pointer shrink-0"
+                                                    className="bg-[var(--hv-pill-bg)] border border-[var(--hv-pill-border)] hover:bg-[var(--hv-card-hover)] px-3 py-1 rounded-full text-[var(--hv-text)] text-[11px] font-semibold flex items-center space-x-1 cursor-pointer shrink-0"
                                                 >
                                                     <Undo2 className="w-3 h-3" />
                                                     <span>Activate</span>
@@ -1490,7 +1493,7 @@ export default function LibraryPage() {
                         {/* Goal Filter */}
                         <SectionCard
                             title="Filter by Goal"
-                            icon={<Trophy className="w-4 h-4 text-[#e3fbb0]" />}
+                            icon={<Trophy className="w-4 h-4 text-[var(--hv-accent-warm)]" />}
                         >
                             <div className="flex flex-wrap gap-1.5">
                                 {LIBRARY_GOALS.map((goal) => (
@@ -1501,8 +1504,8 @@ export default function LibraryPage() {
                                         className={cn(
                                             'px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer',
                                             activeGoal === goal
-                                                ? 'bg-white text-[#1b1d19] border-white'
-                                                : 'bg-white/[0.08] border-white/16 text-white hover:bg-white/16'
+                                                ? 'bg-[var(--hv-btn-bg)] text-[var(--hv-btn-ink)] border-[var(--hv-btn-bg)]'
+                                                : 'bg-[var(--hv-pill-bg)] border-[var(--hv-pill-border)] text-[var(--hv-text)] hover:bg-[var(--hv-card-hover)]'
                                         )}
                                     >
                                         {goal}
@@ -1530,15 +1533,15 @@ export default function LibraryPage() {
                             </div>
 
                             <div className="space-y-1.5 pt-4">
-                                <div className="flex justify-between text-xs font-medium text-white/80">
+                                <div className="flex justify-between text-xs font-medium text-[var(--hv-mute)]">
                                     <span>Inventory Capacity</span>
-                                    <span className="text-white font-semibold tabular-nums">
+                                    <span className="text-[var(--hv-text)] font-semibold tabular-nums">
                                         {statsSummary.inventoryCapacityPct !== null
                                             ? `${statsSummary.inventoryCapacityPct}%`
                                             : 'No inventory'}
                                     </span>
                                 </div>
-                                <div className="w-full h-2 bg-white/14 rounded-full overflow-hidden">
+                                <div className="w-full h-2 bg-[var(--hv-track)] rounded-full overflow-hidden">
                                     <div
                                         className="h-full bg-[image:var(--hv-grad)] transition-all"
                                         style={{ width: `${statsSummary.inventoryCapacityPct ?? 0}%` }}
@@ -1554,7 +1557,7 @@ export default function LibraryPage() {
                         >
                             <div className="space-y-2.5">
                                 {inventory.length === 0 ? (
-                                    <p className="text-xs text-white/75 text-center py-2">No inventory tracked yet.</p>
+                                    <p className="text-xs text-[var(--hv-mute)] text-center py-2">No inventory tracked yet.</p>
                                 ) : (
                                     inventory.map((item, idx) => {
                                         const remaining = item.amount_remaining ?? 0
@@ -1567,16 +1570,16 @@ export default function LibraryPage() {
                                         return (
                                             <div
                                                 key={item.id || `inv-${idx}`}
-                                                className="p-3 bg-white/[0.06] border border-white/14 rounded-2xl flex items-center justify-between gap-2"
+                                                className="p-3 bg-[var(--hv-card)] border border-[var(--hv-line)] rounded-2xl flex items-center justify-between gap-2"
                                             >
                                                 <div className="min-w-0">
-                                                    <h3 className="text-xs font-semibold text-white truncate">
+                                                    <h3 className="text-xs font-semibold text-[var(--hv-text)] truncate">
                                                         {suppName}
                                                     </h3>
                                                     <span
                                                         className={cn(
                                                             'text-[11px] block mt-0.5 tabular-nums',
-                                                            isLow ? 'text-[#ffd0ca] font-semibold' : 'text-white/75 font-medium'
+                                                            isLow ? 'text-[var(--hv-destructive-text)] font-semibold' : 'text-[var(--hv-mute)] font-medium'
                                                         )}
                                                     >
                                                         {remaining} {item.unit || 'servings'} left
@@ -1588,7 +1591,7 @@ export default function LibraryPage() {
                                                         href={reorderUrl}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="bg-white hover:bg-[#e3fbb0] p-2 rounded-full text-[#1b1d19] transition-colors shrink-0"
+                                                        className="bg-[var(--hv-btn-bg)] hover:opacity-90 p-2 rounded-full text-[var(--hv-btn-ink)] transition-opacity shrink-0"
                                                         aria-label={`Reorder ${suppName}`}
                                                     >
                                                         <ShoppingCart className="w-3.5 h-3.5" />
@@ -1598,7 +1601,7 @@ export default function LibraryPage() {
                                                         className={cn(
                                                             'text-[11px] font-semibold px-2.5 py-0.5 rounded-full shrink-0',
                                                             isLow
-                                                                ? 'bg-[#e56b5e]/20 text-[#ffd0ca]'
+                                                                ? 'bg-[var(--hv-destructive-bg)] text-[var(--hv-destructive-text)]'
                                                                 : 'bg-[#8ef0d6] text-[#1d3a35]'
                                                         )}
                                                     >
@@ -1615,10 +1618,10 @@ export default function LibraryPage() {
                         {/* Stack Alerts */}
                         <SectionCard
                             title="Stack Alerts"
-                            icon={<AlertTriangle className="w-4 h-4 text-[#e3fbb0]" />}
+                            icon={<AlertTriangle className="w-4 h-4 text-[var(--hv-accent-warm)]" />}
                         >
                             {realAlerts.length === 0 ? (
-                                <p className="text-xs text-white/75">No inventory or scheduling alerts right now.</p>
+                                <p className="text-xs text-[var(--hv-mute)]">No inventory or scheduling alerts right now.</p>
                             ) : (
                                 <div className="space-y-2.5 text-xs">
                                     {realAlerts.map((alertItem, idx) => (
@@ -1627,12 +1630,12 @@ export default function LibraryPage() {
                                             className={cn(
                                                 'p-3 rounded-2xl border',
                                                 alertItem.tone === 'amber'
-                                                    ? 'bg-[#e3fbb0]/12 border-[#e3fbb0]/30 text-white'
-                                                    : 'bg-[#3cc4b4]/14 border-[#7ee8d0]/30 text-white'
+                                                    ? 'bg-[var(--hv-warm-bg)] border-[var(--hv-warm-border)] text-[var(--hv-text)]'
+                                                    : 'bg-[var(--hv-badge-bg)] border-[var(--hv-badge-border)] text-[var(--hv-text)]'
                                             )}
                                         >
                                             <span className="font-semibold block mb-0.5">{alertItem.title}</span>
-                                            <span className="text-xs text-white/82">{alertItem.body}</span>
+                                            <span className="text-xs text-[var(--hv-mute)]">{alertItem.body}</span>
                                         </div>
                                     ))}
                                 </div>
@@ -1645,71 +1648,14 @@ export default function LibraryPage() {
                             icon={<Share2 className="w-4 h-4" />}
                         >
                             <div className="space-y-3">
-                                <div
+                                <ShareStackCard
                                     ref={shareCardRef}
-                                    className="relative rounded-[24px] overflow-hidden border border-white/22 p-4 space-y-2.5 bg-gradient-to-br from-[#2c2f29] via-[#222a26] to-[#1d3a35] text-white"
-                                >
-                                    <div className="flex justify-between items-center gap-2">
-                                        <div className="min-w-0">
-                                            <span className="text-[10px] font-semibold tracking-wide text-[#1d3a35] bg-[#8ef0d6] px-2 py-0.5 rounded-full">
-                                                SuppSync Stack
-                                            </span>
-                                            <h3 className="text-sm font-semibold text-white leading-tight mt-1.5 truncate">
-                                                {shareHandle}
-                                            </h3>
-                                        </div>
-                                        <div className="bg-white/12 border border-white/20 px-2.5 py-1 rounded-full text-[11px] font-semibold text-white shrink-0 tabular-nums">
-                                            {adherence7dPct !== null
-                                                ? `${adherence7dPct}% Adherence`
-                                                : `${supplements.length} Items`}
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        {supplements.length === 0 ? (
-                                            <p className="text-[11px] text-white/80 bg-white/[0.06] border border-white/14 px-3 py-2 rounded-xl text-center">
-                                                Add supplements to generate your stack card.
-                                            </p>
-                                        ) : (
-                                            <>
-                                                {supplements.slice(0, 4).map((s, idx) => (
-                                                    <div
-                                                        key={s.id || `share-${idx}`}
-                                                        className="flex items-center justify-between gap-2 bg-white/[0.08] border border-white/14 px-3 py-1.5 rounded-xl"
-                                                    >
-                                                        <div className="flex items-center space-x-2 min-w-0">
-                                                            <div
-                                                                className="w-2 h-2 rounded-full shrink-0"
-                                                                style={{
-                                                                    backgroundColor: safeColorHex(s.color_hex, DEFAULT_SUPPLEMENT_COLOR),
-                                                                }}
-                                                            />
-                                                            <span className="text-[11px] font-semibold text-white truncate">
-                                                                {s.name}
-                                                            </span>
-                                                        </div>
-                                                        <span className="text-[10px] font-medium text-white/75 shrink-0">
-                                                            {s.category || 'Supplement'}
-                                                        </span>
-                                                    </div>
-                                                ))}
-                                                {supplements.length > 4 && (
-                                                    <p className="text-[10px] font-medium text-white/75 text-center pt-0.5 tabular-nums">
-                                                        + {supplements.length - 4} more supplements
-                                                    </p>
-                                                )}
-                                            </>
-                                        )}
-                                    </div>
-
-                                    <div className="flex justify-between items-center pt-2 border-t border-white/14">
-                                        <span className="text-[10px] font-semibold text-[#e3fbb0] inline-flex items-center space-x-1 tabular-nums">
-                                            <Flame className="w-3 h-3" />
-                                            <span>{currentStreak} Day Streak</span>
-                                        </span>
-                                        <span className="text-[10px] text-white/75">SuppSync</span>
-                                    </div>
-                                </div>
+                                    theme={resolvedTheme}
+                                    shareHandle={shareHandle}
+                                    supplements={supplements}
+                                    adherence7dPct={adherence7dPct}
+                                    currentStreak={currentStreak}
+                                />
 
                                 <div className="space-y-2.5">
                                     <div className="grid grid-cols-2 gap-2">
@@ -1743,7 +1689,7 @@ export default function LibraryPage() {
                                     </div>
 
                                     {showShareModal && (
-                                        <div className="bg-white/[0.06] border border-white/14 p-3 rounded-2xl space-y-2 text-xs">
+                                        <div className="bg-[var(--hv-card)] border border-[var(--hv-line)] p-3 rounded-2xl space-y-2 text-xs">
                                             <div className="grid grid-cols-4 gap-1.5 text-center">
                                                 <a
                                                     href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
@@ -1751,9 +1697,9 @@ export default function LibraryPage() {
                                                     )}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="p-2 rounded-xl hover:bg-white/12 flex flex-col items-center justify-center text-white text-[10px] font-medium"
+                                                    className="p-2 rounded-xl hover:bg-[var(--hv-pill-bg)] flex flex-col items-center justify-center text-[var(--hv-text)] text-[10px] font-medium"
                                                 >
-                                                    <MessageSquare className="w-3.5 h-3.5 mb-1 text-[#7ee8d0]" />
+                                                    <MessageSquare className="w-3.5 h-3.5 mb-1 text-[var(--hv-accent-ink)]" />
                                                     WhatsApp
                                                 </a>
                                                 <a
@@ -1762,20 +1708,20 @@ export default function LibraryPage() {
                                                     )}`}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="p-2 rounded-xl hover:bg-white/12 flex flex-col items-center justify-center text-white text-[10px] font-medium"
+                                                    className="p-2 rounded-xl hover:bg-[var(--hv-pill-bg)] flex flex-col items-center justify-center text-[var(--hv-text)] text-[10px] font-medium"
                                                 >
-                                                    <Share2 className="w-3.5 h-3.5 mb-1 text-white" />
+                                                    <Share2 className="w-3.5 h-3.5 mb-1 text-[var(--hv-text)]" />
                                                     X
                                                 </a>
                                                 <button
                                                     type="button"
                                                     onClick={() => void handleCopyLink()}
-                                                    className="p-2 rounded-xl hover:bg-white/12 flex flex-col items-center justify-center text-white text-[10px] font-medium cursor-pointer"
+                                                    className="p-2 rounded-xl hover:bg-[var(--hv-pill-bg)] flex flex-col items-center justify-center text-[var(--hv-text)] text-[10px] font-medium cursor-pointer"
                                                 >
                                                     {copiedLink ? (
-                                                        <Check className="w-3.5 h-3.5 mb-1 text-[#e3fbb0]" />
+                                                        <Check className="w-3.5 h-3.5 mb-1 text-[var(--hv-accent-warm)]" />
                                                     ) : (
-                                                        <Copy className="w-3.5 h-3.5 mb-1 text-white" />
+                                                        <Copy className="w-3.5 h-3.5 mb-1 text-[var(--hv-text)]" />
                                                     )}
                                                     {copiedLink ? 'Copied' : 'Copy'}
                                                 </button>
@@ -1787,14 +1733,14 @@ export default function LibraryPage() {
                                                         )
                                                         setTimeout(() => setShareNotice(null), 4000)
                                                     }}
-                                                    className="p-2 rounded-xl hover:bg-white/12 flex flex-col items-center justify-center text-white text-[10px] font-medium cursor-pointer"
+                                                    className="p-2 rounded-xl hover:bg-[var(--hv-pill-bg)] flex flex-col items-center justify-center text-[var(--hv-text)] text-[10px] font-medium cursor-pointer"
                                                 >
-                                                    <Smartphone className="w-3.5 h-3.5 mb-1 text-[#7ee8d0]" />
+                                                    <Smartphone className="w-3.5 h-3.5 mb-1 text-[var(--hv-accent-ink)]" />
                                                     Instagram
                                                 </button>
                                             </div>
                                             {shareNotice && (
-                                                <p className="text-[11px] font-medium text-white/80 text-center pt-1">
+                                                <p className="text-[11px] font-medium text-[var(--hv-mute)] text-center pt-1">
                                                     {shareNotice}
                                                 </p>
                                             )}
