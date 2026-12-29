@@ -14,15 +14,15 @@ interface StatTileProps {
 }
 
 const valueToneClasses: Record<StatTileTone, string> = {
-  default: "text-foreground",
-  teal: "text-[#445642]",
-  ember: "text-[#7D2A1B]",
+  default: "text-white",
+  teal: "text-[#7ee8d0]",
+  ember: "text-[#e3fbb0]",
 }
 
 const iconContainerClasses: Record<StatTileTone, string> = {
-  default: "bg-secondary text-foreground border-border",
-  teal: "bg-accent text-[#445642] border-[#445642]/25",
-  ember: "bg-secondary text-[#7D2A1B] border-[#7D2A1B]/25",
+  default: "bg-white/10 text-white border-white/16",
+  teal: "bg-[#3cc4b4]/20 text-[#7ee8d0] border-[#7ee8d0]/30",
+  ember: "bg-[#e3fbb0]/18 text-[#e3fbb0] border-[#e3fbb0]/30",
 }
 
 export function StatTile({
@@ -37,18 +37,18 @@ export function StatTile({
     <div
       data-slot="stat-tile"
       className={cn(
-        "bg-card text-card-foreground border border-border rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-4 sm:p-5 flex flex-col justify-between gap-2",
+        "bg-white/[0.075] text-white border border-white/14 rounded-[var(--radius-card)] p-4 sm:p-5 flex flex-col justify-between gap-2",
         className
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">
+        <span className="text-[12.5px] font-medium text-white/82">
           {label}
         </span>
         {icon ? (
           <span
             className={cn(
-              "inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] border",
+              "inline-flex size-8 shrink-0 items-center justify-center rounded-full border",
               iconContainerClasses[tone]
             )}
           >
@@ -66,7 +66,7 @@ export function StatTile({
           {value}
         </div>
         {sublabel ? (
-          <p className="text-xs text-muted-foreground">{sublabel}</p>
+          <p className="text-[12.5px] text-white/80">{sublabel}</p>
         ) : null}
       </div>
     </div>

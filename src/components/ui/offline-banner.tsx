@@ -33,12 +33,13 @@ export function OfflineBanner() {
         <AnimatePresence>
             {isOffline && (
                 <motion.div
-                    className="fixed top-0 left-0 right-0 z-[100] bg-[#9A3422] text-white text-center py-2 px-4 text-xs font-semibold flex items-center justify-center gap-2 shadow-sm"
-                    initial={{ y: -40 }}
-                    animate={{ y: 0 }}
-                    exit={{ y: -40 }}
+                    role="status"
+                    className="hv-glass hv-strong fixed top-3 left-1/2 -translate-x-1/2 z-[100] rounded-full px-4 py-2 text-xs font-semibold text-[#ffd0ca] flex items-center justify-center gap-2"
+                    initial={{ y: -40, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -40, opacity: 0 }}
                 >
-                    <WifiOff className="w-3.5 h-3.5" />
+                    <WifiOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>You&apos;re offline. Some features may be limited.</span>
                 </motion.div>
             )}

@@ -5,20 +5,21 @@ import { Slot } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-[#7D2A1B] aria-invalid:ring-[#9A3422]/30 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] text-sm font-semibold whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-[#ffd0ca] aria-invalid:ring-[#e56b5e]/30 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-[#20372A]",
+        default: "bg-white text-[#1b1d19] hover:bg-[#e3fbb0] shadow-xs",
+        mint: "bg-[image:var(--hv-grad)] text-[#1d3a35] hover:brightness-105 shadow-xs",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-[#7D2A1B] focus-visible:ring-destructive/35",
+          "bg-[#e56b5e] text-[#1b1d19] hover:bg-[#f28478] focus-visible:ring-[#e56b5e]/35",
         outline:
-          "border border-input bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground",
+          "border border-white/24 bg-white/10 text-white shadow-xs hover:bg-white/18 hover:border-white/34",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[#D5DFCE]",
+          "bg-white/14 text-white hover:bg-white/22",
         ghost:
-          "text-foreground hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+          "text-white hover:bg-white/12",
+        link: "text-[#7ee8d0] underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

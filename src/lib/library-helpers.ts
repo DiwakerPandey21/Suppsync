@@ -3,16 +3,19 @@ import { classifyTimeSlot } from './schedule-helpers.ts'
 // @ts-expect-error Node native TypeScript test runner requires explicit .ts extension
 import { computeWindowAdherencePct } from './stats-helpers.ts'
 
-export const DEFAULT_SUPPLEMENT_COLOR = '#2D4B3A'
+export const DEFAULT_SUPPLEMENT_COLOR = '#3cc4b4'
 
-export const VEXA_SUPPLEMENT_COLORS = [
-    '#2D4B3A',
-    '#9A3422',
-    '#7D2A1B',
-    '#C79672',
-    '#445642',
-    '#825130',
+export const HAVEN_SUPPLEMENT_COLORS = [
+    '#3cc4b4',
+    '#7ee8d0',
+    '#e3fbb0',
+    '#8ef0d6',
+    '#9fb8ad',
+    '#d8d2c6',
 ] as const
+
+/** @deprecated Alias kept for Wave 1 build compatibility; use HAVEN_SUPPLEMENT_COLORS. */
+export const VEXA_SUPPLEMENT_COLORS = HAVEN_SUPPLEMENT_COLORS
 
 export const LIBRARY_GOALS = ['All', 'Sleep', 'Recovery', 'Focus', 'Stress', 'Longevity'] as const
 export type LibraryGoalFilter = (typeof LIBRARY_GOALS)[number]

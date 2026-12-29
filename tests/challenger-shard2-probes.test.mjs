@@ -114,9 +114,9 @@ test('Every navigation link in shell/layout components resolves to an existing A
     const navComponents = [
         'src/components/layout/footer.tsx',
         'src/components/layout/public-header.tsx',
-        'src/components/layout/sidebar.tsx',
-        'src/components/layout/bottom-nav.tsx',
-        'src/components/layout/mobile-top-bar.tsx',
+        'src/components/haven/app-nav-rail.tsx',
+        'src/components/haven/haven-controls.tsx',
+        'src/components/layout/authenticated-shell.tsx',
         'src/components/layout/command-palette.tsx',
     ]
 
@@ -182,16 +182,13 @@ test('No hardcoded support@suppsync.ai remains anywhere in src/ and public suppo
 })
 
 test('DayDial slot normalization and totals handle boundary and malformed inputs safely', () => {
-    // Pure normalization logic mirrors src/components/day-dial/day-dial-svg.tsx without JSX runtime dependency
-    const dayDialSvgSrc = readRepoFile('src/components/day-dial/day-dial-svg.tsx')
-    assert.match(dayDialSvgSrc, /Number\.isFinite\(raw\.total\)/)
-    assert.match(dayDialSvgSrc, /Number\.isFinite\(raw\.taken\)/)
-    assert.match(dayDialSvgSrc, /Math\.min\(total,\s*rawTaken\)/)
-
     const dayDialSrc = readRepoFile('src/components/day-dial/day-dial.tsx')
-    assert.match(dayDialSrc, /useSyncExternalStore/)
-    assert.match(dayDialSrc, /getServerMounted\s*=\s*\(\)\s*=>\s*false/)
-    assert.match(dayDialSrc, /if\s*\(\s*!isMounted\s*\|\|\s*props\.disable3D\s*\)/)
+    assert.match(dayDialSrc, /Number\.isFinite\(raw\.total\)/)
+    assert.match(dayDialSrc, /Number\.isFinite\(raw\.taken\)/)
+    assert.match(dayDialSrc, /Math\.min\(total,\s*rawTaken\)/)
+    assert.match(dayDialSrc, /<ArcDial\b/)
+    assert.match(dayDialSrc, /disable3D\?:/)
+    assert.match(dayDialSrc, /srSummary/)
 })
 
 test('Transitive client dependency graph of /demo and signed-out / (LandingPage) is isolated from Supabase and /api/*', () => {

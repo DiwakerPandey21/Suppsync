@@ -82,7 +82,6 @@ test('buildDemoDayDialSlots covers all 4 slots with consistent counts and nextDo
         DEMO_DOSES.filter((d) => d.defaultTaken).length
     )
 
-    // Empty takenMap and full takenMap edge cases
     const emptySlots = buildDemoDayDialSlots(DEMO_DOSES, {})
     assert.equal(
         emptySlots.reduce((acc, s) => acc + s.taken, 0),
@@ -119,7 +118,6 @@ test('buildDemoHeatmapData returns 28 consecutive YYYY-MM-DD entries with bounde
         }
     }
 
-    // Today's percentage clamps to 0..100
     const clampedLow = buildDemoHeatmapData(-25)
     assert.equal(clampedLow[clampedLow.length - 1].percentage, 0)
 
@@ -156,14 +154,13 @@ test('resolveDemoCoachReply returns deterministic non-empty local guidance witho
     }
 })
 
-test('Static isolation: demo, landing, and day-dial files avoid Supabase and AI API routes', () => {
+test('Static isolation: demo, landing, and ArcDial/DayDial files avoid Supabase, AI API routes, and WebGL', () => {
     const isolatedFiles = [
         'src/lib/demo-fixtures.ts',
         'src/app/demo/page.tsx',
         'src/components/landing/landing-page.tsx',
         'src/components/day-dial/day-dial.tsx',
-        'src/components/day-dial/day-dial-svg.tsx',
-        'src/components/day-dial/day-dial-3d.tsx',
+        'src/components/day-dial/arc-dial.tsx',
     ]
 
     const forbiddenPatterns = [
@@ -172,6 +169,8 @@ test('Static isolation: demo, landing, and day-dial files avoid Supabase and AI 
         /\/api\/chat/,
         /\/api\/gemini/,
         /\/api\/analyze-stack/,
+        /getContext\(\s*['"]webgl/,
+        /three/i,
     ]
 
     for (const relPath of isolatedFiles) {
@@ -184,16 +183,28 @@ test('Static isolation: demo, landing, and day-dial files avoid Supabase and AI 
             )
         }
     }
+
+    assert.equal(fs.existsSync(path.join(ROOT, 'src/components/day-dial/day-dial-3d.tsx')), false)
+    assert.equal(fs.existsSync(path.join(ROOT, 'src/components/day-dial/day-dial-svg.tsx')), false)
 })
 
-test('Static isolation: day-dial-3d checks prefers-reduced-motion, guards WebGL in try/catch, and falls back to DayDialSvg', () => {
-    const dayDial3d = readRepoFile('src/components/day-dial/day-dial-3d.tsx')
+test('ArcDial implements Haven 270 deg dial, 31 ticks, 22px mint gradient glow, 700ms ease-out, reduced-motion jump, and sr-only summary', () => {
+    const arcDial = readRepoFile('src/components/day-dial/arc-dial.tsx')
+    const dayDial = readRepoFile('src/components/day-dial/day-dial.tsx')
 
-    assert.match(dayDial3d, /prefers-reduced-motion/)
-    assert.match(dayDial3d, /try\s*\{[\s\S]*?getContext\(\s*['"]webgl/)
-    assert.match(dayDial3d, /function compileShader[\s\S]*?try\s*\{[\s\S]*?catch/)
-    assert.match(dayDial3d, /<DayDialSvg\b/)
-    assert.match(dayDial3d, /prefersReducedMotion\s*\|\|\s*webglFailed/)
+    assert.match(arcDial, /arc\(-135,\s*135\)/)
+    assert.match(arcDial, /length:\s*31/)
+    assert.match(arcDial, /strokeWidth="22"/)
+    assert.match(arcDial, /#3cc4b4/)
+    assert.match(arcDial, /#8ef0d6/)
+    assert.match(arcDial, /#e3fbb0/)
+    assert.match(arcDial, /feGaussianBlur/)
+    assert.match(arcDial, /ms\s*=\s*700/)
+    assert.match(arcDial, /prefers-reduced-motion/)
+    assert.match(arcDial, /hv-dial-btn/)
+    assert.match(arcDial, /sr-only/)
+    assert.match(dayDial, /<ArcDial\b/)
+    assert.match(dayDial, /srSummary/)
 })
 
 test('Static isolation: footer links /demo and reads NEXT_PUBLIC_SUPPORT_EMAIL without hardcoded support@suppsync.ai', () => {

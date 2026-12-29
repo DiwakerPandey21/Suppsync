@@ -103,6 +103,6 @@ All 8 tested protected routes redirected cleanly via HTTP `307` -> `/login`:
 
 ## Execution Status Log
 - [x] **Wave 0:** `docs/before/` screenshots captured (28 PNGs) & `docs/plan.md` written.
-- [ ] **Wave 1:** Foundation (Haven CSS, `Manrope`, `room.webp`, `HavenShell`, `NavRail`, `DayDial`/`ArcDial`, shared `src/lib/*`, UI primitives, Wave 1 tests).
+- [x] **Wave 1:** Foundation (Haven CSS, `Manrope`, `room.webp`, `HavenShell`, `NavRail`, `DayDial`/`ArcDial`, shared `src/lib/*`, UI primitives, Wave 1 tests).
 - [ ] **Wave 2:** Daily, Progress, Account, Showcase (4 parallel disjoint builders).
 - [ ] **Wave 3:** Merge, `/demo` + Landing product UI, QA & Design Critic reviews.

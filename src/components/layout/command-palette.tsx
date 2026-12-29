@@ -291,6 +291,11 @@ export function CommandPalette() {
 
                     if (typeof window !== 'undefined') {
                         window.dispatchEvent(new CustomEvent('suppsync:logs-updated'))
+                        window.dispatchEvent(
+                            new CustomEvent('suppsync:toast', {
+                                detail: { message: `${dose.supplementName} logged` },
+                            })
+                        )
                     }
                     closePalette()
                 }
@@ -430,7 +435,7 @@ export function CommandPalette() {
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-start justify-center bg-[#1A2E23]/45 backdrop-blur-[2px] px-4 pt-16 sm:pt-24"
+            className="fixed inset-0 z-50 flex items-start justify-center bg-[#1b1d19]/60 px-4 pt-16 sm:pt-24"
             onMouseDown={(e) => {
                 if (e.target === e.currentTarget) {
                     closePalette()
@@ -442,10 +447,10 @@ export function CommandPalette() {
                 aria-modal="true"
                 aria-label="Command palette"
                 onKeyDown={handleDialogKeyDown}
-                className="w-full max-w-lg rounded-2xl border border-border bg-card text-card-foreground shadow-[var(--shadow-elevated)] overflow-hidden"
+                className="hv-glass hv-strong w-full max-w-lg rounded-[28px] text-white overflow-hidden"
             >
-                <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-3">
-                    <Search className="w-4 h-4 text-[#4A5D4D] shrink-0" />
+                <div className="flex items-center gap-2.5 border-b border-white/14 px-4 py-3.5">
+                    <Search className="w-4 h-4 text-white/80 shrink-0" />
                     <input
                         ref={inputRef}
                         type="text"
@@ -456,21 +461,21 @@ export function CommandPalette() {
                         }}
                         placeholder="Search pages, log a dose, or jump to an action..."
                         aria-label="Search commands"
-                        className="flex-1 bg-transparent border-0 text-sm text-[#2D4B3A] placeholder:text-[#4A5D4D] outline-none"
+                        className="flex-1 bg-transparent border-0 text-sm text-white placeholder:text-white/65 outline-none"
                     />
                     <button
                         type="button"
                         onClick={closePalette}
                         aria-label="Close command palette"
-                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#4A5D4D] hover:text-[#2D4B3A] hover:bg-[#E4EBE0] transition-colors cursor-pointer"
+                        className="inline-flex items-center justify-center w-8 h-8 rounded-full text-white/80 hover:text-white hover:bg-white/12 transition-colors cursor-pointer"
                     >
                         <X className="w-4 h-4" />
                     </button>
                 </div>
 
-                <div className="max-h-[60vh] overflow-y-auto p-2 space-y-3">
+                <div className="max-h-[60vh] overflow-y-auto p-2.5 space-y-3">
                     {filteredItems.length === 0 ? (
-                        <div className="py-8 px-4 text-center text-xs text-[#4A5D4D]">
+                        <div className="py-8 px-4 text-center text-xs text-white/80">
                             No matching commands for &ldquo;{query}&rdquo;.
                         </div>
                     ) : (
@@ -480,10 +485,10 @@ export function CommandPalette() {
 
                             return (
                                 <div key={group} className="space-y-1">
-                                    <div className="px-2.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-[#4A5D4D] flex items-center justify-between">
+                                    <div className="px-3 pt-1 text-xs font-semibold text-white/75 flex items-center justify-between">
                                         <span>{group}</span>
                                         {group === 'Log a Dose' && loadingDoses && (
-                                            <Loader2 className="w-3 h-3 animate-spin text-[#445642]" />
+                                            <Loader2 className="w-3 h-3 animate-spin text-[#7ee8d0]" />
                                         )}
                                     </div>
                                     {groupItems.map((item) => {
@@ -507,10 +512,10 @@ export function CommandPalette() {
                                                 }}
                                                 disabled={isBusy}
                                                 className={cn(
-                                                    'w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer',
+                                                    'w-full flex items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left transition-colors cursor-pointer',
                                                     isActive
-                                                        ? 'bg-[#2D4B3A] text-[#F6F1E5]'
-                                                        : 'text-[#2D4B3A] hover:bg-[#E4EBE0]'
+                                                        ? 'bg-white text-[#1b1d19]'
+                                                        : 'text-white hover:bg-white/10'
                                                 )}
                                             >
                                                 <span className="flex items-center gap-2.5 min-w-0">
@@ -528,8 +533,8 @@ export function CommandPalette() {
                                                                 className={cn(
                                                                     'block text-[11px] truncate',
                                                                     isActive
-                                                                        ? 'text-[#E4EBE0]'
-                                                                        : 'text-[#4A5D4D]'
+                                                                        ? 'text-[#1b1d19]/75'
+                                                                        : 'text-white/75'
                                                                 )}
                                                             >
                                                                 {item.subtitle}
@@ -539,10 +544,10 @@ export function CommandPalette() {
                                                 </span>
                                                 <span
                                                     className={cn(
-                                                        'text-[10px] font-semibold uppercase tracking-wider shrink-0',
+                                                        'text-[11px] font-semibold shrink-0',
                                                         isActive
-                                                            ? 'text-[#F6F1E5]'
-                                                            : 'text-[#4A5D4D]'
+                                                            ? 'text-[#1b1d19]'
+                                                            : 'text-[#7ee8d0]'
                                                     )}
                                                 >
                                                     {item.group === 'Log a Dose' &&
@@ -559,7 +564,7 @@ export function CommandPalette() {
                     )}
                 </div>
 
-                <div className="border-t border-border px-3.5 py-2 flex items-center justify-between text-[11px] text-[#4A5D4D] bg-[#F6F1E5]/60">
+                <div className="border-t border-white/14 px-4 py-2.5 flex items-center justify-between text-[11px] text-white/75 bg-white/5">
                     <span>Use ↑↓ to navigate, Enter to select</span>
                     <span>Esc to close</span>
                 </div>

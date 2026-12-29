@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import {
     DEFAULT_SUPPLEMENT_COLOR,
-    VEXA_SUPPLEMENT_COLORS,
+    HAVEN_SUPPLEMENT_COLORS,
     buildTimelineSlots,
     computeComplianceAlerts,
     computeLibraryStats,
@@ -40,12 +40,13 @@ test('isSafeHttpUrl rejects unsafe protocols and accepts http/https', () => {
     }
 })
 
-test('safeColorHex accepts 3/6 digit hex and falls back to VeXA default', () => {
-    assert.equal(safeColorHex('#2D4B3A'), '#2D4B3A')
+test('safeColorHex accepts 3/6 digit hex and falls back to Haven default', () => {
+    assert.equal(safeColorHex('#3cc4b4'), '#3cc4b4')
     assert.equal(safeColorHex(' #abc '), '#abc')
     assert.equal(safeColorHex('not-a-color'), DEFAULT_SUPPLEMENT_COLOR)
     assert.equal(safeColorHex(null), DEFAULT_SUPPLEMENT_COLOR)
-    assert.ok(VEXA_SUPPLEMENT_COLORS.includes(DEFAULT_SUPPLEMENT_COLOR))
+    assert.equal(DEFAULT_SUPPLEMENT_COLOR, '#3cc4b4')
+    assert.ok(HAVEN_SUPPLEMENT_COLORS.includes(DEFAULT_SUPPLEMENT_COLOR))
 })
 
 test('safeResearchHref encodes valid names and falls back on null/blank', () => {

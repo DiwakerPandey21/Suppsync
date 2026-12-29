@@ -20,14 +20,13 @@ export interface ResolvedProfileIdentity {
 }
 
 export function sanitizeHandle(raw: string): string {
-    if (typeof raw !== 'string') return 'member'
-    const cleaned = raw
+    if (typeof raw !== 'string') return ''
+    return raw
         .toLowerCase()
         .trim()
         .replace(/[^a-z0-9_]+/g, '_')
         .replace(/^_+|_+$/g, '')
         .slice(0, 24)
-    return cleaned || 'member'
 }
 
 function formatMemberSince(rawDate?: string | null): string {
@@ -62,8 +61,10 @@ export function resolveProfileIdentity(
         typeof profile?.username === 'string' ? profile.username.trim() : ''
     const profileBio = typeof profile?.bio === 'string' ? profile.bio.trim() : ''
 
-    const displayName = profileDisplay || metaName || emailPrefix || 'SuppSync Member'
-    const username = profileUsername || sanitizeHandle(emailPrefix || metaName || displayName)
+    const username =
+        profileUsername || sanitizeHandle(emailPrefix || metaName || profileDisplay)
+    const displayName =
+        profileDisplay || metaName || emailPrefix || username || 'Account'
     const bio = profileBio || 'Tracking daily supplements and training consistency.'
     const memberSince = formatMemberSince(profile?.created_at || authUser?.created_at)
     const hasCustomProfile = Boolean(profileDisplay && profileUsername)
@@ -91,6 +92,9 @@ export async function ensureUserProfile(supabase: any, user: any): Promise<any> 
         const identity = resolveProfileIdentity(existing, user)
         const needsDisplayName = !existing?.display_name || !String(existing.display_name).trim()
         const needsUsername = !existing?.username || !String(existing.username).trim()
+        const fallbackUserHandle =
+            identity.username ||
+            `user_${String(user.id).replace(/[^a-z0-9]/gi, '').slice(0, 6).toLowerCase() || 'acct'}`
 
         let finalProfile = existing
 
@@ -98,7 +102,7 @@ export async function ensureUserProfile(supabase: any, user: any): Promise<any> 
             const payload = {
                 id: user.id,
                 display_name: needsDisplayName ? identity.displayName : existing.display_name,
-                username: needsUsername ? identity.username : existing.username,
+                username: needsUsername ? fallbackUserHandle : existing.username,
             }
 
             const { data: upserted, error: upsertError } = await supabase
@@ -114,7 +118,8 @@ export async function ensureUserProfile(supabase: any, user: any): Promise<any> 
                         .replace(/[^a-z0-9]/gi, '')
                         .slice(0, 6)
                         .toLowerCase() || 'user'
-                    const fallbackHandle = `${sanitizeHandle(identity.username).slice(0, 17)}_${suffix}`
+                    const baseHandle = sanitizeHandle(fallbackUserHandle) || 'user'
+                    const fallbackHandle = `${baseHandle.slice(0, 17)}_${suffix}`
 
                     const { data: retried } = await supabase
                         .from('profiles')

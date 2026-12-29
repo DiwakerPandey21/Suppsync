@@ -15,6 +15,11 @@ export interface DailyAdherencePoint {
     takenCount: number
 }
 
+export interface ScheduleAdherenceInput {
+    created_at?: string | null
+    is_active?: boolean | null
+}
+
 export interface SyncUserStatsOptions {
     xp?: number
     streak?: number
@@ -23,15 +28,38 @@ export interface SyncUserStatsOptions {
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 
-export function getLocalDateString(date: Date = new Date()): string {
+export function getLocalDateString(
+    date: Date = new Date(),
+    timeZone?: string
+): string {
     const safe = Number.isNaN(date.getTime()) ? new Date() : date
+
+    if (typeof timeZone === 'string' && timeZone.trim()) {
+        try {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: timeZone.trim(),
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            }).formatToParts(safe)
+            const year = parts.find((p) => p.type === 'year')?.value
+            const month = parts.find((p) => p.type === 'month')?.value
+            const day = parts.find((p) => p.type === 'day')?.value
+            if (year && month && day) {
+                return `${year}-${month}-${day}`
+            }
+        } catch {
+            // Invalid IANA timezone string: fall back to host local calendar date
+        }
+    }
+
     const year = safe.getFullYear()
     const month = String(safe.getMonth() + 1).padStart(2, '0')
     const day = String(safe.getDate()).padStart(2, '0')
     return `${year}-${month}-${day}`
 }
 
-function parseLocalDate(dateStr?: string): Date {
+function parseLocalDate(dateStr?: string, timeZone?: string): Date {
     if (typeof dateStr === 'string') {
         const match = DATE_RE.exec(dateStr.trim())
         if (match) {
@@ -48,8 +76,60 @@ function parseLocalDate(dateStr?: string): Date {
             }
         }
     }
+    const localToday = getLocalDateString(new Date(), timeZone)
+    const match = DATE_RE.exec(localToday)
+    if (match) {
+        return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    }
     const now = new Date()
     return new Date(now.getFullYear(), now.getMonth(), now.getDate())
+}
+
+function resolveScheduleCreatedDateKey(
+    createdAt: string | null | undefined,
+    timeZone?: string
+): string | null {
+    if (typeof createdAt !== 'string' || !createdAt.trim()) return null
+    const trimmed = createdAt.trim()
+    if (DATE_RE.test(trimmed)) return trimmed
+    const parsed = new Date(trimmed)
+    if (Number.isNaN(parsed.getTime())) return null
+    return getLocalDateString(parsed, timeZone)
+}
+
+function resolveDailyScheduleCounts(
+    activeSchedulesOrCount: number | readonly ScheduleAdherenceInput[],
+    dateKeys: readonly string[],
+    timeZone?: string
+): number[] {
+    if (typeof activeSchedulesOrCount === 'number') {
+        const safeCount = Number.isFinite(activeSchedulesOrCount)
+            ? Math.max(0, Math.floor(activeSchedulesOrCount))
+            : 0
+        return dateKeys.map(() => safeCount)
+    }
+
+    if (!Array.isArray(activeSchedulesOrCount) || activeSchedulesOrCount.length === 0) {
+        return dateKeys.map(() => 0)
+    }
+
+    const activeCreatedDates = activeSchedulesOrCount
+        .filter((s) => s && s.is_active !== false)
+        .map((s) => resolveScheduleCreatedDateKey(s.created_at, timeZone))
+
+    if (activeCreatedDates.length === 0) {
+        return dateKeys.map(() => 0)
+    }
+
+    return dateKeys.map((dateKey) => {
+        let count = 0
+        for (const createdKey of activeCreatedDates) {
+            if (createdKey === null || createdKey <= dateKey) {
+                count++
+            }
+        }
+        return count
+    })
 }
 
 export function getLevelTitle(level: number): string {
@@ -77,7 +157,11 @@ export function computeLevelFromXp(xp: number): LevelSummary {
     }
 }
 
-export function computeCurrentStreak(takenDates: readonly string[], todayStr?: string): number {
+export function computeCurrentStreak(
+    takenDates: readonly string[],
+    todayStr?: string,
+    timeZone?: string
+): number {
     if (!Array.isArray(takenDates) || takenDates.length === 0) return 0
 
     const uniqueDates = new Set<string>()
@@ -92,7 +176,7 @@ export function computeCurrentStreak(takenDates: readonly string[], todayStr?: s
 
     if (uniqueDates.size === 0) return 0
 
-    const cursor = parseLocalDate(todayStr)
+    const cursor = parseLocalDate(todayStr, timeZone)
     const effectiveToday = getLocalDateString(cursor)
 
     if (!uniqueDates.has(effectiveToday)) {
@@ -115,16 +199,13 @@ export function computeCurrentStreak(takenDates: readonly string[], todayStr?: s
 
 export function computeDailyAdherenceMap(
     takenLogs: readonly { log_date: string }[],
-    activeSchedulesCount: number,
+    activeSchedulesOrCount: number | readonly ScheduleAdherenceInput[],
     days: number,
-    todayStr?: string
+    todayStr?: string,
+    timeZone?: string
 ): DailyAdherencePoint[] {
     if (!Number.isFinite(days) || days < 1) return []
     const totalDays = Math.min(365, Math.floor(days))
-    const safeSchedules =
-        typeof activeSchedulesCount === 'number' && Number.isFinite(activeSchedulesCount)
-            ? Math.max(0, Math.floor(activeSchedulesCount))
-            : 0
 
     const countByDate = new Map<string, number>()
     if (Array.isArray(takenLogs)) {
@@ -136,46 +217,87 @@ export function computeDailyAdherenceMap(
         }
     }
 
-    const base = parseLocalDate(todayStr)
-    const result: DailyAdherencePoint[] = []
-
+    const base = parseLocalDate(todayStr, timeZone)
+    const dateKeys: string[] = []
     for (let offset = totalDays - 1; offset >= 0; offset--) {
         const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - offset)
-        const dateKey = getLocalDateString(d)
+        dateKeys.push(getLocalDateString(d))
+    }
+
+    const scheduledCounts = resolveDailyScheduleCounts(
+        activeSchedulesOrCount,
+        dateKeys,
+        timeZone
+    )
+
+    return dateKeys.map((dateKey, idx) => {
         const takenCount = countByDate.get(dateKey) ?? 0
+        const scheduledOnDay = scheduledCounts[idx] ?? 0
         const percentage =
-            safeSchedules > 0
-                ? Math.min(100, Math.round((takenCount / safeSchedules) * 100))
+            scheduledOnDay > 0
+                ? Math.min(100, Math.round((takenCount / scheduledOnDay) * 100))
                 : 0
-        result.push({
+        return {
             date: dateKey,
             percentage,
             takenCount,
-        })
-    }
-
-    return result
+        }
+    })
 }
 
 export function computeWindowAdherencePct(
     takenLogs: readonly { log_date: string }[],
-    activeSchedulesCount: number,
+    activeSchedulesOrCount: number | readonly ScheduleAdherenceInput[],
     days: number,
-    todayStr?: string
+    todayStr?: string,
+    timeZone?: string
 ): number | null {
     if (
-        typeof activeSchedulesCount !== 'number' ||
-        !Number.isFinite(activeSchedulesCount) ||
-        activeSchedulesCount <= 0
+        typeof activeSchedulesOrCount === 'number' &&
+        (!Number.isFinite(activeSchedulesOrCount) || activeSchedulesOrCount <= 0)
     ) {
         return null
     }
 
-    const daily = computeDailyAdherenceMap(takenLogs, activeSchedulesCount, days, todayStr)
-    if (daily.length === 0) return null
+    if (!Number.isFinite(days) || days < 1) return null
+    const totalDays = Math.min(365, Math.floor(days))
 
-    const sum = daily.reduce((acc, pt) => acc + pt.percentage, 0)
-    return Math.round(sum / daily.length)
+    const countByDate = new Map<string, number>()
+    if (Array.isArray(takenLogs)) {
+        for (const row of takenLogs) {
+            if (!row || typeof row.log_date !== 'string') continue
+            const key = row.log_date.trim().slice(0, 10)
+            if (!DATE_RE.test(key)) continue
+            countByDate.set(key, (countByDate.get(key) ?? 0) + 1)
+        }
+    }
+
+    const base = parseLocalDate(todayStr, timeZone)
+    const dateKeys: string[] = []
+    for (let offset = totalDays - 1; offset >= 0; offset--) {
+        const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - offset)
+        dateKeys.push(getLocalDateString(d))
+    }
+
+    const scheduledCounts = resolveDailyScheduleCounts(
+        activeSchedulesOrCount,
+        dateKeys,
+        timeZone
+    )
+
+    let totalTakenCapped = 0
+    let totalScheduled = 0
+
+    for (let i = 0; i < dateKeys.length; i++) {
+        const scheduledOnDay = scheduledCounts[i] ?? 0
+        if (scheduledOnDay <= 0) continue
+        const takenOnDay = countByDate.get(dateKeys[i]) ?? 0
+        totalScheduled += scheduledOnDay
+        totalTakenCapped += Math.min(scheduledOnDay, takenOnDay)
+    }
+
+    if (totalScheduled <= 0) return null
+    return Math.min(100, Math.round((totalTakenCapped / totalScheduled) * 100))
 }
 
 export async function syncUserStatsToProfileAndLeaderboard(
@@ -254,7 +376,7 @@ export async function syncUserStatsToProfileAndLeaderboard(
                 existingProfile.display_name.trim()) ||
             (typeof existingProfile?.username === 'string' &&
                 existingProfile.username.trim()) ||
-            'SuppSync Member'
+            'Account'
 
         await supabase.from('leaderboard_cache').upsert(
             {

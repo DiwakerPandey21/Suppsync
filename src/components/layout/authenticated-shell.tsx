@@ -2,80 +2,109 @@
 
 import React from 'react'
 import { usePathname } from 'next/navigation'
-import { BottomNav } from './bottom-nav'
 import { CommandPalette } from './command-palette'
 import { Footer } from './footer'
-import { MobileTopBar } from './mobile-top-bar'
 import { PublicHeader } from './public-header'
-import { Sidebar } from './sidebar'
 import { OnboardingFlow } from '@/components/onboarding/onboarding-flow'
+import { HavenShell } from '@/components/haven/haven-shell'
+import { HavenShellProvider, useHavenShell } from '@/components/haven/haven-shell-context'
+import { AppNavRail } from '@/components/haven/app-nav-rail'
+
+const SIGNED_IN_PREFIXES = [
+    '/dashboard',
+    '/library',
+    '/goals',
+    '/workouts',
+    '/labs',
+    '/social',
+    '/profile',
+    '/settings',
+    '/analytics',
+    '/chat',
+    '/insights',
+    '/stack-builder',
+    '/routine',
+    '/watch',
+] as const
 
 const PUBLIC_INFO_EXACT = new Set([
     '/privacy',
     '/terms',
     '/disclaimer',
     '/docs',
+    '/features',
+    '/partners',
     '/roadmap',
     '/security',
-    '/features',
     '/bugs',
-    '/partners',
 ])
 
-const STANDALONE_EXACT = new Set([
-    '/',
-    '/demo',
-    '/login',
-    '/register',
-    '/watch',
-    '/routine',
-])
+const PUBLIC_INFO_PREFIXES = ['/discover', '/research', '/u'] as const
 
-const STANDALONE_PREFIXES = ['/auth', '/u']
-
-const PUBLIC_DISCOVERY_PREFIXES = ['/discover', '/research']
-
-function matchesPrefix(pathname: string, prefixes: string[]): boolean {
+function matchesPrefix(pathname: string, prefixes: readonly string[]): boolean {
     return prefixes.some(
         (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    )
+}
+
+function SignedInHavenFrame({ children }: { children: React.ReactNode }) {
+    const { tabs, toast, dismissToast } = useHavenShell()
+
+    return (
+        <HavenShell
+            roomImage="/haven/room.webp"
+            tabs={tabs}
+            rail={<AppNavRail />}
+            toast={toast}
+            onDismissToast={dismissToast}
+        >
+            <OnboardingFlow />
+            <div className="w-full min-w-0">{children}</div>
+            <CommandPalette />
+        </HavenShell>
+    )
+}
+
+function PublicHavenFrame({ children }: { children: React.ReactNode }) {
+    const { toast, dismissToast } = useHavenShell()
+
+    return (
+        <HavenShell
+            roomImage="/haven/room.webp"
+            toast={toast}
+            onDismissToast={dismissToast}
+        >
+            <div className="w-full min-w-0 flex flex-col gap-5">
+                <PublicHeader />
+                <div className="w-full min-w-0">{children}</div>
+                <Footer />
+            </div>
+        </HavenShell>
     )
 }
 
 export function AuthenticatedShell({ children }: { children: React.ReactNode }) {
     const pathname = usePathname() || '/'
 
-    const isPublicInfo = PUBLIC_INFO_EXACT.has(pathname)
-    const isStandalone =
-        STANDALONE_EXACT.has(pathname) ||
-        matchesPrefix(pathname, STANDALONE_PREFIXES)
-    const isPublicDiscovery = matchesPrefix(pathname, PUBLIC_DISCOVERY_PREFIXES)
-
-    if (isStandalone) {
-        return <>{children}</>
-    }
-
-    if (isPublicInfo) {
+    if (matchesPrefix(pathname, SIGNED_IN_PREFIXES)) {
         return (
-            <div className="min-h-screen bg-transparent text-foreground flex flex-col justify-between relative overflow-x-clip">
-                <PublicHeader />
-                <main className="flex-1">{children}</main>
-                <Footer />
-            </div>
+            <HavenShellProvider>
+                <SignedInHavenFrame>{children}</SignedInHavenFrame>
+            </HavenShellProvider>
         )
     }
 
-    return (
-        <div className="min-h-screen bg-transparent text-foreground flex flex-col lg:flex-row relative overflow-x-clip">
-            {!isPublicDiscovery && <OnboardingFlow />}
-            <Sidebar />
-            <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-                <MobileTopBar />
-                <div className="flex-1 min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-10">
-                    {children}
-                </div>
-            </div>
-            <BottomNav />
-            <CommandPalette />
-        </div>
-    )
+    if (
+        PUBLIC_INFO_EXACT.has(pathname) ||
+        matchesPrefix(pathname, PUBLIC_INFO_PREFIXES)
+    ) {
+        return (
+            <HavenShellProvider>
+                <PublicHavenFrame>{children}</PublicHavenFrame>
+            </HavenShellProvider>
+        )
+    }
+
+    // Standalone / entry / fallback routes (/, /demo, /login, /register, /auth/*, 404, error)
+    return <HavenShellProvider>{children}</HavenShellProvider>
 }
