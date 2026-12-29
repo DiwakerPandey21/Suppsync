@@ -216,7 +216,7 @@ export function LandingPage() {
                         type="submit"
                         variant="outline"
                         size="lg"
-                        className="w-full sm:w-auto h-11 px-5 rounded-full cursor-pointer"
+                        className="w-full sm:w-auto h-11 px-5 rounded-full bg-white/16 hover:bg-white/24 border border-white/30 text-white cursor-pointer"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"

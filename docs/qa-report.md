@@ -1,145 +1,154 @@
-# SuppSync v2 QA Report
+# SuppSync Haven Glass & Security QA Report
 
-**Branch:** `upgrade/v2` (branched from `main` at `f1ebce9`)  
+**Branch:** `upgrade/v2` (not merged to `main`, not deployed to production)  
 **Date:** `2026-12-29`  
-**Target Environment:** Local production server (`npm run build` + `npm run start`) and static/unit verification suites  
-**Deployment Status:** Not deployed; `main` untouched
+**Target Environment:** Local production build (`npm run build` + `next start`) for public/security/layout checks; local `next dev --webpack` + in-memory mock Supabase backend for authenticated Haven Glass checks; live Supabase REST read-only `anon` probes; read-only Vercel smoke check (`https://suppsync.vercel.app`, still on `6ea8557`).  
+**Database / Deployment Guardrails:** No Supabase schema or RLS migrations were run; no test rows were written to Supabase; `main` was untouched; nothing was deployed.
 
 ---
 
-## 1. Executive Summary & Test Scope Notes
+## 1. Executive Summary
 
-1. **Reference Skills Discrepancy:** `.agents/skills/` (`suppsync-design-system`, `suppsync-data-and-ux`, `suppsync-3d-motion`, `suppsync-qa-gate`) did not exist in the repository or host environment. All QA gates were executed directly against `ORIGINAL_REQUEST.md`, `docs/upgrade-plan.md`, and `SPEC.md`.
-2. **Auth & Browser Scope (User-Authorized Options A & B):**
-   - **Option A:** Email + 6-digit OTP sign-in (`src/components/auth/email-otp-form.tsx`) was added alongside Google OAuth on `/login` and `/register`.
-   - **Option B:** Google OAuth blocks `--enable-automation` Chrome in automated CDP sessions. Consequently, live-Supabase authenticated browser checks and `docs/before/` + `docs/after/` screenshots for authenticated routes (`/dashboard`, `/library`, `/goals`, `/labs`, `/social`, `/profile`, `/settings`) are **`NOT RUN`** in automated Chrome and remain deferred to the user's regular Chrome session.
-3. **Database / RLS Guardrail:** Per guardrail R1(c), no SQL or RLS migrations were executed against Supabase. Database security findings were audited read-only and are documented in Section 7 for user review and approval.
+| Gate Area | Status | Summary |
+|---|---|---|
+| Typecheck, ESLint, Unit/Static Tests, Production Build | **PASS** | `npx tsc --noEmit` (`0`), `npm run lint` (`0` errors/warnings), `58/58` tests (`10` files), `npm run build` (`38/38` routes) |
+| Public / Demo / Auth / Info Routes (14 routes × 3 viewports) | **PASS** | `42/42` checks: `0` overflow, `blurredEls <= 4`, `Manrope` loaded, `h1Count === 1`, `0` unlabeled inputs, `0` legacy colors, `0` console/page/network errors |
+| Haven Glass Visual & CSS Verification | **PASS** | Fixed 2 CSS bugs + `768px` header overflow + blur budget (`5 -> 4`); `30` PNGs captured in `docs/after/`; matches `design/reference.png` |
+| `/demo` Network Isolation & Accessibility | **PASS** | `62` requests, `0` external, `0` `/api/*`; `200%` zoom (`720x450`) `0` overflow; reduced-motion/transparency fallback verified; custom `404` & `role="alert"` banners verified |
+| Authenticated Haven Glass Routes (Mock Supabase) | **PASS** | `8/8` routes (`/dashboard`, `/library`, `/workouts`, `/goals`, `/labs`, `/social`, `/profile`, `/settings`) HTTP `200`, `0` overflow at `1440x810` & `390x844`, `blurredEls` `2–3`, `0` errors, cross-page Level/XP/Streak/Lab counts consistent |
+| Authenticated Routes (Live Supabase) | **NOT RUN** | Google OAuth blocks `--enable-automation` Chromium; deferred to regular user browser |
+| Security & Live Supabase RLS Audit | **FAIL (3 live RLS exposures)** | `45/48` checks passed; `3` unauthenticated `anon SELECT` exposures confirmed live (`leaderboard_cache`, `challenges`, `challenge_participants`) — reported only, no migrations run |
+| Mobile Lighthouse Performance (numeric score) | **NOT RUN** | `lighthouse` CLI is not installed locally; Haven Glass LCP/CLS traces not re-run |
+| Flutter Companion App (`suppsync_flutter`) | **PASS** | `flutter analyze`: `No issues found!`; `flutter test`: `5/5` passed (still on Botanical Forest & Sage theme — separate conversation for Haven Glass) |
 
 ---
 
-## 2. Build & Automated Verification (Gate 1 — PASS)
+## 2. Build, Static Analysis & Unit Tests (`PASS`)
 
-| Check | Command | Result | Evidence / Notes |
+| Check | Command | Result | Evidence |
 |---|---|---|---|
-| TypeScript typecheck | `npx tsc --noEmit` | **PASS** | Exit code `0` |
-| ESLint | `npm run lint` | **PASS** | Exit code `0` |
-| Unit & static-audit test suite | `node --test tests/*.mjs` | **PASS** | `55 passed, 0 failed` across all 9 test files (`api-guard.test.mjs`, `challenger-auth-resilience.test.mjs`, `challenger-palette-layout.test.mjs`, `challenger-security-edge.test.mjs`, `challenger-shard2-probes.test.mjs`, `demo-day-dial.test.mjs`, `library-helpers.test.mjs`, `stats-schedule-profile.test.mjs`, `vexa-contrast.test.mjs`) |
-| Production build | `npm run build` | **PASS** | Exit code `0`; `37/37` static/dynamic routes compiled in `19.6s` (non-fatal `middleware` deprecation & `DEP0205` warnings noted) |
+| TypeScript typecheck | `npx tsc --noEmit` | **PASS** | Exit `0` |
+| ESLint | `npm run lint` | **PASS** | Exit `0`, `0` errors, `0` warnings |
+| Unit & static-audit tests | `node --test tests/*.mjs` | **PASS** | `58/58` passed (`842ms`) across `10` test files: `api-guard.test.mjs`, `challenger-auth-resilience.test.mjs`, `challenger-palette-layout.test.mjs`, `challenger-security-edge.test.mjs`, `challenger-shard2-probes.test.mjs`, `demo-day-dial.test.mjs`, `library-helpers.test.mjs`, `stats-schedule-profile.test.mjs`, `vexa-contrast.test.mjs`, `workout-split-helpers.test.mjs` |
+| Production build | `npm run build` | **PASS** | Exit `0`; Next.js `16.1.6` Turbopack, `38/38` routes compiled |
+| Compiled frosted-glass CSS check | Inspected `.next/static/chunks/*.css` | **PASS** | `.hv-glass{background:var(--hv-glass);-webkit-backdrop-filter:blur(28px)saturate(1.35);backdrop-filter:blur(28px)saturate(1.35);...}` |
 
 ---
 
-## 3. Browser, Responsive & Screenshot Verification
+## 3. Fixes Applied During Haven Glass QA
 
-### 3.1 Public, Demo, Auth & Info Routes (Production `next start` — PASS)
-
-- **Viewports Verified:** `390x844` (mobile), `768x1024` (tablet), `1440x900` (desktop), and 200% zoom (`720x450`).
-- **Routes Tested:** `/`, `/demo`, `/login`, `/register`, `/privacy`, `/terms`, `/disclaimer`, `/security`, `/docs`, `/features`, `/partners`, `/roadmap`, `/bugs`.
-- **Layout & Runtime Assertions:**
-  - Zero horizontal overflow (`scrollWidth === clientWidth`) across all tested routes and viewports.
-  - Zero clipped text, zero console errors, and zero unexpected failed network requests.
-- **Error & Edge States:**
-  - `/nonexistent-404`: Renders custom VeXA 404 page (`We couldn't find that page`) with a single `<h1>` and zero horizontal overflow (`PASS`).
-  - `/login?error=auth-failure` & `/register?error=auth-failure`: Render accessible `role="alert"` error banners (`PASS`).
-- **Screenshots Captured (`docs/after/`, 14 PNGs):**
-  - `home_1440.png`, `home_390.png`
-  - `demo_1440.png`, `demo_390.png`
-  - `login_1440.png`, `login_390.png`
-  - `register_1440.png`, `register_390.png`
-  - `privacy_1440.png`, `privacy_390.png`
-  - `terms_1440.png`, `terms_390.png`
-  - `disclaimer_1440.png`, `disclaimer_390.png`
-
-### 3.2 Authenticated Routes — `NOT RUN` (Live Browser Against Live Supabase, per Option B)
-
-- **Routes:** `/dashboard`, `/library`, `/goals`, `/labs`, `/social`, `/profile`, `/settings`.
-- **Unauthenticated Middleware Guard (`PASS`):** Confirmed unauthenticated requests to protected routes redirect cleanly to `/login?redirectedFrom=...` via middleware.
-- **Live Authenticated Browser Render & Screenshots (`NOT RUN` — Option B):** Live authenticated browser verification and `docs/before/` + `docs/after/` screenshots were skipped in automated Chrome because Google OAuth blocks `--enable-automation` browsers. These routes remain for the user to inspect in regular Chrome.
-- **Code & Test Coverage (`PASS`):** All 14 Phase 1 fixes and Phase 2–4 upgrades were verified at the TypeScript, ESLint, helper unit-test, static-audit, and Gate 2 review/challenger level with `0` blocking findings remaining.
+1. **Tailwind v4 cascade layer collision (`src/app/haven.css`):** Unlayered `:where(.hv-app button, .hv-app a)` reset overrode Tailwind v4 `@layer utilities` (`bg-white`, `px-*`, `py-*`, `rounded-full`, `border`). Wrapped resets in `@layer base { ... }`.
+2. **Lightning CSS `backdrop-filter` stripping (`src/app/haven.css`):** Duplicate `-webkit-backdrop-filter` written after `backdrop-filter` caused Lightning CSS to strip standard `backdrop-filter`. Removed the duplicate `-webkit-` lines (and inside `prefers-reduced-transparency: reduce`) so Lightning CSS emits both properties properly. Also removed `transform-style: preserve-3d` from `.hv-shell` (kept `perspective: 1600px` on `.hv-stage`) to avoid Chromium compositing issues over `.hv-room`.
+3. **Blur layer budget (`src/app/haven.css`, `src/components/layout/footer.tsx`):** `/` and `/demo` rendered `5` blurred layers. Added `.hv-surface-strong` (same frosted dark visual without `backdrop-filter`) and applied it to `Footer`, bringing every route to `<= 4` blurred layers.
+4. **Tablet `768px` horizontal overflow (`src/components/layout/public-header.tsx`):** Changed full desktop nav from `hidden md:flex` to `hidden lg:flex` (and compact `Demo` pill from `md:hidden` to `lg:hidden`), eliminating `11–12px` overflow across `12` public routes at `768x1024`.
+5. **Hero secondary button legibility (`src/components/landing/landing-page.tsx`):** Brightened hero `Continue with Google` button to `bg-white/16 hover:bg-white/24 border border-white/30 text-white`.
 
 ---
 
-## 4. Phase 1 Items (1–14) Verification Status
+## 4. Browser, Responsive & Visual Verification
 
-| # | Phase 1 Item | Code & Unit/Static Verification | Live Supabase Browser Check |
+### 4.1 Public, Demo, Auth & Info Routes (Production `next start` — `PASS`)
+
+- **Routes (14):** `/`, `/demo`, `/login`, `/register`, `/privacy`, `/terms`, `/disclaimer`, `/features`, `/docs`, `/roadmap`, `/security`, `/bugs`, `/partners`, `/discover`.
+- **Viewports (3):** `390x844`, `768x1024`, `1440x900` (`42` total checks).
+- **Results:** `0` horizontal overflows, max `blurredEls = 4`, `Manrope` loaded on `42/42`, `h1Count === 1` on `42/42`, `0` unlabeled inputs, `0` legacy hex colors (`#7b1928`, `#2d4b3a`), `0` console errors, `0` uncaught exceptions, `0` failed requests, `serverStderr` length `0`.
+- **Screenshots (`docs/after/`, `30` PNGs):** Desktop (`1440`), mobile (`390`), plus `home_1440x810.png` and `demo_1440x810.png`.
+- **Visual inspection vs `design/reference.png`:** `home_1440x810.png`, `demo_1440x810.png`, `home_390.png`, `demo_390.png`, and `login_1440.png` faithfully match the Haven Glass reference (frosted blur window, floating white `PillTabs`, glowing mint `ArcDial`, Omega-3 gradient tile, Energy `PillSlider`, readable button contrast).
+
+### 4.2 `/demo` Isolation, Accessibility & Edge States (`PASS`)
+
+- **`/demo` isolation:** `62` network requests total, `0` external requests, `0` `/api/*` requests.
+- **`200%` zoom (`/demo` at `720x450`):** `overflow: false` (`scrollW: 705`, `clientW: 705`).
+- **`prefers-reduced-motion: reduce` + `prefers-reduced-transparency: reduce` (`/demo`):** `glassBackdrop: "none"`, `glassBg: "rgba(44, 47, 41, 0.72)"`, `hasDial: true`, `hasCanvas: false`.
+- **Auth error banners:** `/login?error=auth-failure` and `/register?error=auth-failure` both render visible `role="alert"` banners.
+- **Custom 404 (`/does-not-exist-qa`):** HTTP `404`, renders `<h1>` `"We couldn't find that page"`, `overflow: false`.
+
+### 4.3 Authenticated Haven Glass Routes — Mock Supabase (`PASS`)
+
+Executed via `next dev --webpack` against an in-memory mock Supabase REST/Auth server (profile `Alex Morgan` / `@alexmorgan`, `xp: 440`, `current_streak: 4`, 4 schedules, 2 logs today, 2 tracked biomarkers / 3 entries, 1 workout split session) with onboarding flag pre-set. Note: live-Supabase authenticated checks remain **`NOT RUN`** (Google OAuth blocks automated Chromium).
+
+| Route | `1440x810` Overflow | `390x844` Overflow | `blurredEls` | Console / Exc | Key Observed UI & Consistency |
+|---|---|---|---|---|---|
+| `/dashboard` | `false` | `false` | `3` | `0 / 0` | `1d streak`, `Level 3`, `440 XP`. Visual inspected via `dashboard_390x844.png` (`Creatine Monohydrate`, `Daily routine`, `Vitamin D3 + K2`, bottom rail clean); desktop shot coincided with a dev Fast Refresh reload frame. |
+| `/library` | `false` | `false` | `3` | `0 / 0` | `7% 7d adherence`, `1d streak`, `@alexmorgan`, compact cards (`Thorne · 2000 IU · Morning`, `Nordic · 1000 mg · Morning`), floating goal `PillTabs`, `AI Stack Analysis` mint button, `Health disclaimer` link. |
+| `/workouts` | `false` | `false` | `2` | `0 / 0` | `Gym Split Logger`, `KG/LB` pill toggle, `Push / Pull / Legs` 7-day rotation (`Pull` active), `2,880 kg` volume, `1d` training streak, synced session history. |
+| `/goals` | `false` | `false` | `2` | `0 / 0` | `+ New goal` white pill, `1 Day`, `Level 3` / `440 XP earned`, 8 Goal Templates grid. |
+| `/labs` | `false` | `false` | `3` | `0 / 0` | `Overview / Biomarkers / Genetics` `PillTabs`, `Tracked Markers: 2` (`3 total entries`), `Ferritin 26 ng/mL` `Below Range` + `"Outside the reference range. Discuss it with a doctor."`, `Import Lab Report Image` (`PNG, JPEG, or WebP`, max `5 MB`) + medical disclaimer links. Mobile `390x844` visually inspected and clean. |
+| `/social` | `false` | `false` | `3` | `0 / 0` | `Feed / Leaderboard / Squads / Challenges` `PillTabs`, `1 Day`, `Level 3` / `440 XP`, `Active Challenges: 0`, clean empty state (`No activity yet` + `+ New challenge`), `Partner Streaks (0)`. |
+| `/profile` | `false` | `false` | `2` | `0 / 0` | `Member since January 2026`, readable `Alex Morgan` / `@alexmorgan` below deep teal banner, `7%` adherence, `1d` streak, `Level 3`, `Lab Entries: 3` (`2 tracked markers · 3 entries`), merged `Milestones` (`1/6 Unlocked`). *(Mock quirk: `Supplements: 0` because mock server omitted `Access-Control-Expose-Headers: Content-Range` on `HEAD` count.)* |
+| `/settings` | `false` | `false` | `2` | `0 / 0` | Single-section nav (`Account Profile` through `Troubleshooting` & `About SuppSync`), populated `Alex Morgan` / `alexmorgan` / bio / `Member since January 2026`, no `"Supabase Auth"` wording. |
+
+> **Dev-mode note:** The small circular `N` badge in the bottom-left of `next dev` screenshots is Next.js's development indicator and does not appear in production builds.
+
+### 4.4 Live Production Smoke Check (`https://suppsync.vercel.app`)
+
+- `/`, `/login`, and `/demo` all returned HTTP `200` (deployment is still on `6ea8557`; `upgrade/v2` has not been merged or deployed).
+
+### 4.5 Mobile Lighthouse Performance (`NOT RUN`)
+
+- `lighthouse` CLI is not installed locally (`NOT RUN`).
+- For historical context only, the earlier `6ea8557` audit via `chrome-devtools-mcp` scored Accessibility/Best Practices/SEO `100` on `/`, `/demo`, and `/login` with trace LCP `0.25s–1.70s` and CLS `0.00`. Those audits were **not** re-run on Haven Glass.
+
+---
+
+## 5. Security & Live Supabase RLS Audit (`45/48 PASS`, `3 FAIL`)
+
+### 5.1 Application & HTTP Checks (`45` Passed)
+
+- **Protected middleware redirects (`14/14 PASS`):** Unauthenticated requests to `/dashboard`, `/library`, `/goals`, `/workouts`, `/labs`, `/social`, `/profile`, `/settings`, `/chat`, `/analytics`, `/insights`, `/routine`, `/stack-builder`, and `/watch` all return `307 -> /login?redirectedFrom=...`.
+- **Unauthenticated API routes (`4/4 PASS`):** `/api/chat`, `/api/gemini`, `/api/analyze-stack`, and `/api/push/send` return `401`.
+- **Cron secret fail-closed (`2/2 PASS`):** `/api/cron/reminders` returns `401` with missing or invalid secret.
+- **Open-redirect sanitization (`5/5 PASS`):** `/auth/callback?next=...` rejects `//evil.com`, `/\evil.com`, `https://evil.com`, `/@evil.com`, and `/fooSet-Cookie:x=1`, redirecting to `/login?error=auth-failure`.
+- **Static & error assets (`5/5 PASS`):** `/haven/room.webp`, `/sw.js`, `/icon`, `/opengraph-image` return `200`; `/does-not-exist-qa` returns `404`.
+- **Public HTML/chunk secret scan (`PASS`):** Zero server secret markers leaked in public HTML or `/demo` output.
+- **Live Supabase `anon SELECT` blocked (`14/14 PASS`):** Returned `0` rows for `profiles`, `supplements`, `schedules`, `logs`, `biomarkers`, `inventory`, `goals`, `workouts`, `subjective_scores`, `push_subscriptions`, `squads`, `squad_members`, `activities`, and `follows`.
+
+### 5.2 Confirmed Live RLS Exposures (`3 FAIL` — Reported Only, No Migrations Run)
+
+| Table | Live Result (`anon` key) | SQL Policy Reference | Recommended Fix (Requires User Approval) |
 |---|---|---|---|
-| 1 | Level mismatch (Profile vs Dashboard/Goals/Social) | **PASS** — Centralized `computeLevelFromXp(xp)` (`XP_PER_LEVEL = 200`) in `src/lib/stats-helpers.ts`, synced across Dashboard, Library, Goals, Social, and Profile (`tests/stats-schedule-profile.test.mjs`). | **NOT RUN** (Option B) |
-| 2 | Streak mismatch across Dashboard, Library, Goals, Social, Profile | **PASS** — Shared `computeCurrentStreak(takenDates)` from `logs` (`status='taken'`) and `profiles.current_streak` / `leaderboard_cache.streak` sync on log/unlog (`tests/stats-schedule-profile.test.mjs`). | **NOT RUN** (Option B) |
-| 3 | Morning/Evening slot count mismatch (Dashboard vs Library) | **PASS** — Shared `classifyTimeSlot()` in `src/lib/schedule-helpers.ts` used by `DailyChecklist` and `buildTimelineSlots`; Library timeline filtered to active schedules (`tests/stats-schedule-profile.test.mjs`, `tests/library-helpers.test.mjs`). | **NOT RUN** (Option B) |
-| 4 | Library 100% 7d adherence inflation | **PASS** — Uses `computeWindowAdherencePct(logs7d, activeSchedulesCount, 7)` matching Dashboard's daily percentage denominator (`tests/stats-schedule-profile.test.mjs`). | **NOT RUN** (Option B) |
-| 5 | Library spurious "Some library data could not be refreshed" banner | **PASS** — Core queries (`supplements`, `schedules`, `inventory`, `logs`) separated from optional queries (`stack_versions`, `subjective_scores`) with graceful degradation. | **NOT RUN** (Option B) |
-| 6 | Consistency Heatmap weekday row alignment (`Mon/Wed/Fri`) | **PASS** — 7-row weekday calendar (`grid-rows-7 grid-flow-col`) padded by `startDate.getDay()` so `Mon/Wed/Fri` labels align with true weekday rows. | **NOT RUN** (Option B) |
-| 7 | "Today's log timeline" 6a–4p cutoff & stale state | **PASS** — Full 24-hour slot breakdown (`Morning 6a–12p`, `Afternoon 12p–5p`, `Evening 5p–9p`, `Night 9p–6a`) without `overflow-x-auto` truncation and refreshes on `suppsync:logs-updated`. | **NOT RUN** (Option B) |
-| 8 | Missing `profiles` row fallback ("SuppSync Member", blank "Member since", `@member`) | **PASS** — `ensureUserProfile` and `resolveProfileIdentity` in `src/lib/profile-helpers.ts` wired into `auth/callback` and profile/settings/library loaders (`tests/stats-schedule-profile.test.mjs`). | **NOT RUN** (Option B) |
-| 9 | Profile name/username contrast collision against dark cover banner | **PASS** — Negative top margin (`-mt-12`) scoped to avatar only; identity text sits on `#FBF5EE` card surface (`tests/challenger-palette-layout.test.mjs`). | **NOT RUN** (Option B) |
-| 10 | Empty leaderboard despite user XP | **PASS** — `awardXp` and `ensureUserProfile` upsert `leaderboard_cache`; `Leaderboard` merges/falls back to `profiles` (`is_public=true` or current user). | **NOT RUN** (Option B) |
-| 11 | Social "3 Joined" challenges vs "No active challenges" | **PASS** — `activeChallengesCount` inner-joins `challenges` filtered to `end_date >= todayStr`, matching `CommunityChallenges`. | **NOT RUN** (Option B) |
-| 12 | Bottom nav covering content & floating mic/FAB collisions | **PASS** — `BottomNav` hidden at `lg:` (`>=1024px`), safe-area bottom clearance below `1024px`, `VoiceLogger` and Social creation actions docked inline (`tests/challenger-palette-layout.test.mjs`). | **NOT RUN** (Option B) |
-| 13 | Profile "Biomarkers" row count vs Labs tracked marker count | **PASS** — Profile queries biomarker `name` to display `Lab Entries` with `N tracked markers` subtitle, matching Labs. | **NOT RUN** (Option B) |
-| 14 | Repeated schedules in same time slot without warning | **PASS** — `findDuplicateSlotSchedules(supplementId, targetSlot)` in `add-schedule-dialog.tsx` shows an inline duplicate warning requiring explicit confirmation (`tests/library-helpers.test.mjs`). | **NOT RUN** (Option B) |
+| `leaderboard_cache` | **FAIL** — returned `1` row | `supabase/v7_migration.sql:22` (`FOR SELECT USING (true)`) | Restrict `SELECT` to `auth.uid() IS NOT NULL` (or `auth.uid() = user_id` / public profiles only). |
+| `challenges` | **FAIL** — returned `4` rows | `supabase/missing_tables_migration.sql:20`, `supabase/v8_migration.sql:62` (`FOR SELECT USING (true)`) | Restrict `SELECT` to `auth.uid() IS NOT NULL`. |
+| `challenge_participants` | **FAIL** — returned `5` rows | `supabase/missing_tables_migration.sql:37`, `supabase/v8_migration.sql:74` (`FOR SELECT USING (true)`) | Restrict `SELECT` to `auth.uid() IS NOT NULL` (or challenge participants / own row). |
 
----
+### 5.3 Additional Static SQL & Code Security Notes (No Changes Made)
 
-## 5. Accessibility, Performance & Lighthouse (Mobile on Production `next start`)
-
-### 5.1 Lighthouse & Chrome DevTools Trace Results
-
-| Route (Mobile) | Accessibility | Best Practices | SEO | Agentic Browsing | Trace LCP | Trace CLS | Lighthouse Performance (85+ Target) |
-|---|---|---|---|---|---|---|---|
-| `/` | **100** | **100** | **100** | **100** (51 passed, 0 failed) | **1.70s** (`PASS` < 2.5s) | **0.00** (`PASS` < 0.1) | **NOT RUN** *(tool scope — see note)* |
-| `/demo` | **100** | **100** | **100** | **100** (52 passed, 0 failed) | **0.28s** (`PASS` < 2.5s) | **0.00** (`PASS` < 0.1) | **NOT RUN** *(tool scope — see note)* |
-| `/login` | **100** | **100** | **100** | **100** (52 passed, 0 failed) | **0.25s** (`PASS` < 2.5s) | **0.00** (`PASS` < 0.1) | **NOT RUN** *(tool scope — see note)* |
-
-> **Tool Scope Note:** `chrome-devtools-mcp`'s `lighthouse_audit` tool evaluates Accessibility, Best Practices, SEO, and Agentic Browsing and does not compute a numeric Lighthouse Performance score. Core Web Vitals targets (`LCP < 2.5s` and `CLS < 0.1`) were measured directly via Chrome DevTools `performance_start_trace` and passed on all three routes; the numeric Lighthouse Performance score remains **`NOT RUN` (tool scope)**.
-
-### 5.2 Accessibility & Semantic Checks (`PASS`)
-
-- **Keyboard Navigation:** `Tab` traversal and visible focus indicators (`focus-visible`) verified across interactive controls.
-- **Landmarks & Headings:** Semantic `<main>` landmark and single `<h1>` verified per route (`LogoText` rendered as `<span>`; `24-Hour Day Dial` and `Today's Stack Preview` rendered as `<h2>`).
-- **200% Zoom:** Verified at `720x450` with zero horizontal overflow and readable wrapping.
-- **WCAG 2.1 AA Contrast:** Verified programmatically via `tests/vexa-contrast.test.mjs` and `tests/challenger-palette-layout.test.mjs`.
-
----
-
-## 6. 3D Day Dial & `/demo` Isolation (PASS)
-
-1. **WebGL & Fallback Behavior (`PASS`):**
-   - `DayDial3D` (`src/components/day-dial/day-dial-3d.tsx`) renders `data-dial-mode="webgl-3d"` when WebGL is supported.
-   - Under `prefers-reduced-motion: reduce` (tested via `emulate`) **and** on simulated `webglcontextlost`, `DayDial3D` cleanly switches to `data-dial-mode="svg-fallback"` (`DayDialSvg`) with `hasCanvas: false`, `hasSvg: true`, and zero console errors.
-   - Geometry creation (`buildTorusGeometry`), buffer uploads (`gl.bufferData`), and per-frame rendering (`gl.drawElements`) are guarded by `try/catch` blocks calling `triggerFallback()`.
-2. **`/demo` Network Isolation (`PASS`):**
-   - Inspected `/demo` network log (`55` requests): zero Supabase, database, or `/api/*` requests.
-   - Interactive dose logging, slot filtering, and Stack Coach preset replies run deterministically in local memory via `src/lib/demo-fixtures.ts` (`tests/demo-day-dial.test.mjs`).
-
----
-
-## 7. Security Findings (Read-Only Audit; No DB/RLS Migrations Run)
-
-### 7.1 Application-Code Protections (`PASS`)
-
-- **No Client Secret Leaks:** Verified zero `NEXT_PUBLIC_` exposure for `GEMINI_API_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET`, and `SUPABASE_SERVICE_ROLE_KEY` (`tests/challenger-security-edge.test.mjs`).
-- **API Route Guards (`src/lib/api-guard.ts`):**
-  - `/api/analyze-stack`, `/api/chat`, `/api/gemini`, and `/api/push/send` enforce authentication (`401`), strict payload/MIME (`PNG`/`JPEG`/`WebP` `<= 5 MB`) and prototype-pollution guards, and per-user sliding-window rate limits (`429` with `Retry-After`) (`tests/api-guard.test.mjs`).
-  - **Caveat:** The rate limiter in `src/lib/api-guard.ts` is in-memory per serverless/process instance (not shared across distributed isolates without an external store such as Upstash Redis).
-- **Fail-Closed Endpoints:** `/api/cron/reminders` (`500`/`401` when `CRON_SECRET` is missing/invalid) and `/api/push/send` (`500` when `SUPABASE_SERVICE_ROLE_KEY` is missing) fail closed.
-- **Open Redirect Prevention:** `src/app/auth/callback/route.ts` sanitizes the `next` redirect parameter (`tests/challenger-auth-resilience.test.mjs`).
-
-### 7.2 Supabase RLS & Environment Findings (REPORTED — NOT MODIFIED per R1(c))
-
-| Severity | Finding | Location / Reference | Recommended User Action |
+| Severity | Finding | Location | Notes |
 |---|---|---|---|
-| **CRITICAL** | `push_subscriptions` defines `for select using (true)`, allowing any `anon` client to read all push endpoints, keys, and timezones. Additionally, `.env.local` lacks `SUPABASE_SERVICE_ROLE_KEY` (causing `/api/push/send` to fail closed `500` until configured). | `supabase/create_push_subscriptions.sql:23-24`, `.env.local` | Replace `using (true)` with `auth.uid() = user_id` for user reads/writes, rely on `SUPABASE_SERVICE_ROLE_KEY` in server cron/push routes, and add `SUPABASE_SERVICE_ROLE_KEY` to `.env.local` / deployment secrets. |
-| **HIGH** | `squads` and `squad_members` allow `for select using (auth.uid() is not null)`, exposing invite codes and private squad rosters to any signed-in user. | `supabase/fix_rls_recursion.sql:10-14` | Restrict `squads` and `squad_members` `SELECT` policies to squad members (or public squads only) via a `SECURITY DEFINER` membership helper. |
-| **MEDIUM** | `activities`, `follows`, `leaderboard_cache`, `challenges`, `challenge_participants`, `feed_reactions`, and `feed_comments` allow `FOR SELECT USING (true)` to unauthenticated `anon` clients. | `supabase/v6_*`–`v9_*`, `supabase/missing_tables_migration.sql` | Restrict social/community `SELECT` policies to `auth.uid() is not null` (or owner/follower visibility where appropriate). |
-| **UNVERIFIED CORE TABLES** | `biomarkers`, `inventory`, `logs`, `profiles`, `protocols`, `schedules`, `subjective_scores`, and `supplements` lack checked-in `CREATE TABLE` / `ENABLE ROW LEVEL SECURITY` SQL in `supabase/`. | `supabase/` | Confirm directly in Supabase Dashboard (`pg_tables.rowsecurity = true`) that RLS is enabled and scoped to `auth.uid() = user_id` on every core table. |
-| **OPTIONAL ENV** | `NEXT_PUBLIC_SUPPORT_EMAIL` is unset in `.env.local`. Support email links are cleanly hidden across footer, `/features`, `/bugs`, `/partners`, and `/security`. | `.env.local` | Set `NEXT_PUBLIC_SUPPORT_EMAIL` in environment variables if a public support contact address is desired. |
+| **CRITICAL (SQL file)** | `push_subscriptions` defines `for select using (true)` | `supabase/create_push_subscriptions.sql:24` | Live `anon` returned `0` rows (table empty or overridden in Dashboard), but checked-in SQL is overly permissive. Replace with `auth.uid() = user_id`. |
+| **HIGH (SQL file)** | `squads` and `squad_members` allow `for select using (auth.uid() is not null)` | `supabase/fix_rls_recursion.sql:10`, `:13` | Exposes invite codes and squad rosters to any signed-in user. Restrict to squad members (or public squads only). |
+| **MEDIUM (SQL file)** | `activities`, `follows`, `feed_reactions`, `feed_comments` define `FOR SELECT USING (true)` | `supabase/v6_migration.sql:59`, `:65`; `supabase/v9_migration.sql:50`, `:65` | Restrict to `auth.uid() IS NOT NULL` / follower visibility. |
+| **UNVERIFIED CORE TABLES** | Core tables lack checked-in `ENABLE ROW LEVEL SECURITY` DDL | `supabase/` | Confirm `pg_tables.rowsecurity = true` and `auth.uid() = user_id` policies in Supabase Dashboard for `profiles`, `supplements`, `schedules`, `logs`, `inventory`, `biomarkers`, `subjective_scores`, `protocols`, `progress_photos`, `goals`. |
+| **LOW (Code)** | `GET /api/cron/reminders` derives internal `baseUrl` from `host` / `x-forwarded-proto` headers and forwards `Authorization: Bearer ${CRON_SECRET}` | `src/app/api/cron/reminders/route.ts:23-33` | Only reachable after valid `CRON_SECRET` check; consider invoking shared push logic directly or pinning `NEXT_PUBLIC_SITE_URL` / `VERCEL_URL`. |
+| **INFO (Architecture)** | Sliding-window rate limiter uses an in-memory per-instance `Map` | `src/lib/api-guard.ts` | Effective per instance, not shared across distributed serverless isolates without an external store (e.g., Upstash Redis). |
+
+### 5.4 Redacted Local Environment Status (`.env.local`)
+
+- `NEXT_PUBLIC_SUPABASE_URL`: set (`len=40`)
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: set (`len=208`)
+- `SUPABASE_SERVICE_ROLE_KEY`: set (`len=219`) *(Vercel secret also set by user)*
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`: set (`len=87`)
+- `VAPID_PRIVATE_KEY`: set (`len=43`) *(Vercel secret also set by user)*
+- `GEMINI_API_KEY`: set (`len=39`) — **invalid locally** (`HTTP 400 API_KEY_INVALID` in prior live check; user updated Vercel secret)
+- `CRON_SECRET`: set (`len=18`) — **short locally** (recommend 32+ char random secret; user updated Vercel secret)
+- `NEXT_PUBLIC_SUPPORT_EMAIL`: unset (support email UI hidden cleanly)
 
 ---
 
-## 8. Cleanup & Remaining Items
+## 6. Flutter Companion App (`d:\Gym_supplement_tracker\suppsync_flutter`)
 
-- **Database Hygiene:** Zero synthetic database rows or test accounts were created in Supabase.
-- **Git & Deployment Hygiene:** All changes remain confined to local branch `upgrade/v2`; `main` was not modified and nothing was deployed.
-- **Remaining User Actions:**
-  1. Inspect authenticated routes (`/dashboard`, `/library`, `/goals`, `/labs`, `/social`, `/profile`, `/settings`) in a regular Chrome session (Option B).
-  2. Review and apply the Supabase RLS & `SUPABASE_SERVICE_ROLE_KEY` recommendations in Section 7.2.
-  3. Optionally run a standard Lighthouse Performance audit in Chrome DevTools / CLI if a numeric Performance score is required alongside the verified `LCP` (`0.25s–1.70s`) and `CLS` (`0.00`) trace metrics.
+- `flutter analyze`: **PASS** (`No issues found!`)
+- `flutter test`: **PASS** (`5/5` passed — palette, `StatsCalculator`, Gym Split session logging, `390x844` overflow sweep across 5 tabs)
+- `flutter build web --no-pub`: **PASS** (`Wasm dry run succeeded`, built `build\web` previously)
+- **Theme note:** Still on the **Botanical Forest & Sage** palette; migrating Flutter to Haven Glass belongs in a separate conversation per kit instructions.
+
+---
+
+## 7. Remaining User Actions (Pending Approval / Separate Steps)
+
+1. Approve and apply RLS tightening SQL for `leaderboard_cache`, `challenges`, `challenge_participants`, `push_subscriptions`, `squads`, `squad_members`, `activities`, `follows`, `feed_reactions`, `feed_comments`, and confirm RLS on the core tables in the Supabase Dashboard.
+2. Update local `.env.local` `GEMINI_API_KEY` and `CRON_SECRET` to match the rotated Vercel Secrets (never commit `.env.local`).
+3. Spot-check authenticated routes in a regular Chrome session against live Supabase (especially `/dashboard`, `/labs`, `/library`, `/workouts`).
+4. Optionally run Lighthouse CLI (`npx lighthouse`) for numeric mobile Performance scores on Haven Glass.
+5. Explicitly approve merging `upgrade/v2` to `main` and deploying to Vercel when ready.
+6. Run the Flutter Haven Glass upgrade in a separate conversation if desired.

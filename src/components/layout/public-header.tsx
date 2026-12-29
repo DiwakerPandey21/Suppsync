@@ -29,7 +29,7 @@ export function PublicHeader() {
                 </span>
             </Link>
 
-            <nav aria-label="Public navigation" className="hidden md:flex items-center gap-1.5">
+            <nav aria-label="Public navigation" className="hidden lg:flex items-center gap-1.5">
                 {PUBLIC_NAV_LINKS.map((link) => {
                     const active = pathname === link.href || pathname.startsWith(`${link.href}/`)
                     return (
@@ -52,7 +52,7 @@ export function PublicHeader() {
             <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <Link
                     href="/demo"
-                    className="md:hidden inline-flex items-center justify-center rounded-full border border-white/22 bg-white/10 hover:bg-white/18 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                    className="lg:hidden inline-flex items-center justify-center rounded-full border border-white/22 bg-white/10 hover:bg-white/18 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
                 >
                     Demo
                 </Link>

@@ -104,5 +104,6 @@ All 8 tested protected routes redirected cleanly via HTTP `307` -> `/login`:
 ## Execution Status Log
 - [x] **Wave 0:** `docs/before/` screenshots captured (28 PNGs) & `docs/plan.md` written.
 - [x] **Wave 1:** Foundation (Haven CSS, `Manrope`, `room.webp`, `HavenShell`, `NavRail`, `DayDial`/`ArcDial`, shared `src/lib/*`, UI primitives, Wave 1 tests).
-- [ ] **Wave 2:** Daily, Progress, Account, Showcase (4 parallel disjoint builders).
-- [ ] **Wave 3:** Merge, `/demo` + Landing product UI, QA & Design Critic reviews.
+- [x] **Wave 2:** Daily, Progress, Account, Showcase upgraded to Haven Glass (`24a1edc`).
+- [x] **Wave 3:** Merge, `/demo` + Landing product UI, full-repo palette checks (`be84b19`).
+- [x] **Wave 4 (QA & CSS Fixes):** Fixed `@layer base` Tailwind v4 reset, Lightning CSS `backdrop-filter`, `preserve-3d` compositing, blur budget (`<= 4`), `768px` header overflow, hero Google button contrast; ran security/RLS audit (`45/48` pass, `3` live RLS exposures reported), `42/42` public route-viewport checks, `8/8` mock-Supabase authenticated route checks, and updated `docs/qa-report.md`.
