@@ -12,6 +12,8 @@ import {
     safeSecretEqual,
     validateImageDataUrl,
 } from '../src/lib/api-guard.ts'
+import { escapeCsvCell } from '../src/lib/csv.ts'
+import { hasOwnProtoKey } from '../src/lib/gemini.ts'
 
 test('checkRateLimit allows up to maxRequests, returns retryAfterSeconds when exceeded, and resetRateLimitStore clears state', () => {
     resetRateLimitStore()
@@ -212,4 +214,31 @@ test('safeSecretEqual and extractCronSecret validate secrets safely in constant 
 
     const emptyReq = new Request('https://example.com/api/cron/check')
     assert.equal(extractCronSecret(emptyReq), null)
+})
+
+test('Security regression: escapeCsvCell neutralizes formula injection (CWE-1236) and hasOwnProtoKey blocks constructor/prototype', () => {
+    assert.equal(escapeCsvCell('=cmd|"/c calc"!A0'), `"'=cmd|""/c calc""!A0"`)
+    assert.equal(escapeCsvCell('+SUM(A1:A2)'), `'+SUM(A1:A2)`)
+    assert.equal(escapeCsvCell('-10+20'), `'-10+20`)
+    assert.equal(escapeCsvCell('@evil'), `'@evil`)
+    assert.equal(escapeCsvCell('\t=1+1'), `'\t=1+1`)
+    assert.equal(escapeCsvCell('Vitamin D3, 5000IU'), '"Vitamin D3, 5000IU"')
+    assert.equal(escapeCsvCell(null), '')
+    assert.equal(escapeCsvCell(42), '42')
+
+    assert.equal(hasOwnProtoKey(JSON.parse('{"__proto__":{"a":1}}')), true)
+    assert.equal(hasOwnProtoKey({ nested: JSON.parse('{"constructor":{"prototype":{}}}') }), true)
+    assert.equal(hasOwnProtoKey({ items: [{ prototype: {} }] }), true)
+    assert.equal(hasOwnProtoKey({ messages: [{ role: 'user', content: 'Creatine timing' }] }), false)
+
+    const prevEnv = process.env.NODE_ENV
+    process.env.NODE_ENV = 'production'
+    try {
+        assert.equal(isTrustedHost('localhost:3000', 'https://suppsync.vercel.app'), false)
+        assert.equal(isTrustedHost('127.0.0.1:3000', 'https://suppsync.vercel.app'), false)
+        assert.equal(isTrustedHost('127.0.0.1:3197', 'http://127.0.0.1:3197'), true)
+        assert.equal(isTrustedHost('suppsync.vercel.app', 'https://suppsync.vercel.app'), true)
+    } finally {
+        process.env.NODE_ENV = prevEnv
+    }
 })

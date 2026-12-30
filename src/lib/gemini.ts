@@ -218,7 +218,11 @@ export function hasOwnProtoKey(value: unknown, seen = new Set<unknown>()): boole
         return value.some((item) => hasOwnProtoKey(item, seen))
     }
 
-    if (Object.prototype.hasOwnProperty.call(value, '__proto__')) {
+    if (
+        Object.prototype.hasOwnProperty.call(value, '__proto__') ||
+        Object.prototype.hasOwnProperty.call(value, 'constructor') ||
+        Object.prototype.hasOwnProperty.call(value, 'prototype')
+    ) {
         return true
     }
 

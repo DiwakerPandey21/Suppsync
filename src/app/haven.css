@@ -325,7 +325,7 @@ html[data-theme="night"] {
 /* glass: only the window, tabs, rail and toast blur */
 .hv-glass {
   background: var(--hv-glass);
-  backdrop-filter: blur(28px) saturate(1.35);
+  backdrop-filter: blur(16px) saturate(1.2);
   border: 1px solid var(--hv-glass-border);
   box-shadow:
     inset 0 1px 0 var(--hv-glass-highlight),
@@ -568,7 +568,7 @@ html[data-theme="night"] .hv-rb[aria-current="page"] {
 @keyframes hv-win { from { opacity: 0; transform: translateY(60px) scale(.9); } }
 @keyframes hv-drop { from { opacity: 0; transform: translateY(-30px) scale(.92); } }
 @keyframes hv-side { from { opacity: 0; transform: translateX(-30px); } }
-@keyframes hv-rise { from { opacity: 0; transform: translateY(24px) scale(.96); filter: blur(8px); } }
+@keyframes hv-rise { from { opacity: 0; transform: translateY(18px) scale(.97); } }
 @keyframes hv-ashlar-fill {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
@@ -580,10 +580,10 @@ html[data-theme="night"] .hv-rb[aria-current="page"] {
 @media (prefers-reduced-motion: no-preference) {
   .hv-ashlar-bar {
     transform-origin: left center;
-    animation: hv-ashlar-fill 850ms cubic-bezier(.22, 1, .36, 1) forwards;
+    animation: hv-ashlar-fill 460ms cubic-bezier(.22, 1, .36, 1) forwards;
   }
   .hv-ashlar-emblem {
-    animation: hv-ashlar-emblem 520ms cubic-bezier(.22, 1, .36, 1) both;
+    animation: hv-ashlar-emblem 360ms cubic-bezier(.22, 1, .36, 1) both;
   }
 }
 

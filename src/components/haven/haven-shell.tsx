@@ -107,6 +107,25 @@ export function HavenShell({
       <div aria-hidden="true" className="suppsync-bg-layer">
         <picture>
           <source
+            type="image/webp"
+            media="(min-aspect-ratio: 3/2)"
+            srcSet="/assets/suppsync-bg-desktop.webp"
+          />
+          <source
+            type="image/webp"
+            media="(min-width: 640px) and (orientation: landscape)"
+            srcSet="/assets/suppsync-bg-tablet-landscape.webp"
+          />
+          <source
+            type="image/webp"
+            media="(min-width: 640px) and (orientation: portrait)"
+            srcSet="/assets/suppsync-bg-tablet-portrait.webp"
+          />
+          <source
+            type="image/webp"
+            srcSet="/assets/suppsync-bg-mobile.webp"
+          />
+          <source
             media="(min-aspect-ratio: 3/2)"
             srcSet="/assets/suppsync-bg-desktop.png"
           />

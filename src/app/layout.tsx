@@ -52,9 +52,12 @@ export const metadata: Metadata = {
   },
   description: defaultDescription,
   icons: {
-    icon: "/assets/suppsync-app-icon.png",
-    shortcut: "/assets/suppsync-app-icon.png",
-    apple: "/assets/suppsync-app-icon.png",
+    icon: [
+      { url: "/assets/suppsync-favicon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/assets/suppsync-app-icon.png", sizes: "2000x2000", type: "image/png" },
+    ],
+    shortcut: "/assets/suppsync-favicon-192.png",
+    apple: "/assets/suppsync-apple-icon-180.png",
   },
   manifest: "/manifest.webmanifest",
   openGraph: {

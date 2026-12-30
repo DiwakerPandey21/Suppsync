@@ -24,7 +24,28 @@ function isProtectedRoute(pathname: string): boolean {
     )
 }
 
+function hasSupabaseAuthCookie(request: NextRequest): boolean {
+    return request.cookies
+        .getAll()
+        .some((c) => /^sb-[a-z0-9-]+-auth-token(?:\.\d+)?$/i.test(c.name) && Boolean(c.value))
+}
+
 export async function updateSession(request: NextRequest) {
+    // Fast-path: skip remote Supabase auth round-trip when no session cookie exists.
+    if (!hasSupabaseAuthCookie(request)) {
+        if (isProtectedRoute(request.nextUrl.pathname)) {
+            const loginUrl = request.nextUrl.clone()
+            loginUrl.pathname = '/login'
+            loginUrl.search = ''
+            loginUrl.searchParams.set(
+                'redirectedFrom',
+                `${request.nextUrl.pathname}${request.nextUrl.search}`
+            )
+            return NextResponse.redirect(loginUrl, 307)
+        }
+        return NextResponse.next({ request })
+    }
+
     let supabaseResponse = NextResponse.next({
         request,
     })

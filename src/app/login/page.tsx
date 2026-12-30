@@ -12,12 +12,21 @@ import { HavenShell } from '@/components/haven/haven-shell'
 import { Card, Window } from '@/components/haven/haven-controls'
 import { useHavenShell } from '@/components/haven/haven-shell-context'
 
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+    'auth-failure':
+        'Sign-in could not be completed. Please try again with Google or an email verification code.',
+    access_denied: 'Sign-in was canceled or denied. Please try again when ready.',
+    expired: 'Your verification link or code expired. Please request a new one.',
+    invalid_code: 'That verification code was invalid. Please double-check and try again.',
+    session_expired: 'Your session expired. Please sign in again.',
+}
+
 function getAuthErrorMessage(errorParam: string | null): string | null {
     if (!errorParam) return null
-    if (errorParam === 'auth-failure') {
-        return 'Sign-in could not be completed. Please try again with Google or an email verification code.'
-    }
-    return `Authentication error (${errorParam}). Please try signing in again.`
+    return (
+        AUTH_ERROR_MESSAGES[errorParam] ??
+        'Sign-in could not be completed. Please try again.'
+    )
 }
 
 function LoginErrorBanner() {

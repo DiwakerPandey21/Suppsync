@@ -33,6 +33,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { SectionCard } from '@/components/ui/section-card'
 import { StatTile } from '@/components/ui/stat-tile'
 import { EmptyState } from '@/components/ui/empty-state'
+import { escapeCsvCell } from '@/lib/csv'
 import { ErrorState, LoadingSkeleton } from '@/components/ui/haven-states'
 import { Button } from '@/components/ui/button'
 import { computeCurrentStreak, getLocalDateString } from '@/lib/stats-helpers'
@@ -310,13 +311,13 @@ export default function AnalyticsPage() {
             .filter((d) => d.total > 0 || d.energy !== null || d.focus !== null || d.sleep !== null)
             .map((d) =>
                 [
-                    d.date,
-                    d.taken,
-                    d.total,
-                    d.adherence,
-                    d.energy ?? '',
-                    d.focus ?? '',
-                    d.sleep ?? '',
+                    escapeCsvCell(d.date),
+                    escapeCsvCell(d.taken),
+                    escapeCsvCell(d.total),
+                    escapeCsvCell(d.adherence),
+                    escapeCsvCell(d.energy ?? ''),
+                    escapeCsvCell(d.focus ?? ''),
+                    escapeCsvCell(d.sleep ?? ''),
                 ].join(',')
             )
 

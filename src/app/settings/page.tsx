@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createClient } from '@/utils/supabase/client'
+import { escapeCsvCell } from '@/lib/csv'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -355,7 +356,12 @@ export default function SettingsPage() {
                             const sched = Array.isArray(log.schedules) ? log.schedules[0] : log.schedules
                             const supp = sched?.supplements
                             const suppName = Array.isArray(supp) ? supp[0]?.name : supp?.name
-                            return `${log.log_date},"${suppName || 'Unknown'}",${sched?.dosage_amount || ''}${sched?.dosage_unit || ''},${log.status}`
+                            return [
+                                escapeCsvCell(log.log_date),
+                                escapeCsvCell(suppName || 'Unknown'),
+                                escapeCsvCell(`${sched?.dosage_amount || ''}${sched?.dosage_unit || ''}`),
+                                escapeCsvCell(log.status),
+                            ].join(',')
                         })
                         .join('\n')
             } else if (type === 'biomarkers') {
@@ -375,7 +381,16 @@ export default function SettingsPage() {
 
                 csvContent =
                     'Date,Marker,Value,Unit\n' +
-                    rows.map((b) => `${b.record_date},"${b.name}",${b.value},${b.unit}`).join('\n')
+                    rows
+                        .map((b) =>
+                            [
+                                escapeCsvCell(b.record_date),
+                                escapeCsvCell(b.name),
+                                escapeCsvCell(b.value),
+                                escapeCsvCell(b.unit),
+                            ].join(',')
+                        )
+                        .join('\n')
             } else {
                 const { data } = await supabase
                     .from('subjective_scores')
@@ -394,9 +409,13 @@ export default function SettingsPage() {
                 csvContent =
                     'Date,Energy,Focus,Sleep\n' +
                     rows
-                        .map(
-                            (s) =>
-                                `${s.record_date},${s.energy_score ?? ''},${s.focus_score ?? ''},${s.sleep_score ?? ''}`
+                        .map((s) =>
+                            [
+                                escapeCsvCell(s.record_date),
+                                escapeCsvCell(s.energy_score ?? ''),
+                                escapeCsvCell(s.focus_score ?? ''),
+                                escapeCsvCell(s.sleep_score ?? ''),
+                            ].join(',')
                         )
                         .join('\n')
             }

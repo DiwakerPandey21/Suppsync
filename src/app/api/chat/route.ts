@@ -235,7 +235,10 @@ export async function POST(req: Request) {
             }
 
             if (dataLines.length > 0) {
-                systemPrompt += `\n\n<user_data>\n${dataLines.join('\n')}\n</user_data>\n`
+                const sanitizedBlock = dataLines
+                    .join('\n')
+                    .replace(/<\/?\s*user_data\s*>/gi, '')
+                systemPrompt += `\n\n<user_data>\n${sanitizedBlock}\n</user_data>\n`
             }
         }
 

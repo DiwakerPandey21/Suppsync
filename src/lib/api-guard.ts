@@ -258,7 +258,13 @@ export function isTrustedHost(
     if (!host) return false
 
     const hostname = host.replace(/:\d+$/, '')
-    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    const fallbackHostname = extractHostFromEnvUrl(fallbackOrigin)?.replace(/:\d+$/, '')
+    if (
+        (hostname === 'localhost' || hostname === '127.0.0.1') &&
+        (process.env.NODE_ENV !== 'production' ||
+            fallbackHostname === 'localhost' ||
+            fallbackHostname === '127.0.0.1')
+    ) {
         return true
     }
 

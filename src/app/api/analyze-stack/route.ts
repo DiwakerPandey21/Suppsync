@@ -107,17 +107,24 @@ export async function POST(request: Request) {
         prompt += `- Always advise consulting a doctor or pharmacist before combining supplements with prescription medicines, during pregnancy or nursing, for underlying medical conditions, or when reviewing abnormal lab results.\n`
         prompt += `- If the user mentions urgent, severe, or emergency symptoms (such as chest pain, trouble breathing, severe allergic reaction, fainting, or sudden neurological symptoms), direct them to seek urgent or emergency medical care immediately.\n\n`
 
+        const stripFenceTags = (text: string) =>
+            text.replace(/<\/?\s*user_data\s*>/gi, '').trim()
+
         prompt += `<user_data>\n`
         if (goals) {
-            prompt += `Primary fitness goals: ${goals}\n`
+            prompt += `Primary fitness goals: ${stripFenceTags(goals)}\n`
         }
         if (allergies) {
-            prompt += `Known allergies or sensitivities: ${allergies}\n`
+            prompt += `Known allergies or sensitivities: ${stripFenceTags(allergies)}\n`
         }
 
         prompt += `Current stack:\n`
         validSupplements.forEach((sup) => {
-            prompt += `- ${sup.name} ${sup.brand ? `(${sup.brand})` : ''} [Form: ${sup.form || 'N/A'}, Category: ${sup.category || 'N/A'}]\n`
+            const safeName = stripFenceTags(sup.name)
+            const safeBrand = sup.brand ? stripFenceTags(sup.brand) : ''
+            const safeForm = stripFenceTags(sup.form || 'N/A')
+            const safeCategory = stripFenceTags(sup.category || 'N/A')
+            prompt += `- ${safeName} ${safeBrand ? `(${safeBrand})` : ''} [Form: ${safeForm}, Category: ${safeCategory}]\n`
         })
         prompt += `</user_data>\n`
 
